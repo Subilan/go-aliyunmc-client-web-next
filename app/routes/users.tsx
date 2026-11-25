@@ -418,20 +418,10 @@ export default function UsersPage() {
 							name="password"
 							label="密码"
 							required
-							minlength={8}
-							maxlength={20}
 							control={createForm.control}
-							rules={{
-								validate(value) {
-									if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) {
-										return '密码必须包含英文字母和数字';
-									}
-									return undefined;
-								}
-							}}
 						/>
 						<p className="-mt-1 text-xs text-muted-foreground">
-							密码将明文显示，请确认当前屏幕环境安全。
+							管理员创建用户不校验密码复杂度，可设置便于记忆的临时密码。密码将明文显示，请确认当前屏幕环境安全。
 						</p>
 						<div className="grid gap-2">
 							<label className="text-sm font-medium" htmlFor="create-user-role">

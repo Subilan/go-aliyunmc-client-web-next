@@ -301,86 +301,62 @@ export default function GameStatistics() {
 
 					<Tabs.Panel id="game-data" className="pt-5">
 						<Card>
-							<Card.Header>
-								<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-									<div>
-										<Card.Title>游戏数据</Card.Title>
-										<Card.Description>
-											按类别整理的 Minecraft 内置统计。
-										</Card.Description>
-									</div>
-									<SearchField
-										value={query}
-										onChange={setQuery}
-										aria-label="搜索统计项"
-										className="w-full sm:w-64"
-									>
-										<SearchField.Group>
-											<SearchField.SearchIcon />
-											<SearchField.Input placeholder="搜索统计项" />
-											<SearchField.ClearButton />
-										</SearchField.Group>
-									</SearchField>
-								</div>
-							</Card.Header>
+							<SearchField
+								value={query}
+								onChange={setQuery}
+								aria-label="搜索统计项"
+								className="w-full"
+							>
+								<SearchField.Group>
+									<SearchField.SearchIcon />
+									<SearchField.Input placeholder="搜索统计项" />
+									<SearchField.ClearButton />
+								</SearchField.Group>
+							</SearchField>
 							<Card.Content>
 								{isSearching ? (
 									<SearchResults gameStats={gameStats} searchQuery={query} />
 								) : (
 									<div className="flex flex-col divide-y divide-separator">
 										<StatSection
-											layout="horizontal"
 											icon="/game_icons/used.png"
 											label="使用或放置"
-											description="使用物品或放置方块的次数"
 											stats={gameStats}
 											name="minecraft:used"
 										/>
 										<StatSection
-											layout="horizontal"
 											icon="/game_icons/picked_up.png"
 											label="拾取"
-											description="从地上捡起的物品个数"
 											stats={gameStats}
 											name="minecraft:picked_up"
 										/>
 										<StatSection
-											layout="horizontal"
 											icon="/game_icons/mined.png"
 											label="挖掘"
-											description="挖掘的方块个数"
 											stats={gameStats}
 											name="minecraft:mined"
 										/>
 										<StatSection
-											layout="horizontal"
 											icon="/game_icons/killed.png"
 											label="击杀"
-											description="击杀的生物个数"
 											stats={gameStats}
 											name="minecraft:killed"
 										/>
 										<StatSection
-											layout="horizontal"
 											icon="/game_icons/killed_by.png"
 											label="死于"
-											description="被这些生物击杀的次数"
 											stats={gameStats}
 											name="minecraft:killed_by"
 										/>
 										<StatSection
-											layout="horizontal"
 											icon="/game_icons/crafted.png"
 											label="制造"
-											description="制造的物品个数"
 											stats={gameStats}
 											name="minecraft:crafted"
 										/>
 										<StatSection
-											layout="horizontal"
 											icon="/game_icons/broken.png"
 											label="损坏"
-											description="损坏的工具个数"
 											stats={gameStats}
 											name="minecraft:broken"
 										/>
@@ -392,12 +368,6 @@ export default function GameStatistics() {
 
 					<Tabs.Panel id="more-stats" className="pt-5">
 						<Card>
-							<Card.Header>
-								<Card.Title>更多统计</Card.Title>
-								<Card.Description>
-									把鼠标移到或点击任意数据，可以查看这项数据在服务器中的排行。
-								</Card.Description>
-							</Card.Header>
 							<Card.Content>
 								<MiscStatsBento stats={gameStats} playerUuid={uuid} />
 							</Card.Content>

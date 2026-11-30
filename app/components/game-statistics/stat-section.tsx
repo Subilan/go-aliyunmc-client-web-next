@@ -1,7 +1,6 @@
 import type { GameStats } from '~/utils/requests/game';
 import { useMcTranslate } from '~/hooks/useMcTranslate';
 import { Times } from '~/utils/times';
-import { StatIconOverlay } from '~/components/game-statistics/stat-icon-overlay';
 
 const TIME_STATS = new Set([
 	'minecraft:time_since_rest',
@@ -118,10 +117,7 @@ export function StatSection(props: {
 	stats: GameStats | null;
 	name: string;
 	label: string;
-	description?: string;
-	denseOnMobile?: boolean;
 	icon?: string;
-	layout?: 'vertical' | 'horizontal';
 }) {
 	const translate = useMcTranslate();
 
@@ -133,65 +129,33 @@ export function StatSection(props: {
 
 	const hasMany = items.length > 12;
 
-	const colsClass = props.denseOnMobile
-		? 'grid-cols-1 md:grid-cols-3'
-		: 'grid-cols-2 md:grid-cols-3';
-
-	const isHorizontal = props.layout === 'horizontal';
-
-	if (isHorizontal) {
-		return (
-			<div className="flex flex-col gap-6 py-5 first:pt-0 last:pb-0 md:flex-row md:items-center">
-				<div className="w-auto md:w-36 shrink-0 flex flex-col items-start justify-center">
-					{props.icon && (
-						<StatIconOverlay
-							icon={props.icon}
-							title={props.label}
-							description={props.description ?? ''}
-							items={items}
-							translate={translate}
-						/>
-					)}
-					<h3 className="text-lg font-bold">{props.label}</h3>
-					<p className="text-muted text-xs mt-0.5">{items.length} 项</p>
-				</div>
-				<div className="flex-1 overflow-y-auto max-h-48 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-					<div className={`grid gap-3 ${colsClass}`}>
-						{items.length > 0 ? (
-							items.map(([k, v]) => (
-								<StatValue key={k} k={k} v={v} translate={translate} realTime={false} />
-							))
-						) : (
-							<span className="text-muted text-sm">暂无数据</span>
-						)}
-					</div>
-				</div>
-			</div>
-		);
-	}
-
 	return (
-		<div>
-			<div className="mb-3">
-				<h3 className="text-lg font-bold mb-1">
+		<div className="py-5 first:pt-0 last:pb-0">
+			<div className="mb-3 flex items-center gap-2.5">
+				{props.icon && (
+					<img
+						src={props.icon}
+						alt=""
+						className="w-6 h-6 shrink-0"
+						style={{ imageRendering: 'pixelated' }}
+					/>
+				)}
+				<h3 className="text-base font-bold">
 					{props.label}
 					<span className="text-muted font-normal text-sm ml-1">
 						({items.length} 项)
 					</span>
 				</h3>
-				{props.description && (
-					<p className="text-muted text-sm">{props.description}</p>
-				)}
 			</div>
 			<div
-				className={`grid gap-3 ${colsClass} ${hasMany ? 'max-h-64 overflow-y-auto pr-1' : ''}`}
+				className={`grid gap-3 grid-cols-2 md:grid-cols-3 ${hasMany ? 'max-h-64 overflow-y-auto pr-1' : ''}`}
 			>
 				{items.length > 0 ? (
 					items.map(([k, v]) => (
 						<StatValue key={k} k={k} v={v} translate={translate} realTime={false} />
 					))
 				) : (
-					<span className="text-muted text-sm">暂无数据</span>
+					<span className="text-muted">暂无数据</span>
 				)}
 			</div>
 		</div>

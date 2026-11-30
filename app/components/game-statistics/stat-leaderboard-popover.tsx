@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Avatar, Popover, Skeleton } from '@heroui/react';
 import type { LeaderboardEntry } from '~/utils/requests/game';
 import { getStatLeaderboard } from '~/utils/requests/game';
@@ -82,6 +82,29 @@ export function StatLeaderboardPopover({
 	const [loading, setLoading] = useState(false);
 	const fetchedRef = useRef(false);
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const openTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const closeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const triggerRef = useRef<HTMLDivElement>(null);
+	const contentRef = useRef<HTMLDivElement>(null);
+
+	const handlePointerEnter = useCallback((event: ReactPointerEvent) => {
+		if (event.pointerType !== 'mouse') return;
+		clearTimeout(closeTimerRef.current);
+		clearTimeout(openTimerRef.current);
+		openTimerRef.current = setTimeout(() => setOpen(true), 120);
+	}, []);
+
+	const handlePointerLeave = useCallback((event: ReactPointerEvent) => {
+		if (event.pointerType !== 'mouse') return;
+		clearTimeout(openTimerRef.current);
+		clearTimeout(closeTimerRef.current);
+		closeTimerRef.current = setTimeout(() => setOpen(false), 150);
+	}, []);
+
+	const handleContentEnter = useCallback((event: ReactPointerEvent) => {
+		if (event.pointerType !== 'mouse') return;
+		clearTimeout(closeTimerRef.current);
+	}, []);
 
 	const doFetch = useCallback(async () => {
 		if (fetchedRef.current) return;
@@ -102,34 +125,64 @@ export function StatLeaderboardPopover({
 		return () => clearTimeout(debounceRef.current);
 	}, [open, doFetch]);
 
+	useEffect(() => {
+		return () => {
+			clearTimeout(openTimerRef.current);
+			clearTimeout(closeTimerRef.current);
+		};
+	}, []);
+
+	useEffect(() => {
+		if (!open) return;
+		const handlePointerDown = (event: PointerEvent) => {
+			if (!(event.target instanceof Node)) return;
+			if (triggerRef.current?.contains(event.target)) return;
+			if (contentRef.current?.contains(event.target)) return;
+			setOpen(false);
+		};
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') setOpen(false);
+		};
+		document.addEventListener('pointerdown', handlePointerDown, true);
+		document.addEventListener('keydown', handleKeyDown);
+		return () => {
+			document.removeEventListener('pointerdown', handlePointerDown, true);
+			document.removeEventListener('keydown', handleKeyDown);
+		};
+	}, [open]);
+
 	return (
 		<Popover isOpen={open} onOpenChange={setOpen}>
 			<Popover.Trigger
+				ref={triggerRef}
 				aria-label={`查看${label}排行`}
 				className="block w-full rounded-xl text-left outline-none transition-colors hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-accent"
+				onPointerEnter={handlePointerEnter}
+				onPointerLeave={handlePointerLeave}
 			>
 				{children}
 			</Popover.Trigger>
 			<Popover.Content
+				ref={contentRef}
 				placement="bottom"
 				offset={8}
+				isNonModal
+				onPointerEnter={handleContentEnter}
+				onPointerLeave={handlePointerLeave}
 				className="w-80 max-w-[calc(100vw-2rem)]"
 			>
 				<Popover.Dialog>
-					<div className="mb-2 flex items-center justify-between">
-						<Popover.Heading className="text-xs font-medium text-muted">
-							{label}排行
-						</Popover.Heading>
-						<span className="text-[11px] text-muted">全服前 20 名</span>
-					</div>
-					{loading ? (
-						<div className="space-y-1.5 py-1">
-							{Array.from({ length: 5 }).map((_, i) => (
-								<Skeleton key={i} className="h-7 rounded-lg" />
+					<Popover.Heading className="mb-2 text-xs font-medium text-muted">
+						{label}排行
+					</Popover.Heading>
+					{loading || (!entries && !fetchedRef.current) ? (
+						<div className="flex h-64 max-h-[50vh] flex-col gap-1.5 py-1">
+							{Array.from({ length: 8 }).map((_, i) => (
+								<Skeleton key={i} className="flex-1 rounded-lg" />
 							))}
 						</div>
 					) : entries && entries.length > 0 ? (
-						<div className="max-h-[50vh] space-y-0.5 overflow-y-auto pe-1">
+						<div className="h-64 max-h-[50vh] space-y-0.5 overflow-y-auto pe-1">
 							{entries.slice(0, 20).map((entry, i) => (
 								<LeaderboardRow
 									key={entry.uuid}
@@ -141,7 +194,7 @@ export function StatLeaderboardPopover({
 							))}
 						</div>
 					) : (
-						<div className="py-6 text-center text-xs text-muted">暂无排行数据</div>
+						<div className="flex h-64 max-h-[50vh] items-center justify-center text-center text-xs text-muted">暂无排行数据</div>
 					)}
 				</Popover.Dialog>
 			</Popover.Content>

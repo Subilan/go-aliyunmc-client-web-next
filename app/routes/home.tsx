@@ -94,22 +94,28 @@ function QuickCard(props: {
 	const Icon = props.icon;
 	return (
 		<Link to={props.to} className="group block h-full">
-			<Card className="h-full border border-border/70 bg-surface transition duration-200 group-hover:-translate-y-0.5 group-hover:border-accent/40 group-hover:shadow-lg">
-				<Card.Header className="gap-1">
-					<span
-						className={
-							'mb-2 grid size-10 place-items-center rounded-xl ' + props.accentClass
-						}
-					>
-						<Icon className="size-6" shapeRendering="crispEdges" />
-					</span>
-					<Card.Title className="text-base">{props.title}</Card.Title>
+			<Card className="card-interactive h-full border border-border/70 bg-surface">
+				<Card.Header className="gap-3">
+					<div className="flex items-center gap-2.5">
+						<span
+							className={
+								'grid size-10 place-items-center rounded-xl ' + props.accentClass
+							}
+						>
+							<Icon className="size-6" shapeRendering="crispEdges" />
+						</span>
+						<Card.Title className="text-xl">{props.title}</Card.Title>
+					</div>
 					<Card.Description className="text-sm leading-relaxed">
 						{props.description}
 					</Card.Description>
 				</Card.Header>
-				{props.children && <Card.Content>{props.children}</Card.Content>}
-				<Card.Footer className="mt-auto">
+				{props.children && (
+					<Card.Content className="rounded-xl bg-surface-secondary p-3 transition-colors group-hover:bg-transparent">
+						{props.children}
+					</Card.Content>
+				)}
+				<Card.Footer className="mt-auto justify-end">
 					<span className="inline-flex items-center gap-1 text-sm font-medium text-accent">
 						{props.footer}
 						<ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />

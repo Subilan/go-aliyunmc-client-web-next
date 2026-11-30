@@ -137,6 +137,15 @@
 	letter-spacing: -0.04em;
 }
 
+/*
+ * Player avatars are small rounded squares rather than circles. The radius is
+ * a percentage so the corner shape stays proportional at every avatar size
+ * (sm/md/lg and custom size-* overrides) instead of skewing as it scales.
+ */
+.avatar {
+	--avatar-radius: 20%;
+}
+
 .no-scrollbar {
 	scrollbar-width: none;
 }
@@ -174,6 +183,53 @@
 		);
 	background-size: 44px 44px;
 	mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, black 20%, transparent 75%);
+}
+
+/*
+ * Clickable card feedback: the surface darkens on hover, darkens further on
+ * active, and the card gives a slight springy press. A black overlay is used
+ * instead of changing background-color so tinted cards (accent/warning) keep
+ * their hue while still darkening.
+ */
+.card-interactive {
+	position: relative;
+	z-index: 0;
+	will-change: transform;
+	transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.card-interactive::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	background: #000;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 180ms ease;
+}
+
+.card-interactive:hover::after {
+	opacity: 0.05;
+}
+
+.card-interactive:active::after {
+	opacity: 0.1;
+}
+
+.card-interactive:active {
+	transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.card-interactive {
+		transition: none;
+	}
+
+	.card-interactive:active {
+		transform: none;
+	}
 }
 
 .info-prose {

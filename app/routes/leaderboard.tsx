@@ -1,26 +1,56 @@
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { MetaArgs } from 'react-router';
-import { Avatar, Button, Card, Chip, Skeleton, toast } from '@heroui/react';
+import { Avatar, Button, Card, Skeleton, toast } from '@heroui/react';
 import { CrownIcon, TrophyIcon } from 'lucide-react';
+import type { ComponentType, SVGProps } from 'react';
+import { Blocks } from 'pixelarticons/react/Blocks.js';
+import { Calendar } from 'pixelarticons/react/Calendar.js';
+import { Clock } from 'pixelarticons/react/Clock.js';
+import { Fire } from 'pixelarticons/react/Fire.js';
+import { Map } from 'pixelarticons/react/Map.js';
+import { SpeedFast } from 'pixelarticons/react/SpeedFast.js';
+import { Star } from 'pixelarticons/react/Star.js';
+import { Sword } from 'pixelarticons/react/Sword.js';
 import { Trophy } from 'pixelarticons/react/Trophy.js';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
-import { UserContext } from '~/contexts/user';
 import { Req } from '~/utils/requests/Req';
 import type { LeaderboardEntry } from '~/utils/requests/game';
 
-const METRICS: Record<string, { label: string; unit: string; decimals: number; divisor: number }> =
+type PixelIcon = ComponentType<SVGProps<SVGSVGElement>>;
+
+const METRICS: Record<
+	string,
 	{
-		minecraft_playtime: { label: '游戏时长', unit: '小时', decimals: 1, divisor: 3600 * 20 },
-		achievements: { label: '成就数量', unit: '个', decimals: 0, divisor: 1 },
-		distance: { label: '移动距离', unit: 'km', decimals: 2, divisor: 1 },
-		mob_kills: { label: '生物击杀', unit: '个', decimals: 0, divisor: 1 },
-		blocks_mined: { label: '挖掘方块', unit: '个', decimals: 0, divisor: 1 },
-		avg_move_distance: { label: '平均移速', unit: 'km/h', decimals: 2, divisor: 1 },
-		login_days: { label: '登录天数', unit: '天', decimals: 0, divisor: 1 },
-		join_streak: { label: '连续登录', unit: '天', decimals: 0, divisor: 1 }
-	};
+		label: string;
+		unit: string;
+		decimals: number;
+		divisor: number;
+		icon: PixelIcon;
+	}
+> = {
+	minecraft_playtime: {
+		label: '游戏时长',
+		unit: '小时',
+		decimals: 1,
+		divisor: 3600 * 20,
+		icon: Clock
+	},
+	achievements: { label: '成就数量', unit: '个', decimals: 0, divisor: 1, icon: Star },
+	distance: { label: '移动距离', unit: 'km', decimals: 2, divisor: 1, icon: Map },
+	mob_kills: { label: '生物击杀', unit: '个', decimals: 0, divisor: 1, icon: Sword },
+	blocks_mined: { label: '挖掘方块', unit: '个', decimals: 0, divisor: 1, icon: Blocks },
+	avg_move_distance: {
+		label: '平均移速',
+		unit: 'km/h',
+		decimals: 2,
+		divisor: 1,
+		icon: SpeedFast
+	},
+	login_days: { label: '登录天数', unit: '天', decimals: 0, divisor: 1, icon: Calendar },
+	join_streak: { label: '连续登录', unit: '天', decimals: 0, divisor: 1, icon: Fire }
+};
 
 function LeaderboardInfo() {
 	return (
@@ -76,22 +106,16 @@ function PodiumCard(props: {
 	value: string;
 	unit: string;
 }) {
-	const styles = [
-		'border-accent/50 bg-accent-soft/50',
-		'border-border bg-surface-secondary/60',
-		'border-warning/40 bg-warning-soft/30'
-	];
+	const styles = ['bg-accent/20', 'bg-surface-tertiary', 'bg-warning/25'];
 	const rankColor = ['text-accent', 'text-muted', 'text-warning-soft-foreground'];
 	const isFirst = props.rank === 1;
 
 	return (
 		<Link to={`/stats/${props.entry.uuid}`} className="block">
-			<Card
-				className={`h-full border ${styles[props.rank - 1]} transition-transform hover:-translate-y-0.5`}
-			>
+			<Card className={`card-interactive h-full ${styles[props.rank - 1]}`}>
 				<Card.Content className="flex items-center gap-3 p-4 sm:flex-col sm:p-5 sm:text-center">
 					<div className="relative shrink-0">
-						<PlayerAvatar entry={props.entry} size={isFirst ? 'lg' : 'md'} />
+						<PlayerAvatar entry={props.entry} size="md" />
 						{isFirst && (
 							<span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-accent-foreground">
 								<CrownIcon className="size-3" />
@@ -117,7 +141,6 @@ function PodiumCard(props: {
 }
 
 export default function Leaderboard() {
-	const user = useContext(UserContext);
 	const [metric, setMetric] = useState('minecraft_playtime');
 	const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -155,17 +178,21 @@ export default function Leaderboard() {
 			/>
 
 			<div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1">
-				{Object.entries(METRICS).map(([key, m]) => (
-					<Button
-						key={key}
-						size="sm"
-						variant={metric === key ? 'primary' : 'outline'}
-						onPress={() => setMetric(key)}
-						className="shrink-0"
-					>
-						{m.label}
-					</Button>
-				))}
+				{Object.entries(METRICS).map(([key, m]) => {
+					const Icon = m.icon;
+					return (
+						<Button
+							key={key}
+							size="sm"
+							variant={metric === key ? 'primary' : 'outline'}
+							onPress={() => setMetric(key)}
+							className="shrink-0"
+						>
+							<Icon className="size-4" shapeRendering="crispEdges" aria-hidden="true" />
+							{m.label}
+						</Button>
+					);
+				})}
 			</div>
 
 			{loading ? (
@@ -200,32 +227,24 @@ export default function Leaderboard() {
 					</div>
 
 					{rest.length > 0 && (
-						<Card className="overflow-hidden">
-							<Card.Content className="divide-y divide-separator p-0">
+						<Card className="overflow-hidden p-0">
+							{/* gap-0 cancels Card.Content's default 4px flex gap so row
+							    backgrounds/dividers sit flush against each other */}
+							<Card.Content className="divide-y divide-separator gap-0 p-0">
 								{rest.map((entry, i) => {
 									const rank = i + 4;
-									const isSelf = user?.whitelist_uuid === entry.uuid;
 									return (
 										<Link
 											key={entry.uuid}
 											to={`/stats/${entry.uuid}`}
-											className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-secondary ${
-												isSelf ? 'bg-accent-soft/60' : ''
-											}`}
+											className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-secondary"
 										>
 											<span className="w-7 shrink-0 text-sm font-medium tabular-nums text-muted">
 												#{rank}
 											</span>
 											<PlayerAvatar entry={entry} size="sm" />
 											<div className="min-w-0 flex-1">
-												<span className={`truncate text-sm ${isSelf ? 'font-semibold' : ''}`}>
-													{entry.player_name}
-												</span>
-												{isSelf && (
-													<Chip size="sm" variant="soft" color="accent" className="ms-2">
-														你
-													</Chip>
-												)}
+												<span className="truncate text-sm">{entry.player_name}</span>
 											</div>
 											<div className="shrink-0 text-right">
 												<span className="text-sm font-semibold tabular-nums">
@@ -239,10 +258,6 @@ export default function Leaderboard() {
 							</Card.Content>
 						</Card>
 					)}
-
-					<p className="text-center text-xs text-muted">
-						{entries.length} 位玩家参与排名 · 点击任意玩家可查看其统计
-					</p>
 				</div>
 			)}
 		</>

@@ -238,7 +238,7 @@ export default function Updates() {
 								{updates.map(update => (
 									<Card
 										key={update.id}
-										className="cursor-pointer border border-border/70 bg-surface transition-colors hover:border-accent/40"
+										className="card-interactive cursor-pointer border border-border/70 bg-surface"
 									>
 										<Card.Content
 											className="p-5"

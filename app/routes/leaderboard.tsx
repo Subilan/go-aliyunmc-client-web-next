@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import { Avatar, Button, Card, Skeleton, toast } from '@heroui/react';
-import { CrownIcon, TrophyIcon } from 'lucide-react';
+import { TrophyIcon } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 import { Blocks } from 'pixelarticons/react/Blocks.js';
 import { Calendar } from 'pixelarticons/react/Calendar.js';
@@ -108,24 +108,21 @@ function PodiumCard(props: {
 }) {
 	const styles = ['bg-accent/20', 'bg-surface-tertiary', 'bg-warning/25'];
 	const rankColor = ['text-accent', 'text-muted', 'text-warning-soft-foreground'];
-	const isFirst = props.rank === 1;
 
 	return (
 		<Link to={`/stats/${props.entry.uuid}`} className="block">
-			<Card className={`card-interactive h-full ${styles[props.rank - 1]}`}>
-				<Card.Content className="flex items-center gap-3 p-4 sm:flex-col sm:p-5 sm:text-center">
-					<div className="relative shrink-0">
+			<Card className={`card-interactive relative h-full overflow-hidden ${styles[props.rank - 1]}`}>
+				<span
+					aria-hidden="true"
+					className={`pointer-events-none absolute -bottom-3 -right-3 select-none font-minecraft text-8xl leading-none tabular-nums opacity-15 sm:text-9xl ${rankColor[props.rank - 1]}`}
+				>
+					{props.rank}
+				</span>
+				<Card.Content className="relative flex items-center gap-3 p-4 sm:flex-col sm:p-5 sm:text-center">
+					<div className="shrink-0">
 						<PlayerAvatar entry={props.entry} size="md" />
-						{isFirst && (
-							<span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-accent-foreground">
-								<CrownIcon className="size-3" />
-							</span>
-						)}
 					</div>
 					<div className="min-w-0 flex-1">
-						<div className={`text-xs font-semibold tracking-wider ${rankColor[props.rank - 1]}`}>
-							#{props.rank}
-						</div>
 						<div className="truncate text-sm font-medium sm:text-base">{props.entry.player_name}</div>
 					</div>
 					<div className="shrink-0 text-right sm:text-center">

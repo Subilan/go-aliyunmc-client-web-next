@@ -104,7 +104,7 @@ function QuickCard(props: {
 						>
 							<Icon className="size-6" shapeRendering="crispEdges" />
 						</span>
-						<Card.Title className="text-xl">{props.title}</Card.Title>
+						<Card.Title className="text-xl font-minecraft-sc">{props.title}</Card.Title>
 					</div>
 					<Card.Description className="text-sm leading-relaxed">
 						{props.description}

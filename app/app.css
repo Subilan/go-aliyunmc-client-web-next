@@ -9,6 +9,17 @@
 	font-display: swap;
 }
 
+/* Pixel-style Chinese font built from GNU Unifont glyphs, see MinecraftSC-NOTICE.md.
+ * Latin letters and digits are drawn by the Minecraft font first (see
+ * --font-minecraft-sc); this face fills in the Chinese glyphs it lacks. */
+@font-face {
+	font-family: 'Minecraft SC';
+	src: url('./fonts/MinecraftSC-Regular.woff2') format('woff2');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
 @theme {
 	--font-sans:
 		system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
@@ -16,6 +27,7 @@
 		'Segoe UI Symbol', 'Noto Color Emoji';
 	--font-mono:
 		ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
+	--font-minecraft-sc: 'Minecraft', 'Minecraft SC', var(--font-sans);
 }
 
 /* ------------------------------------------------------------------ *

@@ -21,9 +21,8 @@ export default function StatsIndex() {
 	return (
 		<>
 			<PageHeader
-				icon={<Analytics className="size-6" shapeRendering="crispEdges" />}
-				title="我的统计"
-				description="绑定游戏账号后，这里会展示你的冒险数据、成就和在线记录。"
+				icon={<Analytics shapeRendering="crispEdges" />}
+				title="游戏统计"
 			/>
 			<EmptyState
 				icon={IdCardIcon}

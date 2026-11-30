@@ -4,7 +4,6 @@ import type { MetaArgs } from 'react-router';
 import {
 	Button,
 	Card,
-	Chip,
 	Skeleton,
 	SearchField,
 	Tabs
@@ -32,7 +31,7 @@ import { Times } from '~/utils/times';
 
 export function meta({}: MetaArgs) {
 	return [
-		{ title: '玩家统计 - Seatide' },
+		{ title: '游戏统计 - Seatide' },
 		{ name: 'description', content: '查看玩家在游戏中的冒险数据与成就进度。' }
 	];
 }
@@ -120,9 +119,8 @@ export default function GameStatistics() {
 		return (
 			<>
 				<PageHeader
-					icon={<Analytics className="size-6" shapeRendering="crispEdges" />}
-					title="玩家统计"
-					description="正在整理这位冒险家的旅程记录…"
+					icon={<Analytics shapeRendering="crispEdges" />}
+					title="游戏统计"
 					info={<Info />}
 				/>
 				<div className="space-y-4">
@@ -151,8 +149,8 @@ export default function GameStatistics() {
 		return (
 			<>
 				<PageHeader
-					icon={<Analytics className="size-6" shapeRendering="crispEdges" />}
-					title="玩家统计"
+					icon={<Analytics shapeRendering="crispEdges" />}
+					title="游戏统计"
 					info={<Info />}
 				/>
 				<EmptyState
@@ -178,9 +176,8 @@ export default function GameStatistics() {
 	return (
 		<>
 			<PageHeader
-				icon={<Analytics className="size-6" shapeRendering="crispEdges" />}
-				title="玩家统计"
-				description="每一段旅程都值得被记录。"
+				icon={<Analytics shapeRendering="crispEdges" />}
+				title="游戏统计"
 				info={<Info />}
 				actions={
 					<Button variant="secondary" onPress={() => navigate('/leaderboard')}>
@@ -192,7 +189,7 @@ export default function GameStatistics() {
 
 			<div className="space-y-6">
 				<Card className="overflow-visible">
-					<Card.Content className="flex flex-col-reverse items-center gap-8 p-6 md:flex-row md:items-center md:p-8">
+					<Card.Content className="flex flex-col-reverse items-center gap-5 p-0 md:flex-row md:items-center">
 						<div className="shrink-0">
 							<SkinModel uuid={uuid!} />
 						</div>
@@ -201,9 +198,6 @@ export default function GameStatistics() {
 								<h2 className="font-minecraft text-3xl leading-tight">
 									{gameStats.player_name}
 								</h2>
-								<Chip size="sm" variant="soft" color="accent">
-									Seatide 冒险家
-								</Chip>
 							</div>
 							<div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
 								<MetricItem title="游玩时长">

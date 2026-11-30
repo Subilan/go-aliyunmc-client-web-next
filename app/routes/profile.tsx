@@ -182,7 +182,6 @@ export default function Profile() {
 		<>
 			<PageHeader
 				title="个人资料"
-				description="管理你的账号、游戏绑定与游戏内隐私设置。"
 			/>
 
 			<div className="grid gap-5 lg:grid-cols-2">

@@ -4,7 +4,6 @@ import {
 	CheckCircle2Icon,
 	Loader2Icon,
 	PlayIcon,
-	ServerIcon,
 	XCircleIcon
 } from 'lucide-react';
 import Dialog from '~/components/dialog';
@@ -110,7 +109,7 @@ function modeCopy(mode: LaunchMode, instance: Instance | null) {
 	switch (mode) {
 		case 'oneclick':
 			return {
-				title: '准备启航',
+				title: '启动游戏',
 				body: '将为你创建一台服务器实例、部署环境并启动 Minecraft 服务端。整个过程通常需要几分钟，启动完成后即可进入游戏。',
 				button: '启动游戏'
 			};
@@ -166,10 +165,7 @@ export default function LaunchDialog(props: LaunchDialogProps) {
 			<div className="space-y-4">
 				{!showProgress ? (
 					<>
-						<div className="flex items-start gap-3 rounded-2xl bg-accent-soft p-4 text-sm leading-relaxed text-accent-soft-foreground">
-							<ServerIcon className="mt-0.5 size-5 shrink-0" />
-							<p>{copy.body}</p>
-						</div>
+						<p className="text-sm leading-relaxed text-muted">{copy.body}</p>
 						{props.instance && (
 							<div className="grid grid-cols-2 gap-2.5 text-sm">
 								<div className="rounded-xl bg-surface-secondary px-3.5 py-3">

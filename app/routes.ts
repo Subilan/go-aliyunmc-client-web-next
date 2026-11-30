@@ -8,6 +8,7 @@ import Leaderboard from '~/routes/leaderboard';
 import Lor, { lorLoader } from '~/routes/lor';
 import Profile from '~/routes/profile';
 import StatsIndex from '~/routes/stats-index';
+import Updates from '~/routes/updates';
 import WebChat from '~/routes/web-chat';
 
 export const router = createHashRouter([
@@ -50,6 +51,10 @@ export const router = createHashRouter([
 					{
 						path: 'chat',
 						Component: WebChat
+					},
+					{
+						path: 'updates',
+						Component: Updates
 					},
 					{
 						path: 'profile',

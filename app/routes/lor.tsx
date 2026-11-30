@@ -79,9 +79,6 @@ function BrandPanel() {
 				<br />
 				继续你的冒险。
 			</h1>
-			<p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
-				登录 Seatide 玩家中心，一键启动服务器，查看自己的游戏数据，与伙伴保持联系。
-			</p>
 
 			<div className="mt-8 space-y-3">
 				{features.map(item => {

@@ -18,9 +18,10 @@ This is the **player-facing** Seatide web app. It intentionally keeps only featu
 - 玩家个人统计（`/stats`, `/stats/:uuid`）
 - 排行榜（`/leaderboard`）
 - 聊天室（`/chat`）
+- 更新日志（`/updates`，只读展示与点赞）
 - 个人资料（`/profile`）
 
-Admin/operator surfaces (tasks, ECS candidates, user management, server countdown, changelogs, economy, update log) were removed from this app. The backend API is unchanged; those features are expected to move to a dedicated admin console. Do not re-introduce their front-end routes or request modules here without being asked.
+Admin/operator surfaces (tasks, ECS candidates, user management, server countdown, changelog management, economy) were removed from this app. The backend API is unchanged; those features are expected to move to a dedicated admin console. Do not re-introduce their front-end routes or request modules here without being asked.
 
 ## Architecture
 
@@ -33,6 +34,7 @@ This is a React Router 7 SPA (SSR disabled via `react-router.config.ts`). The ba
 - `/stats/:uuid` → `routes/game-statistics.tsx`
 - `/leaderboard` → `routes/leaderboard.tsx`
 - `/chat` → `routes/web-chat.tsx`
+- `/updates` → `routes/updates.tsx` (changelog list with detail dialog and likes)
 - `/profile` → `routes/profile.tsx`
 - `/lor` → `routes/lor.tsx`, the standalone login/register page outside the app layout
 

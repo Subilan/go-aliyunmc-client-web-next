@@ -16,12 +16,11 @@ import {
 	CopyIcon,
 	PlayIcon,
 	RefreshCwIcon,
-	SparklesIcon,
 	UsersIcon,
 	WifiOffIcon
 } from 'lucide-react';
 import { Analytics } from 'pixelarticons/react/Analytics.js';
-import { MessageText } from 'pixelarticons/react/MessageText.js';
+import { Megaphone } from 'pixelarticons/react/Megaphone.js';
 import { Trophy } from 'pixelarticons/react/Trophy.js';
 import { UserContext } from '~/contexts/user';
 import type { Instance } from '~/types/Instance';
@@ -33,6 +32,7 @@ import { getInstanceStatus, getServerStatus } from '~/utils/requests/state';
 import { getPlayerListHistory } from '~/utils/requests/home';
 import { triggerTask } from '~/utils/requests/task';
 import { getGameStats, getLeaderboard } from '~/utils/requests/game';
+import { getChangelogs, categoryText, type ChangelogItem } from '~/utils/requests/changelog';
 import { useStateSSE } from '~/hooks/useStateSSE';
 import { useTaskSSE } from '~/hooks/useTaskSSE';
 import { Times } from '~/utils/times';
@@ -134,6 +134,7 @@ export default function Home() {
 	const [ownStats, setOwnStats] = useState<GameStats | null>(null);
 	const [ownStatsLoading, setOwnStatsLoading] = useState(false);
 	const [topPlayers, setTopPlayers] = useState<LeaderboardEntry[]>([]);
+	const [latestUpdates, setLatestUpdates] = useState<ChangelogItem[]>([]);
 	const [spotSnapshot, setSpotSnapshot] = useState<SpotInterruptionState | null>(null);
 
 	const [launchTaskId, setLaunchTaskId] = useState<number | null>(null);
@@ -212,6 +213,16 @@ export default function Home() {
 		let cancelled = false;
 		getLeaderboard('minecraft_playtime').then(res => {
 			if (!cancelled && res.error === null) setTopPlayers(res.data!.slice(0, 3));
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
+	useEffect(() => {
+		let cancelled = false;
+		getChangelogs({ page: 1, pageSize: 3, sortBy: 'desc' }).then(res => {
+			if (!cancelled && res.error === null) setLatestUpdates(res.data!.items ?? []);
 		});
 		return () => {
 			cancelled = true;
@@ -304,9 +315,6 @@ export default function Home() {
 		spotSSE.value && !spotSSE.value.Error ? spotSSE.value.Value : spotSnapshot;
 	const status = statusLabel({ online: serverOnline, launching, instance, instanceStatus });
 	const address = instance?.ip ?? null;
-	const recentPlayers =
-		[...chartData].reverse().find(point => point.playerNames.length > 0)?.playerNames.slice(0, 4) ??
-		[];
 
 	async function copyAddress() {
 		if (!address) return;
@@ -416,24 +424,9 @@ export default function Home() {
 				<div className="hero-grid pointer-events-none absolute inset-0" />
 				<div className="relative grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
 					<div>
-						<div className="mb-5 flex flex-wrap items-center gap-2">
-							<Chip size="sm" variant="soft" color="accent">
-								<SparklesIcon className="size-3.5" />
-								Seatide Player Hub
-							</Chip>
-							<span className="flex items-center gap-1.5 rounded-full border border-border bg-surface/70 px-2.5 py-1 text-xs font-medium text-muted backdrop-blur">
-								<span className={`size-1.5 rounded-full ${toneDot[status.tone]}`} />
-								{status.text}
-							</span>
-						</div>
-
 						<h1 className="max-w-xl text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
 							欢迎回来，{user?.username}
 						</h1>
-						<p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
-							服务器全年无休，随时可以召集伙伴。点击下方按钮，我们会自动准备好服务器；
-							也可以直接查看你的冒险数据、排行榜和聊天室。
-						</p>
 
 						<div className="mt-7 flex flex-wrap items-center gap-2.5">
 							{serverOnline ? (
@@ -609,7 +602,7 @@ export default function Home() {
 				<QuickCard
 					to={user?.whitelist_uuid ? `/stats/${user.whitelist_uuid}` : '/stats'}
 					icon={Analytics}
-					title="我的统计"
+					title="游戏统计"
 					description="游戏时长、成就、探索距离和更多冒险记录。"
 					accentClass="bg-accent-soft text-accent-soft-foreground"
 					footer="查看完整统计"
@@ -678,35 +671,30 @@ export default function Home() {
 				</QuickCard>
 
 				<QuickCard
-					to="/chat"
-					icon={MessageText}
-					title="聊天室"
-					description="不在游戏里也能和服务器中的伙伴保持联系。"
+					to="/updates"
+					icon={Megaphone}
+					title="更新日志"
+					description="了解平台与服务器最近都发生了什么。"
 					accentClass="bg-success-soft text-success-soft-foreground"
-					footer="进入聊天"
+					footer="查看更新日志"
 				>
-					<div className="flex items-center gap-2">
-						<div className="flex -space-x-2">
-							{recentPlayers.length > 0 ? (
-								recentPlayers.map(name => (
-									<Avatar key={name} size="sm" className="size-7 ring-2 ring-surface">
-										<Avatar.Image
-											alt={name}
-											src={`https://minotar.net/helm/${encodeURIComponent(name)}/48.png`}
-										/>
-										<Avatar.Fallback className="text-[10px]">
-											{name.slice(0, 2).toUpperCase()}
-										</Avatar.Fallback>
-									</Avatar>
-								))
-							) : (
-								<span className="size-2 rounded-full bg-success" />
-							)}
+					{latestUpdates.length > 0 ? (
+						<div className="space-y-2">
+							{latestUpdates.map(update => (
+								<div key={update.id} className="flex items-center gap-2 text-sm">
+									<Chip size="sm" variant="soft" className="shrink-0">
+										{categoryText(update.category)}
+									</Chip>
+									<span className="min-w-0 flex-1 truncate">{update.title}</span>
+									<span className="shrink-0 text-xs text-muted">
+										{Times.formatDate(update.created_at, 'M/D')}
+									</span>
+								</div>
+							))}
 						</div>
-						<span className="text-sm text-muted">
-							{recentPlayers.length > 0 ? '最近在线' : '与游戏内聊天实时互通'}
-						</span>
-					</div>
+					) : (
+						<p className="text-sm text-muted">新的更新内容会第一时间出现在这里。</p>
+					)}
 				</QuickCard>
 			</div>
 

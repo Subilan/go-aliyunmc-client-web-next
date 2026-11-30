@@ -149,9 +149,8 @@ export default function Leaderboard() {
 	return (
 		<>
 			<PageHeader
-				icon={<Trophy className="size-6" shapeRendering="crispEdges" />}
+				icon={<Trophy shapeRendering="crispEdges" />}
 				title="排行榜"
-				description="看看谁在这片海域留下了最多的足迹。"
 				info={<LeaderboardInfo />}
 			/>
 

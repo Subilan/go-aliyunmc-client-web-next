@@ -14,6 +14,7 @@ import updatePreferences from '~/utils/requests/update-preferences';
 import { getAdvancements, getGameStats, getLeaderboard, getStatLeaderboard } from '~/utils/requests/game';
 import getChatToken from '~/utils/requests/chat-token';
 import { queryServer } from '~/utils/requests/server';
+import { getChangelogs, toggleLike } from '~/utils/requests/changelog';
 
 export const Req = {
 	login,
@@ -39,5 +40,7 @@ export const Req = {
 	getLeaderboard,
 	getStatLeaderboard,
 	getChatToken,
-	queryServer
+	queryServer,
+	getChangelogs,
+	toggleLike
 };

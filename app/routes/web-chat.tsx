@@ -244,9 +244,8 @@ export default function WebChat() {
 	return (
 		<>
 			<PageHeader
-				icon={<MessageText className="size-6" shapeRendering="crispEdges" />}
+				icon={<MessageText shapeRendering="crispEdges" />}
 				title="聊天室"
-				description="和服务器里的伙伴保持联系。"
 				info={<ChatInfo />}
 			/>
 

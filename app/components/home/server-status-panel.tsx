@@ -62,8 +62,14 @@ export default function ServerStatusPanel(props: ServerStatusPanelProps) {
 			<div ref={props.contentRef} className="shrink-0">
 				<div className="flex items-center justify-between gap-3">
 					<div className="flex min-w-0 items-center gap-2">
-						<span className={`size-2.5 shrink-0 rounded-full ${toneDot[status.tone]}`} />
-						<span className="truncate text-sm font-medium">{status.text}</span>
+						{loading ? (
+							<Skeleton className="h-5 w-24 rounded-md" />
+						) : (
+							<>
+								<span className={`size-2.5 shrink-0 rounded-full ${toneDot[status.tone]}`} />
+								<span className="truncate text-sm font-medium">{status.text}</span>
+							</>
+						)}
 					</div>
 					<div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
 						{props.launching && (
@@ -114,8 +120,7 @@ export default function ServerStatusPanel(props: ServerStatusPanelProps) {
 				</div>
 
 				{loading ? (
-					<div className="mt-4 space-y-3">
-						<Skeleton className="h-8 w-24 rounded-lg" />
+					<div className="mt-4">
 						<Skeleton className="h-[112px] rounded-xl" />
 					</div>
 				) : online ? (

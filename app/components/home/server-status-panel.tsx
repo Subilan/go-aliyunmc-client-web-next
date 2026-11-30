@@ -1,6 +1,6 @@
 import { type Ref } from 'react';
 import { Button, Skeleton } from '@heroui/react';
-import { CopyIcon, RefreshCwIcon, UsersIcon, WifiOffIcon } from 'lucide-react';
+import { CopyIcon, LoaderCircleIcon, RefreshCwIcon, UsersIcon, WifiOffIcon } from 'lucide-react';
 import PlayerCountChart, { type PlayerListChartPoint } from '~/components/player-count-chart';
 import type { Instance } from '~/types/Instance';
 
@@ -30,9 +30,13 @@ export interface ServerStatusPanelProps {
 	onRefresh: () => void;
 	/** 刷新进行中，按钮显示转圈并禁用。 */
 	refreshing?: boolean;
+	/** 启动任务进行中，在卡片右上角显示「启动进度」按钮。 */
+	launching?: boolean;
+	/** 打开启动进度弹窗。 */
+	onOpenLaunchProgress?: () => void;
 	/** 卡片已离开欢迎卡片、独立并排显示时使用更高的投影。 */
 	floating?: boolean;
-	/** 卡片位于首页浮层中时填满浮层高度，内容顶部对齐。 */
+	/** 卡片由首页浮层约束高度时填满浮层；内容顶部对齐。 */
 	fill?: boolean;
 	/** 卡片内部内容容器，供首页测量内容高度。 */
 	contentRef?: Ref<HTMLDivElement>;
@@ -51,16 +55,28 @@ export default function ServerStatusPanel(props: ServerStatusPanelProps) {
 			className={
 				'rounded-2xl border border-border/70 bg-surface/80 p-5 backdrop-blur-md transition-shadow duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ' +
 				(props.floating ? 'shadow-sm ' : 'shadow-xl ') +
-				(props.fill ? 'h-full flex flex-col justify-start ' : '')
+				// 浮层高度随内容与缩放变化，先裁掉多出的部分，避免内容越出卡片。
+				(props.fill ? 'flex h-full flex-col justify-start overflow-hidden' : '')
 			}
 		>
-			<div ref={props.contentRef}>
+			<div ref={props.contentRef} className="shrink-0">
 				<div className="flex items-center justify-between gap-3">
 					<div className="flex min-w-0 items-center gap-2">
 						<span className={`size-2.5 shrink-0 rounded-full ${toneDot[status.tone]}`} />
 						<span className="truncate text-sm font-medium">{status.text}</span>
 					</div>
 					<div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+						{props.launching && (
+							<Button
+								size="sm"
+								variant="secondary"
+								onPress={props.onOpenLaunchProgress}
+								className="whitespace-nowrap"
+							>
+								<LoaderCircleIcon className="size-3.5 animate-spin" />
+								启动进度
+							</Button>
+						)}
 						{online && (
 							<>
 								<Button

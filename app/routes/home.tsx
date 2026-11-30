@@ -61,6 +61,17 @@ function statusLabel(props: {
 	return { text: '状态未知', tone: 'default' as const };
 }
 
+// 状态卡片「飞出 / 收回」的几何与时序：卡片在欢迎卡片内部时整体缩小并向内收，
+// 飞出后回到 100% 尺寸。外层欢迎卡片先让位、再收拢，与卡片的缩放错开一个节拍。
+const CARD_INSIDE_SCALE = 0.85;
+const CARD_INSET = 40;
+const CARD_OUT_MS = 640;
+const CARD_IN_MS = 540;
+const HERO_OUT_MS = 560;
+const HERO_IN_MS = 500;
+const STAGGER_MS = 70;
+const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
 function MiniStat(props: { label: string; value: string; hint?: string }) {
 	return (
 		<div className="min-w-0">
@@ -140,6 +151,9 @@ export default function Home() {
 	const [layoutAnimated, setLayoutAnimated] = useState(false);
 	const cardContentRef = useRef<HTMLDivElement>(null);
 	const [cardHeight, setCardHeight] = useState(0);
+	// 欢迎卡片自身内容的自然高度（含内边距与边框），用于让两侧卡片等高。
+	const heroContentRef = useRef<HTMLDivElement>(null);
+	const [welcomeHeight, setWelcomeHeight] = useState(0);
 
 	// 启动会话期间保持卡片在外；任务结束后短暂保留，等待服务器状态同步。
 	const [launchSession, setLaunchSession] = useState(false);
@@ -245,8 +259,8 @@ export default function Home() {
 		const el = cardContentRef.current;
 		if (!el) return;
 
-		// 侧栏卡片在并排状态下会被拉伸到欢迎卡片的高度，所以这里测量内容本身，
-		// 再加上卡片内边距和边框，得到卡片的自然高度。
+		// 侧栏卡片的布局尺寸由「外部」状态决定，内部状态通过 transform 缩放；
+		// 必须读取不受 transform 影响的布局高度，否则会得到缩放后的值而反复回写。
 		const measure = () => {
 			const panel = el.parentElement;
 			const style = panel ? getComputedStyle(panel) : null;
@@ -256,7 +270,34 @@ export default function Home() {
 					parseFloat(style.paddingTop) +
 					parseFloat(style.paddingBottom)
 				: 0;
-			setCardHeight(el.getBoundingClientRect().height + chrome);
+			setCardHeight(el.offsetHeight + chrome);
+		};
+		measure();
+
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [isDesktop]);
+
+	useLayoutEffect(() => {
+		if (!isDesktop) return;
+		const el = heroContentRef.current;
+		if (!el) return;
+
+		// 欢迎卡片的高度不能低于自身内容；测量内容加上内边距/描边，得到它需要的总高度。
+		const measure = () => {
+			const inner = el.parentElement;
+			const section = inner?.parentElement;
+			const innerStyle = inner ? getComputedStyle(inner) : null;
+			const sectionStyle = section ? getComputedStyle(section) : null;
+			const paddingY = innerStyle
+				? parseFloat(innerStyle.paddingTop) + parseFloat(innerStyle.paddingBottom)
+				: 0;
+			const borderY = sectionStyle
+				? parseFloat(sectionStyle.borderTopWidth) +
+					parseFloat(sectionStyle.borderBottomWidth)
+				: 0;
+			setWelcomeHeight(el.offsetHeight + paddingY + borderY);
 		};
 		measure();
 
@@ -408,23 +449,53 @@ export default function Home() {
 
 	// 卡片位置由服务器状态直接推导：在线、启动中或启动后的短暂保持期间位于外部。
 	const cardOutside = isDesktop && (serverOnline || launching || launchSession);
+	// 两侧卡片共用一个高度：欢迎卡片取自身内容与状态卡片的较大值，
+	// 状态卡片再按缩放比例反推布局高度，使内部状态在上下各留出 CARD_INSET 的内缩。
 	const heroMinHeight =
-		isDesktop && cardHeight > 0 ? cardHeight + (cardOutside ? 0 : 80) : undefined;
+		isDesktop && cardHeight > 0
+			? Math.max(
+					cardHeight * (cardOutside ? 1 : CARD_INSIDE_SCALE) +
+						(cardOutside ? 0 : CARD_INSET * 2),
+					welcomeHeight
+				)
+			: undefined;
+	const cardLayerHeight =
+		heroMinHeight === undefined
+			? undefined
+			: cardOutside
+				? heroMinHeight
+				: (heroMinHeight - CARD_INSET * 2) / CARD_INSIDE_SCALE;
 	// 减掉 1px 边框：让内部容器占满欢迎卡片，从而在卡片被状态卡片撑高时垂直居中内容。
 	const heroInnerMinHeight =
 		heroMinHeight !== undefined ? heroMinHeight - 2 : undefined;
-	const layoutTransition = layoutAnimated
-		? 'transition-[width,min-height] duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none'
-		: '';
-	const cardTransition = layoutAnimated && !reduceMotion
-		? 'top 560ms cubic-bezier(0.16,1,0.3,1), bottom 560ms cubic-bezier(0.16,1,0.3,1), right 560ms cubic-bezier(0.34,1.5,0.64,1), width 560ms cubic-bezier(0.16,1,0.3,1)'
+
+	const animate = layoutAnimated && !reduceMotion;
+	// 内→外：外层先缩窄让位；外→内：卡片先收回，外层随后补足到全宽。
+	const heroTransition = animate
+		? cardOutside
+			? `width ${HERO_OUT_MS}ms ${EASE_OUT}, min-height ${HERO_OUT_MS}ms ${EASE_OUT}`
+			: `width ${HERO_IN_MS}ms ${EASE_OUT} ${STAGGER_MS}ms, min-height ${HERO_IN_MS}ms ${EASE_OUT} ${STAGGER_MS}ms`
 		: undefined;
-	const contentTransition = layoutAnimated
-		? 'transition-[max-width] duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none'
-		: '';
-	const innerTransition = layoutAnimated
-		? 'transition-[min-height] duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none'
-		: '';
+	const innerTransition = animate
+		? cardOutside
+			? `min-height ${HERO_OUT_MS}ms ${EASE_OUT}`
+			: `min-height ${HERO_IN_MS}ms ${EASE_OUT} ${STAGGER_MS}ms`
+		: undefined;
+	const contentTransition = animate
+		? cardOutside
+			? `max-width ${HERO_OUT_MS}ms ${EASE_OUT}`
+			: `max-width ${HERO_IN_MS}ms ${EASE_OUT} ${STAGGER_MS}ms`
+		: undefined;
+	// 卡片层的布局宽度恒为「外部」状态，内部状态通过 translate + scale 得到：
+	// 宽度不变，图表不会在动画期间反复 resize，缩放也更顺滑；高度则取内容与欢迎卡片的较高者。
+	const cardTransform = cardOutside
+		? 'translate3d(0, 0, 0) scale(1)'
+		: `translate3d(-${CARD_INSET}px, ${CARD_INSET}px, 0) scale(${CARD_INSIDE_SCALE})`;
+	const cardTransition = animate
+		? cardOutside
+			? `transform ${CARD_OUT_MS}ms ${EASE_OUT} ${STAGGER_MS}ms, height ${CARD_OUT_MS}ms ${EASE_OUT}`
+			: `transform ${CARD_IN_MS}ms ${EASE_OUT}, height ${CARD_IN_MS}ms ${EASE_OUT}`
+		: undefined;
 
 	async function copyAddress() {
 		if (!address) return;
@@ -487,7 +558,7 @@ export default function Home() {
 		}
 
 		setLaunchTaskId(res.data.ID);
-		// 启动已开始，默认收起进度弹窗，让首页可以看到状态卡片飞出；启动中按钮可重新打开进度。
+		// 启动已开始，默认收起进度弹窗，让首页可以看到状态卡片飞出；状态卡片右上角的「启动进度」可重新打开。
 		setLaunchDialogOpen(false);
 		// 启动任务已真正开始，让状态卡片从欢迎卡片中移出。
 		beginLaunchSession();
@@ -535,15 +606,13 @@ export default function Home() {
 
 			<div className={isDesktop ? 'relative' : undefined}>
 				<section
-					className={
-						'hero-surface relative overflow-hidden rounded-2xl border border-border shadow-sm ' +
-						(isDesktop ? layoutTransition : '')
-					}
+					className="hero-surface relative overflow-hidden rounded-2xl border border-border shadow-sm"
 					style={
 						isDesktop
 							? {
 									width: cardOutside ? 'calc(50% - 1rem)' : '100%',
-									minHeight: heroMinHeight
+									minHeight: heroMinHeight,
+									transition: heroTransition
 								}
 							: undefined
 					}
@@ -552,38 +621,37 @@ export default function Home() {
 					<div
 						className={
 							isDesktop
-								? 'relative flex flex-col justify-center p-6 sm:p-10 ' + innerTransition
+								? 'relative flex flex-col justify-center p-6 sm:p-10'
 								: 'relative grid gap-8 p-6 sm:p-10'
 						}
-						style={isDesktop ? { minHeight: heroInnerMinHeight } : undefined}
+						style={
+							isDesktop
+								? { minHeight: heroInnerMinHeight, transition: innerTransition }
+								: undefined
+						}
 					>
 						<div
-							className={isDesktop ? contentTransition : undefined}
-							style={isDesktop ? { maxWidth: cardOutside ? '100%' : '56%' } : undefined}
+							ref={heroContentRef}
+							style={
+								isDesktop
+									? { maxWidth: cardOutside ? '100%' : '52%', transition: contentTransition }
+									: undefined
+							}
 						>
 							<h1 className="max-w-xl text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
 								欢迎回来，{user?.username}
 							</h1>
 
-							{!serverOnline && (
+							{!serverOnline && !launching && (
 								<div className="mt-7 flex flex-wrap items-center gap-2.5">
 									<Button
 										size="lg"
-										onPress={launching ? () => setLaunchDialogOpen(true) : openLaunchDialog}
+										onPress={openLaunchDialog}
 										isDisabled={primaryDisabled}
 										isPending={launchTriggering}
 									>
-										{launching ? (
-											<span className="flex items-center gap-2">
-												<span className="size-2 animate-pulse rounded-full bg-accent-foreground" />
-												启动中…
-											</span>
-										) : (
-											<>
-												<PlayIcon className="size-4" />
-												启动游戏
-											</>
-										)}
+										<PlayIcon className="size-4" />
+										启动游戏
 									</Button>
 								</div>
 							)}
@@ -627,9 +695,11 @@ export default function Home() {
 								instanceStatus={instanceStatus}
 								onCopy={copyAddress}
 								onOpenRunning={() => setRunningDialogOpen(true)}
+								onOpenLaunchProgress={() => setLaunchDialogOpen(true)}
 								copyDisabled={!address}
 								onRefresh={() => refreshAll()}
 								refreshing={refreshing}
+								launching={launching}
 							/>
 						)}
 					</div>
@@ -637,11 +707,10 @@ export default function Home() {
 
 				{isDesktop && (
 					<div
-						className={`absolute z-10 ${cardOutside ? 'w-[50%]' : 'w-[38%]'}`}
+						className="absolute right-0 top-0 z-10 w-1/2 origin-top-right will-change-transform"
 						style={{
-							top: cardOutside ? 0 : 40,
-							right: cardOutside ? 0 : 40,
-							bottom: cardOutside ? 0 : 40,
+							height: cardLayerHeight,
+							transform: cardTransform,
 							transition: cardTransition
 						}}
 					>
@@ -655,11 +724,13 @@ export default function Home() {
 							instanceStatus={instanceStatus}
 							onCopy={copyAddress}
 							onOpenRunning={() => setRunningDialogOpen(true)}
+							onOpenLaunchProgress={() => setLaunchDialogOpen(true)}
 							copyDisabled={!address}
 							onRefresh={() => refreshAll()}
 							refreshing={refreshing}
-							fill
+							launching={launching}
 							floating={cardOutside}
+							fill
 							contentRef={cardContentRef}
 						/>
 					</div>

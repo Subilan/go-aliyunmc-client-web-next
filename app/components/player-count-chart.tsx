@@ -44,6 +44,8 @@ export default function PlayerCountChart({
 		animation: true,
 		tooltip: {
 			trigger: 'axis',
+			// 卡片在高度动画期间会临时裁切内容，把 tooltip 限制在图表内避免被裁掉。
+			confine: true,
 			backgroundColor: isDark ? '#1f2a3a' : '#ffffff',
 			borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.1)',
 			borderWidth: 1,

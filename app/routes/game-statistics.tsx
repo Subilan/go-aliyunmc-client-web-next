@@ -15,6 +15,7 @@ import {
 	ChevronRightIcon,
 	TrophyIcon
 } from 'lucide-react';
+import { Analytics } from 'pixelarticons/react/Analytics.js';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import { MetricItem } from '~/components/metric-item';
@@ -118,7 +119,12 @@ export default function GameStatistics() {
 	if (loading) {
 		return (
 			<>
-				<PageHeader title="玩家统计" description="正在整理这位冒险家的旅程记录…" info={<Info />} />
+				<PageHeader
+					icon={<Analytics className="size-6" shapeRendering="crispEdges" />}
+					title="玩家统计"
+					description="正在整理这位冒险家的旅程记录…"
+					info={<Info />}
+				/>
 				<div className="space-y-4">
 					<Card>
 						<Card.Content className="flex flex-col gap-6 p-6 md:flex-row">
@@ -144,7 +150,11 @@ export default function GameStatistics() {
 	if (error || !gameStats || !advancements) {
 		return (
 			<>
-				<PageHeader title="玩家统计" info={<Info />} />
+				<PageHeader
+					icon={<Analytics className="size-6" shapeRendering="crispEdges" />}
+					title="玩家统计"
+					info={<Info />}
+				/>
 				<EmptyState
 					icon={AlertTriangleIcon}
 					iconClassName="text-warning bg-warning-soft"
@@ -168,6 +178,7 @@ export default function GameStatistics() {
 	return (
 		<>
 			<PageHeader
+				icon={<Analytics className="size-6" shapeRendering="crispEdges" />}
 				title="玩家统计"
 				description="每一段旅程都值得被记录。"
 				info={<Info />}

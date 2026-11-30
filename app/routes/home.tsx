@@ -13,16 +13,16 @@ import {
 import {
 	AlertTriangleIcon,
 	ArrowRightIcon,
-	BarChart3Icon,
 	CopyIcon,
-	MessageCircleIcon,
 	PlayIcon,
 	RefreshCwIcon,
 	SparklesIcon,
-	TrophyIcon,
 	UsersIcon,
 	WifiOffIcon
 } from 'lucide-react';
+import { Analytics } from 'pixelarticons/react/Analytics.js';
+import { MessageText } from 'pixelarticons/react/MessageText.js';
+import { Trophy } from 'pixelarticons/react/Trophy.js';
 import { UserContext } from '~/contexts/user';
 import type { Instance } from '~/types/Instance';
 import type { ServerStatus } from '~/types/ServerStatus';
@@ -82,7 +82,7 @@ function MiniStat(props: { label: string; value: string; hint?: string }) {
 
 function QuickCard(props: {
 	to: string;
-	icon: typeof BarChart3Icon;
+	icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 	title: string;
 	description: string;
 	accentClass: string;
@@ -99,7 +99,7 @@ function QuickCard(props: {
 							'mb-2 grid size-10 place-items-center rounded-xl ' + props.accentClass
 						}
 					>
-						<Icon className="size-5" />
+						<Icon className="size-6" shapeRendering="crispEdges" />
 					</span>
 					<Card.Title className="text-base">{props.title}</Card.Title>
 					<Card.Description className="text-sm leading-relaxed">
@@ -608,7 +608,7 @@ export default function Home() {
 			<div className="grid gap-4 md:grid-cols-3">
 				<QuickCard
 					to={user?.whitelist_uuid ? `/stats/${user.whitelist_uuid}` : '/stats'}
-					icon={BarChart3Icon}
+					icon={Analytics}
 					title="我的统计"
 					description="游戏时长、成就、探索距离和更多冒险记录。"
 					accentClass="bg-accent-soft text-accent-soft-foreground"
@@ -645,7 +645,7 @@ export default function Home() {
 
 				<QuickCard
 					to="/leaderboard"
-					icon={TrophyIcon}
+					icon={Trophy}
 					title="排行榜"
 					description="看看谁是最活跃的冒险家，也把你的名字留在榜单上。"
 					accentClass="bg-warning-soft text-warning-soft-foreground"
@@ -679,7 +679,7 @@ export default function Home() {
 
 				<QuickCard
 					to="/chat"
-					icon={MessageCircleIcon}
+					icon={MessageText}
 					title="聊天室"
 					description="不在游戏里也能和服务器中的伙伴保持联系。"
 					accentClass="bg-success-soft text-success-soft-foreground"

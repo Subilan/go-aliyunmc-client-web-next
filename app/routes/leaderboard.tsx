@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import { Avatar, Button, Card, Chip, Skeleton, toast } from '@heroui/react';
 import { CrownIcon, TrophyIcon } from 'lucide-react';
+import { Trophy } from 'pixelarticons/react/Trophy.js';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import { UserContext } from '~/contexts/user';
@@ -148,6 +149,7 @@ export default function Leaderboard() {
 	return (
 		<>
 			<PageHeader
+				icon={<Trophy className="size-6" shapeRendering="crispEdges" />}
 				title="排行榜"
 				description="看看谁在这片海域留下了最多的足迹。"
 				info={<LeaderboardInfo />}

@@ -2,6 +2,7 @@ import { useContext, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '@heroui/react';
 import { IdCardIcon } from 'lucide-react';
+import { Analytics } from 'pixelarticons/react/Analytics.js';
 import { UserContext } from '~/contexts/user';
 import PageHeader from '~/components/page-header';
 import EmptyState, { LoadingEmptyState } from '~/components/empty-state';
@@ -20,6 +21,7 @@ export default function StatsIndex() {
 	return (
 		<>
 			<PageHeader
+				icon={<Analytics className="size-6" shapeRendering="crispEdges" />}
 				title="我的统计"
 				description="绑定游戏账号后，这里会展示你的冒险数据、成就和在线记录。"
 			/>

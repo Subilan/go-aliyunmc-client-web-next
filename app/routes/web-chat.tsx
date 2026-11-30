@@ -8,6 +8,7 @@ import {
 	TriangleAlertIcon,
 	WifiOffIcon
 } from 'lucide-react';
+import { MessageText } from 'pixelarticons/react/MessageText.js';
 import PageHeader from '~/components/page-header';
 import EmptyState, { LoadingEmptyState } from '~/components/empty-state';
 import { UserContext } from '~/contexts/user';
@@ -242,7 +243,12 @@ export default function WebChat() {
 
 	return (
 		<>
-			<PageHeader title="聊天室" description="和服务器里的伙伴保持联系。" info={<ChatInfo />} />
+			<PageHeader
+				icon={<MessageText className="size-6" shapeRendering="crispEdges" />}
+				title="聊天室"
+				description="和服务器里的伙伴保持联系。"
+				info={<ChatInfo />}
+			/>
 
 			{!uuid ? (
 				<EmptyState

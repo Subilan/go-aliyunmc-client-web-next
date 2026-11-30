@@ -38,3 +38,5 @@ export const Auth = {
 		pending = undefined;
 	}
 };
+
+// hmr probe 1

@@ -2,16 +2,15 @@ import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { createRoot } from 'react-dom/client';
 
+import { Toast } from '@heroui/react';
 import './app.css';
 import { router } from '~/routes';
 import { ThemeProvider } from '~/contexts/theme';
-import { ToastHost } from '~/components/toast';
-export { Toast } from '~/components/toast';
 
 function App() {
 	return (
 		<ThemeProvider>
-			<ToastHost />
+			<Toast.Provider placement="top" />
 			<RouterProvider router={router} />
 		</ThemeProvider>
 	);
@@ -41,9 +40,6 @@ export function ErrorBoundary() {
 	return (
 		<div className="flex min-h-dvh items-center justify-center px-6">
 			<main className="w-full max-w-2xl">
-				<div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent-soft-foreground">
-					Seatide Player Hub
-				</div>
 				<h1 className="text-4xl font-semibold tracking-tight wrap-break-word">{message}</h1>
 				<p className="mt-3 text-lg text-muted">{details}</p>
 				{jackpot && (

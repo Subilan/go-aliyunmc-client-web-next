@@ -5,7 +5,8 @@ import {
 	Button,
 	Card,
 	Checkbox,
-	Chip
+	Chip,
+	toast
 } from '@heroui/react';
 import {
 	BarChart3Icon,
@@ -16,7 +17,6 @@ import {
 	Waves
 } from 'lucide-react';
 import { Form } from '~/components/form/Form';
-import { Toast } from '~/root';
 import { Auth } from '~/utils/auth';
 import { createLoader } from '~/utils/createLoader';
 import { sanitizeRedirectTarget } from '~/utils/login-redirect';
@@ -116,10 +116,10 @@ function LoginForm({ setRegister }: { setRegister: () => void }) {
 		if (error === null) {
 			resetLoginRedirect();
 			Auth.clearCache();
-			Toast.success('登录成功');
+			toast.success('登录成功');
 			navigate(redirectTarget);
 		} else {
-			Toast.error(error);
+			toast.danger(error);
 		}
 	}
 
@@ -179,10 +179,10 @@ function RegisterForm({ setLogin }: { setLogin: () => void }) {
 		setLoading(false);
 
 		if (error === null) {
-			Toast.success('注册成功，请登录');
+			toast.success('注册成功，请登录');
 			setLogin();
 		} else {
-			Toast.error(error);
+			toast.danger(error);
 		}
 	}
 
@@ -242,7 +242,7 @@ export const lorLoader = createLoader(async ({ request }) => {
 	);
 	if (await Auth.isLoggedIn()) {
 		resetLoginRedirect();
-		Toast.info('你已经登录');
+		toast.info('你已经登录');
 		throw redirect(redirectTarget);
 	}
 	resetLoginRedirect();

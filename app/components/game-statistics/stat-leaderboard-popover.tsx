@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Avatar, Skeleton } from '@heroui/react';
+import { Avatar, Popover, Skeleton } from '@heroui/react';
 import type { LeaderboardEntry } from '~/utils/requests/game';
 import { getStatLeaderboard } from '~/utils/requests/game';
 import {
@@ -7,7 +7,6 @@ import {
 	formatHearts,
 	formatPlaytimeHours
 } from '~/components/game-statistics/stat-section';
-import Dialog from '~/components/dialog';
 
 export type FormatType = 'distance' | 'time' | 'number' | 'hearts';
 
@@ -104,18 +103,23 @@ export function StatLeaderboardPopover({
 	}, [open, doFetch]);
 
 	return (
-		<>
-			<button
-				type="button"
-				className="w-full rounded-xl text-left outline-none transition-colors hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-accent"
-				onClick={() => setOpen(true)}
+		<Popover isOpen={open} onOpenChange={setOpen}>
+			<Popover.Trigger
+				aria-label={`查看${label}排行`}
+				className="block w-full rounded-xl text-left outline-none transition-colors hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-accent"
 			>
 				{children}
-			</button>
-			<Dialog open={open} onOpenChange={setOpen} title={`${label}排行`} size="sm">
-				<div>
+			</Popover.Trigger>
+			<Popover.Content
+				placement="bottom"
+				offset={8}
+				className="w-80 max-w-[calc(100vw-2rem)]"
+			>
+				<Popover.Dialog>
 					<div className="mb-2 flex items-center justify-between">
-						<span className="text-xs font-medium text-muted">{label}排行</span>
+						<Popover.Heading className="text-xs font-medium text-muted">
+							{label}排行
+						</Popover.Heading>
 						<span className="text-[11px] text-muted">全服前 20 名</span>
 					</div>
 					{loading ? (
@@ -139,8 +143,8 @@ export function StatLeaderboardPopover({
 					) : (
 						<div className="py-6 text-center text-xs text-muted">暂无排行数据</div>
 					)}
-				</div>
-			</Dialog>
-		</>
+				</Popover.Dialog>
+			</Popover.Content>
+		</Popover>
 	);
 }

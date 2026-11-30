@@ -1,14 +1,13 @@
 import { useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { MetaArgs } from 'react-router';
-import { Avatar, Button, Card, Chip, Skeleton } from '@heroui/react';
+import { Avatar, Button, Card, Chip, Skeleton, toast } from '@heroui/react';
 import { CrownIcon, TrophyIcon } from 'lucide-react';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import { UserContext } from '~/contexts/user';
 import { Req } from '~/utils/requests/Req';
 import type { LeaderboardEntry } from '~/utils/requests/game';
-import { Toast } from '~/root';
 
 const METRICS: Record<string, { label: string; unit: string; decimals: number; divisor: number }> =
 	{
@@ -132,7 +131,7 @@ export default function Leaderboard() {
 				setEntries(res.data!);
 			} else {
 				setEntries([]);
-				Toast.error(typeof res.error === 'string' ? res.error : '获取排行榜失败');
+				toast.danger(typeof res.error === 'string' ? res.error : '获取排行榜失败');
 			}
 		});
 		return () => {

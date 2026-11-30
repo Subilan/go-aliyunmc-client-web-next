@@ -6,35 +6,36 @@ import {
 	Drawer,
 	Dropdown,
 	Label,
-	Switch
+	Switch,
+	toast
 } from '@heroui/react';
 import {
 	LogOutIcon,
 	MenuIcon,
 	MoonIcon,
 	SunIcon,
-	UserRoundIcon,
-	Waves
+	UserRoundIcon
 } from 'lucide-react';
 import { UserContext } from '~/contexts/user';
 import { useTheme } from '~/contexts/theme';
 import { NAV_ITEMS } from '~/consts/nav';
 import { Auth } from '~/utils/auth';
-import { Toast } from '~/root';
 import Dialog from '~/components/dialog';
 
 function Logo() {
 	return (
-		<Link to="/" className="flex items-center gap-2.5">
-			<span className="grid size-9 place-items-center rounded-xl bg-accent text-accent-foreground shadow-sm">
-				<Waves className="size-5" />
-			</span>
-			<span className="flex flex-col">
-				<span className="font-minecraft text-lg leading-none tracking-tight">Seatide</span>
-				<span className="mt-1 text-[10px] font-medium uppercase tracking-[0.22em] text-muted">
-					Player Hub
-				</span>
-			</span>
+		<Link to="/" className="flex items-center gap-2">
+			<img
+				src="/seatide-moon.svg"
+				alt=""
+				width={24}
+				height={24}
+				className="size-6 shrink-0"
+				style={{ imageRendering: 'pixelated' }}
+			/>
+			<span className="font-minecraft text-lg leading-none tracking-tight">SEATiDE</span>
+			<span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-muted opacity-40" />
+			<span className="text-sm font-medium leading-none text-muted">玩家中心</span>
 		</Link>
 	);
 }
@@ -85,7 +86,7 @@ export default function SiteHeader() {
 		setLoggingOut(false);
 		setLogoutOpen(false);
 		if (ok) navigate('/lor');
-		else Toast.error('退出登录失败，请稍后再试');
+		else toast.danger('退出登录失败，请稍后再试');
 	}
 
 	function go(to: string) {

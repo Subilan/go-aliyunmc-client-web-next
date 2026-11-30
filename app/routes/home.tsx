@@ -7,7 +7,8 @@ import {
 	Button,
 	Card,
 	Chip,
-	Skeleton
+	Skeleton,
+	toast
 } from '@heroui/react';
 import {
 	AlertTriangleIcon,
@@ -23,7 +24,6 @@ import {
 	WifiOffIcon
 } from 'lucide-react';
 import { UserContext } from '~/contexts/user';
-import { Toast } from '~/root';
 import type { Instance } from '~/types/Instance';
 import type { ServerStatus } from '~/types/ServerStatus';
 import type { SpotInterruptionState } from '~/types/SpotInterruption';
@@ -257,16 +257,16 @@ export default function Home() {
 		state.done = true;
 
 		if (launchTask.error) {
-			Toast.error('启动失败：' + launchTask.error);
+			toast.danger('启动失败：' + launchTask.error);
 			refreshAll(true);
 			return;
 		}
 
 		if (launchMode === 'deploy') {
-			Toast.info('环境部署完成，正在启动服务器…');
+			toast.info('环境部署完成，正在启动服务器…');
 			triggerTask('start_server', {}).then(res => {
 				if (res.error !== null || !res.data) {
-					Toast.error('启动服务器失败：' + (res.error ?? '未知错误'));
+					toast.danger('启动服务器失败：' + (res.error ?? '未知错误'));
 					refreshAll(true);
 					return;
 				}
@@ -277,7 +277,7 @@ export default function Home() {
 			return;
 		}
 
-		Toast.success(launchMode === 'oneclick' ? '游戏已就绪，快进入服务器吧' : '服务器已启动');
+		toast.success(launchMode === 'oneclick' ? '游戏已就绪，快进入服务器吧' : '服务器已启动');
 		refreshAll(true);
 	}, [launchTask.done, launchTask.error, launchTaskId, launchMode, refreshAll]);
 
@@ -312,9 +312,9 @@ export default function Home() {
 		if (!address) return;
 		try {
 			await navigator.clipboard.writeText(address);
-			Toast.success('服务器地址已复制到剪贴板');
+			toast.success('服务器地址已复制到剪贴板');
 		} catch {
-			Toast.error('复制失败，请手动复制');
+			toast.danger('复制失败，请手动复制');
 		}
 	}
 
@@ -330,7 +330,7 @@ export default function Home() {
 
 	async function handleConfirmLaunch() {
 		if (!user?.whitelist_uuid) {
-			Toast.info('请先在个人资料中绑定游戏账号');
+			toast.info('请先在个人资料中绑定游戏账号');
 			setLaunchDialogOpen(false);
 			navigate('/profile');
 			return;
@@ -341,9 +341,9 @@ export default function Home() {
 			const { error } = await startInstance();
 			setLaunchTriggering(false);
 			if (error) {
-				Toast.error(typeof error === 'string' ? error : '开启实例失败');
+				toast.danger(typeof error === 'string' ? error : '开启实例失败');
 			} else {
-				Toast.success('实例开启请求已发送，就绪后请再次点击启动游戏');
+				toast.success('实例开启请求已发送，就绪后请再次点击启动游戏');
 			}
 			setLaunchDialogOpen(false);
 			refreshAll(true);
@@ -362,7 +362,7 @@ export default function Home() {
 		setLaunchTriggering(false);
 
 		if (res.error !== null || !res.data) {
-			Toast.error(typeof res.error === 'string' ? res.error : '触发任务失败');
+			toast.danger(typeof res.error === 'string' ? res.error : '触发任务失败');
 			setLaunchDialogOpen(false);
 			refreshAll(true);
 			return;
@@ -382,9 +382,9 @@ export default function Home() {
 		shortcutHandledRef.current = true;
 
 		if (serverOnline) {
-			Toast.info('服务器已经在线，直接进入游戏即可');
+			toast.info('服务器已经在线，直接进入游戏即可');
 		} else if (!user?.whitelist_uuid) {
-			Toast.info('你还没有绑定游戏账号，暂时无法启动游戏');
+			toast.info('你还没有绑定游戏账号，暂时无法启动游戏');
 		} else {
 			setLaunchTaskId(null);
 			setLaunchMode(derivedMode);

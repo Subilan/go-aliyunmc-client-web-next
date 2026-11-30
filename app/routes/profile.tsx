@@ -10,7 +10,8 @@ import {
 	Input,
 	Label,
 	Switch,
-	TextField
+	TextField,
+	toast
 } from '@heroui/react';
 import {
 	AlertTriangleIcon,
@@ -23,7 +24,6 @@ import PageHeader from '~/components/page-header';
 import { UserContext } from '~/contexts/user';
 import type { Preferences } from '~/types/Preferences';
 import { useForm } from 'react-hook-form';
-import { Toast } from '~/root';
 import { Req } from '~/utils/requests/Req';
 import { Auth } from '~/utils/auth';
 import { Form } from '~/components/form/Form';
@@ -116,7 +116,7 @@ export default function Profile() {
 		const ok = await Req.updatePreferences(next);
 		setPrefsSaving(false);
 		if (ok) setPrefs(next);
-		else Toast.error('保存失败');
+		else toast.danger('保存失败');
 	}
 
 	async function onSubmit(data: ChangePasswordPayload) {
@@ -124,10 +124,10 @@ export default function Profile() {
 		const { error } = await Req.changePassword(data.oldPassword, data.newPassword);
 		setLoading(false);
 		if (error === null) {
-			Toast.success('密码修改成功');
+			toast.success('密码修改成功');
 			reset();
 		} else {
-			Toast.error(typeof error === 'string' ? error : '修改失败');
+			toast.danger(typeof error === 'string' ? error : '修改失败');
 		}
 	}
 
@@ -140,7 +140,7 @@ export default function Profile() {
 			await Auth.logout();
 			navigate('/lor');
 		} else {
-			Toast.error('注销失败');
+			toast.danger('注销失败');
 		}
 	}
 
@@ -151,12 +151,12 @@ export default function Profile() {
 		const { error } = await Req.bindWhitelist(name);
 		setBindLoading(false);
 		if (error === null) {
-			Toast.success('白名单绑定成功');
+			toast.success('白名单绑定成功');
 			setWhitelistName('');
 			Auth.clearCache();
 			revalidator.revalidate();
 		} else {
-			Toast.error(typeof error === 'string' ? error : '绑定失败');
+			toast.danger(typeof error === 'string' ? error : '绑定失败');
 		}
 	}
 
@@ -165,12 +165,12 @@ export default function Profile() {
 		const { error } = await Req.unbindWhitelist();
 		setUnbindLoading(false);
 		if (error === null) {
-			Toast.success('白名单解绑成功');
+			toast.success('白名单解绑成功');
 			setUnbindOpen(false);
 			Auth.clearCache();
 			revalidator.revalidate();
 		} else {
-			Toast.error(typeof error === 'string' ? error : '解绑失败');
+			toast.danger(typeof error === 'string' ? error : '解绑失败');
 		}
 	}
 

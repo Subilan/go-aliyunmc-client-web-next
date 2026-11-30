@@ -70,9 +70,9 @@ function formatValue(def: BentoCardDef, value: number): string {
 
 function BentoCard({ def, value }: { def: BentoCardDef; value: number }) {
 	return (
-		<div className="hover:bg-neutral-50 transition-colors rounded-lg p-4 cursor-default">
-			<div className="text-sm text-muted-foreground">{def.label}</div>
-			<div className="text-2xl font-medium text-neutral-800 tabular-nums mt-1">
+		<div className="cursor-default rounded-lg p-4 transition-colors hover:bg-surface-secondary">
+			<div className="text-[11px] uppercase tracking-wider text-muted">{def.label}</div>
+			<div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
 				{def.format === 'hearts' ? (
 					<span className="flex items-center gap-1">
 						{formatValue(def, value)}
@@ -80,7 +80,7 @@ function BentoCard({ def, value }: { def: BentoCardDef; value: number }) {
 						<img
 							src="/heart.png"
 							alt=""
-							className="w-5 h-5"
+							className="size-4"
 							style={{ imageRendering: 'pixelated' }}
 						/>
 					</span>

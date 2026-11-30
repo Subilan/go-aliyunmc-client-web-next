@@ -1,12 +1,8 @@
+import { useEffect, useState } from 'react';
 import type { AdvancementEntry } from '~/utils/requests/game';
-import {
-	Dialog,
-	DialogContent
-} from '~/components/ui/dialog';
 import { useMcTranslate } from '~/hooks/useMcTranslate';
 import { Times } from '~/utils/times';
-import useStateNamed from '~/hooks/useStateNamed';
-import { useEffect, useState } from 'react';
+import Dialog from '~/components/dialog';
 
 export const gifAdvancements = new Set([
 	'minecraft:adventure/avoid_vibration',
@@ -34,10 +30,9 @@ function useIsMobile() {
 }
 
 export function AdvancementItem({ a, completed }: { a: AdvancementEntry; completed: boolean }) {
-	const grayscaleClass = completed ? '' : 'grayscale';
 	const hasProgress = Object.keys(a.criteria).length > 0;
 	const translate = useMcTranslate();
-	const dialogOpen = useStateNamed(false);
+	const [dialogOpen, setDialogOpen] = useState(false);
 	const isMobile = useIsMobile();
 
 	let background = '/advancement_icons/advbg-progress';
@@ -46,131 +41,78 @@ export function AdvancementItem({ a, completed }: { a: AdvancementEntry; complet
 	if (completed) background += '-completed';
 	background += '.png';
 
-	const tooltipContent = (
-		<div className="bg-black text-white rounded-lg shadow-lg shadow-neutral-600 border-2 border-neutral-300 min-w-[180px] overflow-hidden">
-			<div
-				className="flex items-center h-[30px]"
-				style={{
-					backgroundColor: completed ? 'rgb(170, 126, 16)' : 'rgb(198,198,198)'
-				}}
-			>
-				<div className="w-[48px] shrink-0" />
-				<span className="font-bold whitespace-nowrap pr-3 pl-2 text-shadow-black text-shadow-2xs">
-					{a.chineseName}
-				</span>
-			</div>
-			<div className="px-3 pt-3 pb-2 text-sm text-neutral-300 leading-relaxed">
-				{a.chineseDescription}
-			</div>
-			{hasProgress && (
-				<div className="px-3 pb-2 text-xs text-neutral-400 border-t border-neutral-700 pt-2 space-y-0.5">
-					<div className="text-neutral-300 mb-2">
-						{completed ? '已完成的条件' : '进度'}
-					</div>
-					{Object.entries(a.criteria).map(([key, time]) => (
-						<div key={key} className="truncate" title={time}>
-							{translate(key)} — {Times.formatFromNow(time)}
-						</div>
-					))}
-				</div>
-			)}
-		</div>
-	);
-
-	const dialogContent = (
-		<div className="bg-black text-white rounded-lg shadow-lg shadow-neutral-600 border-2 border-neutral-300 min-w-[180px] overflow-hidden">
-			<div
-				className="flex items-center h-[30px]"
-				style={{
-					backgroundColor: completed ? 'rgb(170, 126, 16)' : 'rgb(198,198,198)'
-				}}
-			>
-				<span className="font-bold whitespace-nowrap px-3 text-shadow-black text-shadow-2xs w-full text-center text-white!">
-					{a.chineseName}
-				</span>
-			</div>
-			<div className="px-3 pt-3 pb-2 text-sm text-neutral-300 leading-relaxed">
-				{a.chineseDescription}
-			</div>
-			{hasProgress && (
-				<div className="px-3 pb-2 text-xs text-neutral-400 border-t border-neutral-700 pt-2 space-y-0.5">
-					<div className="text-neutral-300 mb-2">
-						{completed ? '已完成的条件' : '进度'}
-					</div>
-					{Object.entries(a.criteria).map(([key, time]) => (
-						<div key={key} className="truncate" title={time}>
-							{translate(key)} — {Times.formatFromNow(time)}
-						</div>
-					))}
-				</div>
-			)}
-		</div>
-	);
-
 	const iconElement = (
-		<div className="relative z-10 w-[48px] h-[48px] flex items-center justify-center shrink-0">
-			<img
-				src={background}
-				draggable={false}
-				alt=""
-				className="absolute inset-0 w-full h-full"
-			/>
+		<div className="relative z-10 flex size-12 shrink-0 items-center justify-center">
+			<img src={background} draggable={false} alt="" className="absolute inset-0 size-full" />
 			<img
 				draggable={false}
 				src={advancementIconPath(a.resourceLocation)}
 				alt={a.chineseName}
-				className={`w-[30px] h-[30px] relative z-10 ${grayscaleClass}`}
+				className={`relative z-10 size-[30px] ${completed ? '' : 'grayscale'}`}
 				loading="lazy"
 				style={{ imageRendering: 'pixelated' }}
 			/>
 			{!completed && hasProgress && (
-				<div className="absolute top-0 right-0 w-2.5 h-2.5 bg-blue-500 rounded-full z-20" />
+				<div className="absolute right-0 top-0 z-20 size-2.5 rounded-full bg-accent" />
+			)}
+		</div>
+	);
+
+	const details = (
+		<div className="min-w-[220px] max-w-xs overflow-hidden rounded-xl border border-neutral-300 bg-neutral-950 text-white shadow-xl">
+			<div
+				className="px-3 py-1.5 text-center text-sm font-bold"
+				style={{ backgroundColor: completed ? 'rgb(170, 126, 16)' : 'rgb(120,120,120)' }}
+			>
+				{a.chineseName}
+			</div>
+			<div className="px-3 py-3 text-sm leading-relaxed text-neutral-300">
+				{a.chineseDescription}
+			</div>
+			{hasProgress && (
+				<div className="space-y-1 border-t border-neutral-700 px-3 py-2 text-xs text-neutral-400">
+					<div className="mb-1.5 text-neutral-300">{completed ? '已完成的条件' : '进度'}</div>
+					{Object.entries(a.criteria).map(([key, time]) => (
+						<div key={key} className="truncate" title={time}>
+							{translate(key)} — {Times.formatFromNow(time)}
+						</div>
+					))}
+				</div>
 			)}
 		</div>
 	);
 
 	return (
 		<>
-			<div
-				className="group/item relative cursor-default p-2 md:hover:z-20 flex justify-center"
-				onClick={() => {
-					if (isMobile) dialogOpen.set(true);
-				}}
-			>
+			<div className="group/item relative flex justify-center p-1.5 md:hover:z-20">
 				<div className="relative">
-					<div
-						className="hidden md:block absolute top-[6px] left-[-7.5px] z-10
-						opacity-0 scale-95 group-hover/item:opacity-100 group-hover/item:scale-100
-						transition-all duration-200 ease-out
-						origin-top-left
-						pointer-events-none group-hover/item:pointer-events-auto"
-					>
-						{tooltipContent}
+					<div className="pointer-events-none absolute left-[-7px] top-[6px] z-10 hidden scale-95 opacity-0 transition-all duration-150 ease-out group-hover/item:pointer-events-auto group-hover/item:scale-100 group-hover/item:opacity-100 md:block">
+						{details}
 					</div>
-
-					{iconElement}
+					<button
+						type="button"
+						aria-label={a.chineseName}
+						className="rounded-lg outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-accent"
+						onClick={() => {
+							if (isMobile) setDialogOpen(true);
+						}}
+					>
+						{iconElement}
+					</button>
 				</div>
 			</div>
 
-			{isMobile && (
-				<Dialog
-					open={dialogOpen.current}
-					onOpenChange={v => dialogOpen.set(v)}
-				>
-					<DialogContent
-						showCloseButton={false}
-						style={{ pointerEvents: 'none' }}
-						className="bg-transparent shadow-none border-0 ring-0 rounded-none gap-0 p-0 w-auto max-w-none"
-					>
-						<div className="flex flex-col items-center gap-10 p-4">
-							<div className="scale-[1.5] pointer-events-auto">
-								{iconElement}
-							</div>
-							<div className="pointer-events-auto">{dialogContent}</div>
-						</div>
-					</DialogContent>
-				</Dialog>
-			)}
+			<Dialog
+				open={dialogOpen}
+				onOpenChange={setDialogOpen}
+				title={a.chineseName}
+				size="sm"
+			>
+				<div className="flex flex-col items-center gap-5">
+					<div className="scale-125">{iconElement}</div>
+					<div className="w-full">{details}</div>
+				</div>
+			</Dialog>
 		</>
 	);
 }

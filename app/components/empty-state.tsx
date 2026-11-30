@@ -1,73 +1,47 @@
-import { Loader2Icon } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import { Spinner } from '@heroui/react';
+import { cn } from '@heroui/react';
 
-interface EmptyStateProps {
-	layout?: 'horizontal' | 'vertical';
-	icon?: LucideIcon;
-	iconSize?: number;
-	iconClassName?: string;
-	iconComponent?: ReactNode;
-	title?: string;
+export default function EmptyState(props: {
+	title?: ReactNode;
 	description?: ReactNode;
+	icon?: ComponentType<{ className?: string }>;
+	iconClassName?: string;
 	action?: ReactNode;
 	className?: string;
-}
-
-export function LoadingEmptyState(props: { className?: string; iconSize?: number; description?: ReactNode }) {
+}) {
+	const Icon = props.icon;
 	return (
-		<EmptyState
-			layout="vertical"
-			iconComponent={
-				<Loader2Icon
-					size={props.iconSize ?? 20}
-					className={`animate-spin text-neutral-400`}
-				/>
-			}
-			description={props.description ?? <span className="text-neutral-400">加载中...</span>}
-			className={props.className ?? 'py-8'}
-		></EmptyState>
+		<div
+			className={cn(
+				'flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-surface/40 px-6 py-14 text-center',
+				props.className
+			)}
+		>
+			{Icon && (
+				<span
+					className={cn(
+						'grid size-12 place-items-center rounded-2xl bg-surface-secondary text-muted',
+						props.iconClassName
+					)}
+				>
+					<Icon className="size-6" />
+				</span>
+			)}
+			{props.title && <div className="text-base font-medium">{props.title}</div>}
+			{props.description && (
+				<div className="max-w-md text-sm leading-relaxed text-muted">{props.description}</div>
+			)}
+			{props.action && <div className="mt-1">{props.action}</div>}
+		</div>
 	);
 }
 
-export default function EmptyState({
-	layout = 'vertical',
-	icon: Icon,
-	iconComponent,
-	iconSize = 28,
-	iconClassName,
-	title,
-	description,
-	action,
-	className = ''
-}: EmptyStateProps) {
-	const isHorizontal = layout === 'horizontal';
-
-	const iconEl = iconComponent ? (
-		iconComponent
-	) : Icon ? (
-		<Icon size={iconSize} className={iconClassName} />
-	) : null;
-
-	const hasText = title || description;
-
-	const textBlock = hasText ? (
-		<div className={`flex flex-col ${isHorizontal ? '' : 'text-center'}`}>
-			{title && <span className="font-medium text-neutral-600">{title}</span>}
-			{description &&
-				(typeof description === 'string' ? <span>{description}</span> : description)}
-		</div>
-	) : null;
-
+export function LoadingEmptyState(props: { description?: ReactNode; className?: string }) {
 	return (
-		<div className={`flex flex-col items-center justify-center text-neutral-500 ${className}`}>
-			<div
-				className={`flex ${isHorizontal ? 'flex-row items-center' : 'flex-col items-center'} gap-2`}
-			>
-				{iconEl}
-				{textBlock}
-			</div>
-			{action && <div className="mt-3">{action}</div>}
+		<div className={cn('flex flex-col items-center justify-center gap-3 py-14', props.className)}>
+			<Spinner size="lg" />
+			<p className="text-sm text-muted">{props.description ?? '加载中…'}</p>
 		</div>
 	);
 }

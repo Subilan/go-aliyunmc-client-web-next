@@ -15,7 +15,7 @@ export function AdvancementMetrics({
 	advProgress: AdvancementProgress | undefined;
 }) {
 	if (!advProgress || advProgress.categories.length === 0) {
-		return <div className="text-neutral-400 text-sm">加载中...</div>;
+		return <div className="text-muted text-sm">加载中...</div>;
 	}
 
 	return (

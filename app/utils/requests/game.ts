@@ -1,4 +1,4 @@
-import { get, type Resp } from '~/utils/requests';
+import { get } from '~/utils/requests';
 
 export interface AdvancementEntry {
 	englishName: string;
@@ -62,15 +62,4 @@ export function getLeaderboard(metric: string, order?: string) {
 
 export function getStatLeaderboard(metric: string, order?: string) {
 	return get<LeaderboardEntry[]>('/server/stat-leaderboard', { metric, order: order ?? 'desc' });
-}
-
-export interface PlayerListEntry {
-	uuid: string;
-	name: string;
-	disallow_public_game_stats: boolean;
-	has_data: boolean;
-}
-
-export function getPlayerList() {
-	return get<PlayerListEntry[]>('/server/player-list');
 }

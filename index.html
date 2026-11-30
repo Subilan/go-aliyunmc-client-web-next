@@ -5,7 +5,19 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title></title>
+    <title>Seatide</title>
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('seatide-theme');
+                var dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+                var root = document.documentElement;
+                root.classList.toggle('dark', dark);
+                root.dataset.theme = dark ? 'dark' : 'light';
+                root.style.colorScheme = dark ? 'dark' : 'light';
+            } catch (e) {}
+        })();
+    </script>
     <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js"
         data-cf-beacon='{"token": "e712c9174ea143bf8710238457079a81", "spa": 1}'></script>
 </head>

@@ -1,0 +1,268 @@
+import { useContext, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import {
+	Avatar,
+	Button,
+	Drawer,
+	Dropdown,
+	Label,
+	Switch
+} from '@heroui/react';
+import {
+	LogOutIcon,
+	MenuIcon,
+	MoonIcon,
+	SunIcon,
+	UserRoundIcon,
+	Waves
+} from 'lucide-react';
+import { UserContext } from '~/contexts/user';
+import { useTheme } from '~/contexts/theme';
+import { NAV_ITEMS } from '~/consts/nav';
+import { Auth } from '~/utils/auth';
+import { Toast } from '~/root';
+import Dialog from '~/components/dialog';
+
+function Logo() {
+	return (
+		<Link to="/" className="flex items-center gap-2.5">
+			<span className="grid size-9 place-items-center rounded-xl bg-accent text-accent-foreground shadow-sm">
+				<Waves className="size-5" />
+			</span>
+			<span className="flex flex-col">
+				<span className="font-minecraft text-lg leading-none tracking-tight">Seatide</span>
+				<span className="mt-1 text-[10px] font-medium uppercase tracking-[0.22em] text-muted">
+					Player Hub
+				</span>
+			</span>
+		</Link>
+	);
+}
+
+function UserAvatar({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+	const user = useContext(UserContext);
+	return (
+		<Avatar size={size} color="accent">
+			{user?.whitelist_uuid && (
+				<Avatar.Image
+					alt={user.whitelist_uuid}
+					src={`https://minotar.net/helm/${user.whitelist_uuid}/96.png`}
+				/>
+			)}
+			<Avatar.Fallback className="font-minecraft text-sm">
+				{user?.username?.slice(0, 2).toUpperCase() ?? '?'}
+			</Avatar.Fallback>
+		</Avatar>
+	);
+}
+
+function ThemeToggle() {
+	const { isDark, toggle } = useTheme();
+	return (
+		<Button
+			isIconOnly
+			variant="ghost"
+			aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
+			onPress={toggle}
+		>
+			{isDark ? <SunIcon className="size-5" /> : <MoonIcon className="size-5" />}
+		</Button>
+	);
+}
+
+export default function SiteHeader() {
+	const user = useContext(UserContext);
+	const { isDark, toggle } = useTheme();
+	const { pathname } = useLocation();
+	const navigate = useNavigate();
+	const [menuOpen, setMenuOpen] = useState(false);
+	const [logoutOpen, setLogoutOpen] = useState(false);
+	const [loggingOut, setLoggingOut] = useState(false);
+
+	async function handleLogout() {
+		setLoggingOut(true);
+		const ok = await Auth.logout();
+		setLoggingOut(false);
+		setLogoutOpen(false);
+		if (ok) navigate('/lor');
+		else Toast.error('退出登录失败，请稍后再试');
+	}
+
+	function go(to: string) {
+		setMenuOpen(false);
+		navigate(to);
+	}
+
+	return (
+		<>
+			<header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
+				<div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
+					<Logo />
+
+					<nav className="ml-6 hidden items-center gap-1 md:flex">
+						{NAV_ITEMS.map(item => {
+							const active = item.match(pathname);
+							return (
+								<Link
+									key={item.to}
+									to={item.to}
+									className={
+										'rounded-full px-3.5 py-2 text-sm font-medium transition-colors ' +
+										(active
+											? 'bg-accent-soft text-accent-soft-foreground'
+											: 'text-muted hover:bg-surface-secondary hover:text-foreground')
+									}
+								>
+									{item.label}
+								</Link>
+							);
+						})}
+					</nav>
+
+					<div className="ml-auto flex items-center gap-1">
+						<ThemeToggle />
+
+						<div className="hidden md:block">
+							<Dropdown>
+								<Button
+									variant="ghost"
+									className="h-auto gap-2 rounded-full px-1.5 py-1.5"
+									aria-label="账户菜单"
+								>
+									<UserAvatar size="sm" />
+									<span className="max-w-28 truncate text-sm font-medium">
+										{user?.username ?? '玩家'}
+									</span>
+								</Button>
+								<Dropdown.Popover placement="bottom end">
+									<Dropdown.Menu
+										onAction={key => {
+											if (key === 'profile') navigate('/profile');
+											if (key === 'logout') setLogoutOpen(true);
+										}}
+									>
+										<Dropdown.Item id="profile" textValue="个人资料">
+											<UserRoundIcon className="size-4 shrink-0 text-muted" />
+											<Label>个人资料</Label>
+										</Dropdown.Item>
+										<Dropdown.Item id="logout" textValue="退出登录" variant="danger">
+											<LogOutIcon className="size-4 shrink-0" />
+											<Label>退出登录</Label>
+										</Dropdown.Item>
+									</Dropdown.Menu>
+								</Dropdown.Popover>
+							</Dropdown>
+						</div>
+
+						<Button
+							isIconOnly
+							variant="ghost"
+							className="md:hidden"
+							aria-label="打开菜单"
+							onPress={() => setMenuOpen(true)}
+						>
+							<MenuIcon className="size-5" />
+						</Button>
+					</div>
+				</div>
+			</header>
+
+			<Drawer.Backdrop isOpen={menuOpen} onOpenChange={setMenuOpen}>
+				<Drawer.Content placement="right">
+					<Drawer.Dialog>
+						<Drawer.CloseTrigger />
+						<Drawer.Header>
+							<Drawer.Heading>菜单</Drawer.Heading>
+						</Drawer.Header>
+						<Drawer.Body className="flex flex-col gap-6">
+							<div className="flex items-center gap-3 rounded-2xl bg-surface-secondary p-3">
+								<UserAvatar />
+								<div className="min-w-0">
+									<div className="truncate font-medium">{user?.username ?? '玩家'}</div>
+									<div className="text-xs text-muted">
+										{user?.whitelist_uuid ? '白名单已绑定' : '尚未绑定游戏账号'}
+									</div>
+								</div>
+							</div>
+
+							<nav className="flex flex-col gap-1">
+								{NAV_ITEMS.map(item => {
+									const active = item.match(pathname);
+									return (
+										<button
+											key={item.to}
+											onClick={() => go(item.to)}
+											className={
+												'rounded-xl px-4 py-3 text-left text-base font-medium transition-colors ' +
+												(active
+													? 'bg-accent-soft text-accent-soft-foreground'
+													: 'hover:bg-surface-secondary')
+											}
+										>
+											{item.label}
+										</button>
+									);
+								})}
+							</nav>
+
+							<div className="h-px bg-separator" />
+
+							<Switch isSelected={isDark} onChange={toggle}>
+								<Switch.Content>
+									<Switch.Control>
+										<Switch.Thumb />
+									</Switch.Control>
+									深色模式
+								</Switch.Content>
+							</Switch>
+
+							<div className="mt-auto flex flex-col gap-2">
+								<Button
+									variant="secondary"
+									className="w-full justify-start"
+									onPress={() => go('/profile')}
+								>
+									<UserRoundIcon className="size-4" />
+									个人资料
+								</Button>
+								<Button
+									variant="danger-soft"
+									className="w-full justify-start"
+									onPress={() => {
+										setMenuOpen(false);
+										setLogoutOpen(true);
+									}}
+								>
+									<LogOutIcon className="size-4" />
+									退出登录
+								</Button>
+							</div>
+						</Drawer.Body>
+					</Drawer.Dialog>
+				</Drawer.Content>
+			</Drawer.Backdrop>
+
+			<Dialog
+				open={logoutOpen}
+				onOpenChange={setLogoutOpen}
+				title="退出登录"
+				description="确定要退出当前账号吗？"
+				size="sm"
+				footer={
+					<>
+						<Button
+							variant="tertiary"
+							onPress={() => setLogoutOpen(false)}
+							isDisabled={loggingOut}
+						>
+							取消
+						</Button>
+						<Button variant="danger" onPress={handleLogout} isPending={loggingOut}>
+							退出登录
+						</Button>
+					</>
+				}
+			/>
+		</>
+	);
+}

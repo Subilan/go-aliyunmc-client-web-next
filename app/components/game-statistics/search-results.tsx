@@ -6,7 +6,6 @@ import {
   formatHearts,
   formatPlaytimeHours,
 } from "~/components/game-statistics/stat-section";
-import { SearchIcon } from "lucide-react";
 
 const TIME_STATS = new Set([
   "minecraft:time_since_rest",
@@ -144,7 +143,7 @@ export function SearchResults(props: {
   return (
     <>
       {totalMatches === 0 ? (
-        <div className="text-muted-foreground text-sm py-8 text-center">
+        <div className="text-muted text-sm py-8 text-center">
           未找到匹配的统计项
         </div>
       ) : (
@@ -153,14 +152,14 @@ export function SearchResults(props: {
             <div key={group.category}>
               <h3 className="text-base font-bold mb-3">
                 {group.category}
-                <span className="text-muted-foreground font-normal text-sm ml-1">
+                <span className="text-muted font-normal text-sm ml-1">
                   ({group.items.length} 项)
                 </span>
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {group.items.map((item) => (
                   <div key={item.key} className="flex">
-                    <div className="text-muted-foreground">
+                    <div className="text-muted">
                       {translateKey(item.key)}
                     </div>
                     <div className="flex-1" />
@@ -179,7 +178,7 @@ export function SearchResults(props: {
                       <div>
                         {transformStat(item.key, item.value)}{" "}
                         {GAME_TIME_STATS.has(item.key) && (
-                          <span className="text-muted-foreground">
+                          <span className="text-muted">
                             (Minecraft)
                           </span>
                         )}

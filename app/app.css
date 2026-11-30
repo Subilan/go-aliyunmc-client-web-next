@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@plugin "@tailwindcss/typography";
+@import '@heroui/styles';
 
 @font-face {
 	font-family: 'Minecraft';
@@ -8,16 +8,6 @@
 	font-style: normal;
 	font-display: swap;
 }
-
-.font-minecraft {
-	font-family: 'Minecraft', sans-serif;
-	letter-spacing: -0.05em;
-}
-@import '@fontsource-variable/recursive/full.css';
-@import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
-/* ---break---*/
-@custom-variant dark (&:is(.dark *));
 
 @theme {
 	--font-sans:
@@ -28,45 +18,190 @@
 		ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
 }
 
-.font-recursive-casual {
-	font-family: 'Recursive Variable', system-ui, sans-serif;
-	font-variation-settings: 'CASL' 1, 'wght' 700, 'slnt' -8, 'MONO' 0;
+/* ------------------------------------------------------------------ *
+ * Seatide player theme
+ * A calm, sea-toned palette layered on top of HeroUI's default tokens.
+ * ------------------------------------------------------------------ */
+:root,
+.light,
+.default,
+[data-theme='light'],
+[data-theme='default'] {
+	color-scheme: light;
+
+	--radius: 0.75rem;
+
+	--accent: oklch(0.58 0.13 212);
+	--accent-foreground: oklch(0.99 0 0);
+
+	--background: oklch(0.978 0.008 220);
+	--foreground: oklch(0.235 0.02 240);
+
+	--surface: oklch(1 0 0);
+	--surface-foreground: var(--foreground);
+	--surface-secondary: oklch(0.965 0.008 220);
+	--surface-secondary-foreground: var(--foreground);
+	--surface-tertiary: oklch(0.947 0.011 220);
+	--surface-tertiary-foreground: var(--foreground);
+
+	--overlay: oklch(1 0 0);
+	--overlay-foreground: var(--foreground);
+
+	--muted: oklch(0.525 0.022 235);
+	--border: oklch(0.9 0.012 220);
+	--separator: oklch(0.92 0.01 220);
+
+	--field-background: oklch(1 0 0);
+	--field-foreground: var(--foreground);
+	--field-placeholder: var(--muted);
+
+	--default: oklch(0.945 0.01 220);
+	--default-foreground: var(--foreground);
+
+	--success: oklch(0.66 0.15 155);
+	--success-foreground: oklch(0.99 0 0);
+	--warning: oklch(0.76 0.15 75);
+	--warning-foreground: oklch(0.235 0.02 240);
+	--danger: oklch(0.62 0.2 25);
+	--danger-foreground: oklch(0.99 0 0);
+
+	--focus: var(--accent);
+	--link: var(--accent);
 }
 
-:root {
-	font-family: var(--font-sans);
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.79 0.22 87);
-	--primary-foreground: oklch(1 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
-	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.79 0.22 87);
-	--chart-1: oklch(0.87 0 0);
-	--chart-2: oklch(0.556 0 0);
-	--chart-3: oklch(0.439 0 0);
-	--chart-4: oklch(0.371 0 0);
-	--chart-5: oklch(0.269 0 0);
-	--radius: 0.625rem;
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.145 0 0);
-	--sidebar-primary: oklch(0.79 0.22 87);
-	--sidebar-primary-foreground: oklch(1 0 0);
-	--sidebar-accent: oklch(0.97 0 0);
-	--sidebar-accent-foreground: oklch(0.205 0 0);
-	--sidebar-border: oklch(0.922 0 0);
-	--sidebar-ring: oklch(0.80 0.22 87);
+[data-theme='dark'],
+.dark {
+	color-scheme: dark;
+
+	--radius: 0.75rem;
+
+	--accent: oklch(0.71 0.12 205);
+	--accent-foreground: oklch(0.16 0.02 240);
+
+	--background: oklch(0.165 0.018 245);
+	--foreground: oklch(0.962 0.008 220);
+
+	--surface: oklch(0.215 0.02 243);
+	--surface-foreground: var(--foreground);
+	--surface-secondary: oklch(0.25 0.022 243);
+	--surface-secondary-foreground: var(--foreground);
+	--surface-tertiary: oklch(0.278 0.024 243);
+	--surface-tertiary-foreground: var(--foreground);
+
+	--overlay: oklch(0.235 0.022 243);
+	--overlay-foreground: var(--foreground);
+
+	--muted: oklch(0.735 0.02 230);
+	--border: oklch(0.315 0.022 243);
+	--separator: oklch(0.29 0.02 243);
+
+	--field-background: oklch(0.215 0.02 243);
+	--field-foreground: var(--foreground);
+	--field-placeholder: var(--muted);
+
+	--default: oklch(0.29 0.02 243);
+	--default-foreground: var(--foreground);
+
+	--success: oklch(0.72 0.14 155);
+	--success-foreground: oklch(0.16 0.02 240);
+	--warning: oklch(0.8 0.14 75);
+	--warning-foreground: oklch(0.16 0.02 240);
+	--danger: oklch(0.66 0.19 25);
+	--danger-foreground: oklch(0.99 0 0);
+
+	--focus: var(--accent);
+	--link: var(--accent);
+}
+
+@layer base {
+	* {
+		@apply border-border;
+	}
+
+	html {
+		font-family: var(--font-sans);
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	body {
+		@apply bg-background text-foreground antialiased;
+	}
+
+	::selection {
+		background: color-mix(in oklab, var(--accent) 28%, transparent);
+	}
+}
+
+.font-minecraft {
+	font-family: 'Minecraft', var(--font-sans);
+	letter-spacing: -0.04em;
+}
+
+.no-scrollbar {
+	scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
+
+.hero-surface {
+	background:
+		radial-gradient(
+			120% 90% at 12% 0%,
+			color-mix(in oklab, var(--accent) 18%, transparent) 0%,
+			transparent 55%
+		),
+		radial-gradient(
+			90% 80% at 100% 100%,
+			color-mix(in oklab, var(--success) 12%, transparent) 0%,
+			transparent 60%
+		),
+		var(--surface);
+}
+
+.hero-grid {
+	background-image:
+		linear-gradient(
+			to right,
+			color-mix(in oklab, var(--foreground) 5%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in oklab, var(--foreground) 5%, transparent) 1px,
+			transparent 1px
+		);
+	background-size: 44px 44px;
+	mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, black 20%, transparent 75%);
+}
+
+.info-prose {
+	@apply space-y-3 text-sm leading-relaxed text-muted;
+}
+
+.info-prose h4 {
+	@apply pt-2 text-sm font-semibold text-foreground;
+}
+
+.info-prose ul {
+	@apply list-disc space-y-1 ps-5;
+}
+
+.info-prose strong {
+	@apply font-semibold text-foreground;
+}
+
+/*
+ * React Aria renders a transparent, full-screen inert "underlay" alongside
+ * portal overlays. In Chromium, with this app's layer setup, that underlay is
+ * composited above the popover/dropdown surface, so the surface stays
+ * hit-testable but never paints. Overlays dismiss themselves through document
+ * listeners, and the Drawer keeps its own visible backdrop, so removing the
+ * transparent underlay is safe.
+ */
+[data-testid='underlay'] {
+	display: none !important;
 }
 
 @keyframes FadeIn {
@@ -142,170 +277,5 @@
 	100% {
 		opacity: 0;
 		transform: scale(1.12);
-	}
-}
-
-footer a {
-	text-decoration: underline;
-	@apply text-neutral-300 hover:text-neutral-50;
-}
-
-hr {
-	@apply text-neutral-200;
-}
-
-.prose p {
-	margin: 10px 0;
-}
-
-.prose {
-	@apply text-neutral-600;
-}
-
-.prose strong {
-	@apply text-neutral-800;
-}
-
-/* ---break---*/
-
-@theme inline {
-	--font-heading: var(--font-sans);
-	--color-sidebar-ring: var(--sidebar-ring);
-	--color-sidebar-border: var(--sidebar-border);
-	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-	--color-sidebar-accent: var(--sidebar-accent);
-	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-	--color-sidebar-primary: var(--sidebar-primary);
-	--color-sidebar-foreground: var(--sidebar-foreground);
-	--color-sidebar: var(--sidebar);
-	--color-chart-5: var(--chart-5);
-	--color-chart-4: var(--chart-4);
-	--color-chart-3: var(--chart-3);
-	--color-chart-2: var(--chart-2);
-	--color-chart-1: var(--chart-1);
-	--color-ring: var(--ring);
-	--color-input: var(--input);
-	--color-border: var(--border);
-	--color-destructive: var(--destructive);
-	--color-accent-foreground: var(--accent-foreground);
-	--color-accent: var(--accent);
-	--color-muted-foreground: var(--muted-foreground);
-	--color-muted: var(--muted);
-	--color-secondary-foreground: var(--secondary-foreground);
-	--color-secondary: var(--secondary);
-	--color-primary-foreground: var(--primary-foreground);
-	--color-primary: var(--primary);
-	--color-popover-foreground: var(--popover-foreground);
-	--color-popover: var(--popover);
-	--color-card-foreground: var(--card-foreground);
-	--color-card: var(--card);
-	--color-foreground: var(--foreground);
-	--color-background: var(--background);
-	--radius-sm: calc(var(--radius) * 0.6);
-	--radius-md: calc(var(--radius) * 0.8);
-	--radius-lg: var(--radius);
-	--radius-xl: calc(var(--radius) * 1.4);
-	--radius-2xl: calc(var(--radius) * 1.8);
-	--radius-3xl: calc(var(--radius) * 2.2);
-	--radius-4xl: calc(var(--radius) * 2.6);
-}
-
-/* ---break---*/
-
-.dark {
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.85 0.20 87);
-	--primary-foreground: oklch(0.15 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.269 0 0);
-	--accent-foreground: oklch(0.985 0 0);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.85 0.20 87);
-	--chart-1: oklch(0.87 0 0);
-	--chart-2: oklch(0.556 0 0);
-	--chart-3: oklch(0.439 0 0);
-	--chart-4: oklch(0.371 0 0);
-	--chart-5: oklch(0.269 0 0);
-	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.85 0.20 87);
-	--sidebar-primary-foreground: oklch(0.15 0 0);
-	--sidebar-accent: oklch(0.269 0 0);
-	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.81 0.20 87);
-}
-
-/* ---break---*/
-
-@layer base {
-	* {
-		@apply border-border outline-ring/50;
-	}
-	body {
-		@apply bg-background text-foreground;
-	}
-	html {
-		@apply font-sans;
-	}
-}
-
-[data-slot='sidebar-gap'],
-[data-slot='sidebar-container'],
-[data-sidebar='group-label'],
-[data-sidebar='menu-button'] {
-	transition-duration: 150ms;
-	transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}
-
-/* ---break---*/
-
-/*
- * Scrollbars: slim, transparent track, rounded thumb. The transparent track
- * keeps the visual weight off the content, so the bar reads as a floating
- * handle instead of a gray gutter. WebKit/Blink is styled via the vendor
- * pseudo-elements; Firefox gets the standard properties (kept in a separate
- * @supports block so Chromium does not disable the custom scrollbar).
- */
-::-webkit-scrollbar {
-	width: 8px;
-	height: 8px;
-}
-
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-	background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-	background-color: color-mix(in oklch, var(--muted-foreground) 30%, transparent);
-	background-clip: padding-box;
-	border: 2px solid transparent;
-	border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-	background-color: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
-}
-
-::-webkit-scrollbar-thumb:active {
-	background-color: color-mix(in oklch, var(--foreground) 55%, transparent);
-}
-
-@supports (-moz-appearance: none) {
-	* {
-		scrollbar-width: thin;
-		scrollbar-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent)
-			transparent;
 	}
 }

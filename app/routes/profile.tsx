@@ -1,33 +1,35 @@
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useRevalidator } from 'react-router';
 import type { MetaArgs } from 'react-router';
+import {
+	Avatar,
+	Button,
+	Card,
+	Chip,
+	FieldError,
+	Input,
+	Label,
+	Switch,
+	TextField
+} from '@heroui/react';
+import {
+	AlertTriangleIcon,
+	IdCardIcon,
+	KeyRoundIcon,
+	ShieldCheckIcon,
+	Trash2Icon
+} from 'lucide-react';
 import PageHeader from '~/components/page-header';
 import { UserContext } from '~/contexts/user';
-import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
-import { Button } from '~/components/ui/button';
-import { Input } from '~/components/ui/input';
-import { Switch } from '~/components/ui/switch';
-import { Spinner } from '~/components/ui/spinner';
-import { Alert, AlertDescription } from '~/components/ui/alert';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle
-} from '~/components/ui/dialog';
-import { AlertTriangleIcon } from 'lucide-react';
 import type { Preferences } from '~/types/Preferences';
-
 import { useForm } from 'react-hook-form';
-import useStateNamed from '~/hooks/useStateNamed';
 import { Toast } from '~/root';
 import { Req } from '~/utils/requests/Req';
 import { Auth } from '~/utils/auth';
 import { Form } from '~/components/form/Form';
 import { Times } from '~/utils/times';
 import { navigate } from '~/utils/navigate';
+import Dialog from '~/components/dialog';
 
 interface ChangePasswordPayload {
 	oldPassword: string;
@@ -42,183 +44,285 @@ export function meta({}: MetaArgs) {
 function userRoleText(role: string) {
 	switch (role) {
 		case '':
-			return '普通用户';
+			return '玩家';
 		case 'operator':
 			return '管理员';
 		case 'superuser':
 			return '超级用户';
 		default:
-			return '';
+			return '玩家';
 	}
+}
+
+function InfoRow(props: { label: string; value: string }) {
+	return (
+		<div className="flex items-start justify-between gap-4 border-b border-separator py-2.5 last:border-0">
+			<span className="shrink-0 text-sm text-muted">{props.label}</span>
+			<span className="break-all text-right text-sm font-medium">{props.value}</span>
+		</div>
+	);
+}
+
+function PreferenceSwitch(props: {
+	title: string;
+	description: string;
+	selected: boolean;
+	onChange: (value: boolean) => void;
+	disabled?: boolean;
+}) {
+	return (
+		<Switch
+			isSelected={props.selected}
+			onChange={props.onChange}
+			isDisabled={props.disabled}
+			className="w-full"
+		>
+			<Switch.Content className="flex-1">
+				<Label>{props.title}</Label>
+				<p className="mt-0.5 text-xs leading-relaxed text-muted">{props.description}</p>
+			</Switch.Content>
+			<Switch.Control>
+				<Switch.Thumb />
+			</Switch.Control>
+		</Switch>
+	);
 }
 
 export default function Profile() {
 	const user = useContext(UserContext);
 	const revalidator = useRevalidator();
-	const deleteOpen = useStateNamed(false);
-	const loading = useStateNamed(false);
-	const deleteLoading = useStateNamed(false);
-	const whitelistName = useStateNamed('');
-	const bindLoading = useStateNamed(false);
-	const unbindLoading = useStateNamed(false);
-	const unbindOpen = useStateNamed(false);
-	const prefs = useStateNamed<Preferences | null>(null);
-	const prefsSaving = useStateNamed(false);
+	const [deleteOpen, setDeleteOpen] = useState(false);
+	const [loading, setLoading] = useState(false);
+	const [deleteLoading, setDeleteLoading] = useState(false);
+	const [whitelistName, setWhitelistName] = useState('');
+	const [bindLoading, setBindLoading] = useState(false);
+	const [unbindLoading, setUnbindLoading] = useState(false);
+	const [unbindOpen, setUnbindOpen] = useState(false);
+	const [prefs, setPrefs] = useState<Preferences | null>(null);
+	const [prefsSaving, setPrefsSaving] = useState(false);
 
 	const { control, handleSubmit, reset } = useForm<ChangePasswordPayload>();
 
 	useEffect(() => {
-		(async () => {
-			const { data } = await Req.getPreferences();
-			if (data) prefs.set(data);
-		})();
+		Req.getPreferences().then(({ data }) => {
+			if (data) setPrefs(data);
+		});
 	}, []);
 
-	const onToggleLeaderboard = async () => {
-		if (!prefs.current) return;
-		const next = { ...prefs.current, leaderboard_opt_in: !prefs.current.leaderboard_opt_in };
-		prefsSaving.set(true);
+	async function togglePreference(key: keyof Preferences) {
+		if (!prefs) return;
+		const next = { ...prefs, [key]: !prefs[key] };
+		setPrefsSaving(true);
 		const ok = await Req.updatePreferences(next);
-		prefsSaving.set(false);
-		if (ok) {
-			prefs.set(next);
-		} else {
-			Toast.error('保存失败');
-		}
-	};
+		setPrefsSaving(false);
+		if (ok) setPrefs(next);
+		else Toast.error('保存失败');
+	}
 
-	const onToggleDisallowPublicGameStats = async () => {
-		if (!prefs.current) return;
-		const next = {
-			...prefs.current,
-			disallow_public_game_stats: !prefs.current.disallow_public_game_stats
-		};
-		prefsSaving.set(true);
-		const ok = await Req.updatePreferences(next);
-		prefsSaving.set(false);
-		if (ok) {
-			prefs.set(next);
-		} else {
-			Toast.error('保存失败');
-		}
-	};
-
-	const onSubmit = async (data: ChangePasswordPayload) => {
-		loading.set(true);
+	async function onSubmit(data: ChangePasswordPayload) {
+		setLoading(true);
 		const { error } = await Req.changePassword(data.oldPassword, data.newPassword);
-		loading.set(false);
+		setLoading(false);
 		if (error === null) {
 			Toast.success('密码修改成功');
 			reset();
 		} else {
 			Toast.error(typeof error === 'string' ? error : '修改失败');
 		}
-	};
+	}
 
-	const onDeleteAccount = async () => {
-		deleteLoading.set(true);
+	async function onDeleteAccount() {
+		setDeleteLoading(true);
 		const ok = await Req.deleteAccount();
-		deleteLoading.set(false);
+		setDeleteLoading(false);
 		if (ok) {
-			deleteOpen.set(false);
+			setDeleteOpen(false);
 			await Auth.logout();
-			navigate('/login');
+			navigate('/lor');
 		} else {
 			Toast.error('注销失败');
 		}
-	};
+	}
 
-	const onBindWhitelist = async () => {
-		const name = whitelistName.current.trim();
+	async function onBindWhitelist() {
+		const name = whitelistName.trim();
 		if (!name) return;
-		bindLoading.set(true);
+		setBindLoading(true);
 		const { error } = await Req.bindWhitelist(name);
-		bindLoading.set(false);
+		setBindLoading(false);
 		if (error === null) {
 			Toast.success('白名单绑定成功');
-			whitelistName.set('');
+			setWhitelistName('');
 			Auth.clearCache();
 			revalidator.revalidate();
 		} else {
 			Toast.error(typeof error === 'string' ? error : '绑定失败');
 		}
-	};
+	}
 
-	const onUnbindWhitelist = async () => {
-		unbindLoading.set(true);
+	async function onUnbindWhitelist() {
+		setUnbindLoading(true);
 		const { error } = await Req.unbindWhitelist();
-		unbindLoading.set(false);
+		setUnbindLoading(false);
 		if (error === null) {
 			Toast.success('白名单解绑成功');
-			unbindOpen.set(false);
+			setUnbindOpen(false);
 			Auth.clearCache();
 			revalidator.revalidate();
 		} else {
 			Toast.error(typeof error === 'string' ? error : '解绑失败');
 		}
-	};
+	}
 
 	if (!user) {
-		return (
-			<div className="flex flex-col items-center gap-3 py-8">
-				<span className="text-muted-foreground">无法加载用户信息</span>
-			</div>
-		);
+		return <div className="py-10 text-center text-sm text-muted">无法加载用户信息</div>;
 	}
 
 	return (
 		<>
-			<PageHeader>个人资料</PageHeader>
-			<div className="flex flex-col gap-5">
+			<PageHeader
+				title="个人资料"
+				description="管理你的账号、游戏绑定与游戏内隐私设置。"
+			/>
+
+			<div className="grid gap-5 lg:grid-cols-2">
 				<Card>
-					<CardHeader>
-						<CardTitle>账户信息</CardTitle>
-					</CardHeader>
-					<CardContent>
-						<div className="flex flex-col gap-3">
+					<Card.Header>
+						<Card.Title>账号信息</Card.Title>
+					</Card.Header>
+					<Card.Content>
+						<div className="flex items-center gap-4">
+							<Avatar size="lg" color="accent">
+								{user.whitelist_uuid && (
+									<Avatar.Image
+										alt={user.whitelist_uuid}
+										src={`https://minotar.net/helm/${user.whitelist_uuid}/96.png`}
+									/>
+								)}
+								<Avatar.Fallback className="font-minecraft">
+									{user.username.slice(0, 2).toUpperCase()}
+								</Avatar.Fallback>
+							</Avatar>
+							<div className="min-w-0">
+								<div className="flex flex-wrap items-center gap-2">
+									<span className="truncate text-lg font-semibold">{user.username}</span>
+									<Chip size="sm" variant="soft" color={user.whitelist_uuid ? 'success' : 'warning'}>
+										{user.whitelist_uuid ? '白名单已绑定' : '未绑定游戏账号'}
+									</Chip>
+								</div>
+								<div className="mt-1 text-sm text-muted">{userRoleText(user.role)}</div>
+							</div>
+						</div>
+						<div className="mt-5">
 							<InfoRow label="用户 ID" value={String(user.ID)} />
-							<InfoRow label="用户名" value={user.username} />
-							<InfoRow label="权限等级" value={userRoleText(user.role)} />
 							<InfoRow label="注册时间" value={Times.formatDate(user.CreatedAt)} />
+							<InfoRow
+								label="上次登录"
+								value={user.last_login_at ? Times.formatDate(user.last_login_at) : '—'}
+							/>
 						</div>
-					</CardContent>
+					</Card.Content>
 				</Card>
 
 				<Card>
-					<CardHeader>
-						<CardTitle>偏好设置</CardTitle>
-					</CardHeader>
-					<CardContent>
-						<div className="flex items-center justify-between">
-							<span>参与排行榜</span>
-							<Switch
-								checked={prefs.current?.leaderboard_opt_in ?? false}
-								onCheckedChange={onToggleLeaderboard}
-								disabled={prefs.current === null || prefsSaving.current}
-							/>
+					<Card.Header>
+						<div className="flex items-center gap-2">
+							<IdCardIcon className="size-4 text-accent" />
+							<Card.Title>游戏账号</Card.Title>
 						</div>
-						<div className="flex items-center justify-between mt-3">
-							<span>将我的游戏统计页面设为不公开</span>
-							<Switch
-								checked={prefs.current?.disallow_public_game_stats ?? false}
-								onCheckedChange={onToggleDisallowPublicGameStats}
-								disabled={prefs.current === null || prefsSaving.current}
-							/>
-						</div>
-					</CardContent>
+					</Card.Header>
+					<Card.Content>
+						{user.whitelist_uuid ? (
+							<div>
+								<div className="mb-4 flex items-center gap-3 rounded-2xl bg-success-soft px-4 py-3">
+									<ShieldCheckIcon className="size-5 shrink-0 text-success-soft-foreground" />
+									<div>
+										<div className="text-sm font-medium text-success-soft-foreground">
+											已绑定白名单
+										</div>
+										<div className="mt-0.5 break-all font-mono text-xs text-muted">
+											{user.whitelist_uuid}
+										</div>
+									</div>
+								</div>
+								<Button variant="danger-soft" onPress={() => setUnbindOpen(true)}>
+									解绑游戏账号
+								</Button>
+							</div>
+						) : (
+							<div className="space-y-3">
+								<div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-3 text-sm text-warning-soft-foreground">
+									<AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
+									<span>请务必填写你自己的游戏账号，否则可能导致账号被封禁。</span>
+								</div>
+								<TextField
+									value={whitelistName}
+									onChange={setWhitelistName}
+									fullWidth
+									isRequired
+								>
+									<Label>Minecraft 游戏名</Label>
+									<Input
+										placeholder="区分大小写"
+										onKeyDown={e => {
+											if (e.key === 'Enter') onBindWhitelist();
+										}}
+									/>
+									<FieldError />
+								</TextField>
+								<div className="flex justify-end">
+									<Button
+										onPress={onBindWhitelist}
+										isPending={bindLoading}
+										isDisabled={!whitelistName.trim()}
+									>
+										绑定白名单
+									</Button>
+								</div>
+							</div>
+						)}
+					</Card.Content>
 				</Card>
 
 				<Card>
-					<CardHeader>
-						<CardTitle>修改密码</CardTitle>
-					</CardHeader>
-					<CardContent>
-						<form className="flex flex-col gap-3" onSubmit={handleSubmit(onSubmit)}>
+					<Card.Header>
+						<Card.Title>偏好设置</Card.Title>
+						<Card.Description>这些设置会立即对排行榜和统计页面生效。</Card.Description>
+					</Card.Header>
+					<Card.Content className="space-y-5">
+						<PreferenceSwitch
+							title="参与排行榜"
+							description="允许自己的游戏名出现在服务器排行榜中。"
+							selected={prefs?.leaderboard_opt_in ?? false}
+							onChange={() => togglePreference('leaderboard_opt_in')}
+							disabled={prefs === null || prefsSaving}
+						/>
+						<div className="h-px bg-separator" />
+						<PreferenceSwitch
+							title="统计页面保持私密"
+							description="关闭后，其他玩家无法访问你的游戏统计页面。"
+							selected={prefs?.disallow_public_game_stats ?? false}
+							onChange={() => togglePreference('disallow_public_game_stats')}
+							disabled={prefs === null || prefsSaving}
+						/>
+					</Card.Content>
+				</Card>
+
+				<Card>
+					<Card.Header>
+						<div className="flex items-center gap-2">
+							<KeyRoundIcon className="size-4 text-accent" />
+							<Card.Title>修改密码</Card.Title>
+						</div>
+					</Card.Header>
+					<Card.Content>
+						<form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
 							<Form.StringInput
 								name="oldPassword"
 								label="原密码"
 								type="password"
 								required
+								autoComplete="current-password"
 								control={control}
 							/>
 							<Form.StringInput
@@ -228,6 +332,7 @@ export default function Profile() {
 								required
 								minlength={8}
 								maxlength={20}
+								autoComplete="new-password"
 								control={control}
 							/>
 							<Form.StringInput
@@ -235,145 +340,92 @@ export default function Profile() {
 								label="确认新密码"
 								type="password"
 								required
+								autoComplete="new-password"
 								control={control}
 								rules={{
 									validate(value, formValues) {
-										if (value !== formValues.newPassword)
-											return '两次密码不匹配';
+										if (value !== formValues.newPassword) return '两次密码不匹配';
 										return undefined;
 									}
 								}}
 							/>
 							<div className="flex justify-end">
-								<Button type="submit" disabled={loading.current}>
-									{loading.current && <Spinner data-icon="inline-start" />}
+								<Button type="submit" isPending={loading}>
 									确认修改
 								</Button>
 							</div>
 						</form>
-					</CardContent>
+					</Card.Content>
 				</Card>
 
-				<Card>
-					<CardHeader>
-						<CardTitle>白名单绑定</CardTitle>
-					</CardHeader>
-					<CardContent>
-						{user.whitelist_uuid ? (
-							<div className="flex flex-col gap-3">
-								<InfoRow label="绑定状态" value="已绑定" />
-								<InfoRow label="UUID" value={user.whitelist_uuid} />
-								<div className="mt-3">
-									<Button
-										variant="outline"
-										onClick={() => unbindOpen.set(true)}
-									>
-										解绑
-									</Button>
-								</div>
-							</div>
-						) : (
-							<div className="flex flex-col gap-3">
-								<Alert variant="default" className="border-amber-200 bg-amber-50 text-amber-800">
-									<AlertTriangleIcon />
-									<AlertDescription>
-										请务必填写你自己的游戏账号，否则会导致账号被封禁。
-									</AlertDescription>
-								</Alert>
-								<div className="flex gap-3 items-center">
-									<Input
-										placeholder="游戏名（区分大小写）"
-										className="max-w-[240px]"
-										value={whitelistName.current}
-										onChange={e => whitelistName.set(e.target.value)}
-										onKeyDown={e => {
-											if (e.key === 'Enter') onBindWhitelist();
-										}}
-									/>
-									<Button
-										onClick={onBindWhitelist}
-										disabled={bindLoading.current || !whitelistName.current.trim()}
-									>
-										{bindLoading.current && <Spinner data-icon="inline-start" />}
-										绑定
-									</Button>
-								</div>
-							</div>
-						)}
-					</CardContent>
-				</Card>
-
-				<Card>
-					<CardHeader>
-						<CardTitle>危险操作</CardTitle>
-					</CardHeader>
-					<CardContent>
-						<Button
-							variant="destructive"
-							onClick={() => deleteOpen.set(true)}
-						>
+				<Card className="border-danger/20 lg:col-span-2">
+					<Card.Header>
+						<div className="flex items-center gap-2">
+							<Trash2Icon className="size-4 text-danger" />
+							<Card.Title className="text-danger">危险操作</Card.Title>
+						</div>
+						<Card.Description>
+							删除账户不可撤销，账号数据会被移除，用户名也无法再次使用。
+						</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						<Button variant="danger-soft" onPress={() => setDeleteOpen(true)}>
+							<Trash2Icon className="size-4" />
 							删除账户
 						</Button>
-					</CardContent>
+					</Card.Content>
 				</Card>
 			</div>
 
-			<Dialog open={deleteOpen.current} onOpenChange={v => deleteOpen.set(v)}>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>删除账户</DialogTitle>
-						<DialogDescription>
-							确定要删除账户吗？此操作不可撤销，你的账号数据将被删除，且此用户名无法重复使用。
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button variant="ghost" onClick={() => deleteOpen.set(false)} disabled={deleteLoading.current}>
+			<Dialog
+				open={deleteOpen}
+				onOpenChange={setDeleteOpen}
+				title="删除账户"
+				size="sm"
+				footer={
+					<>
+						<Button
+							variant="tertiary"
+							onPress={() => setDeleteOpen(false)}
+							isDisabled={deleteLoading}
+						>
 							取消
 						</Button>
-						<Button
-							variant="destructive"
-							onClick={onDeleteAccount}
-							disabled={deleteLoading.current}
-						>
-							{deleteLoading.current && <Spinner data-icon="inline-start" />}
+						<Button variant="danger" onPress={onDeleteAccount} isPending={deleteLoading}>
 							确认删除
 						</Button>
-					</DialogFooter>
-				</DialogContent>
+					</>
+				}
+			>
+				<p className="text-sm leading-relaxed text-muted">
+					确定要删除账户吗？此操作不可撤销，你的账号数据将被删除，且用户名无法重复使用。
+				</p>
 			</Dialog>
 
-			<Dialog open={unbindOpen.current} onOpenChange={v => unbindOpen.set(v)}>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>解绑白名单</DialogTitle>
-						<DialogDescription>
-							确定要解绑白名单吗？解绑后你可以重新绑定。
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button variant="ghost" onClick={() => unbindOpen.set(false)} disabled={unbindLoading.current}>
+			<Dialog
+				open={unbindOpen}
+				onOpenChange={setUnbindOpen}
+				title="解绑白名单"
+				size="sm"
+				footer={
+					<>
+						<Button
+							variant="tertiary"
+							onPress={() => setUnbindOpen(false)}
+							isDisabled={unbindLoading}
+						>
 							取消
 						</Button>
-						<Button
-							variant="destructive"
-							onClick={onUnbindWhitelist}
-							disabled={unbindLoading.current}
-						>
-							{unbindLoading.current && <Spinner data-icon="inline-start" />}
+						<Button variant="danger" onPress={onUnbindWhitelist} isPending={unbindLoading}>
 							确认解绑
 						</Button>
-					</DialogFooter>
-				</DialogContent>
+					</>
+				}
+			>
+				<p className="text-sm leading-relaxed text-muted">
+					解绑后，你将暂时无法启动游戏、使用聊天室和查看个人统计。之后可以重新绑定。
+				</p>
 			</Dialog>
 		</>
-	);
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-	return (
-		<div className="flex items-center gap-4">
-			<span className="text-muted-foreground w-20 shrink-0">{label}</span>
-			<span>{value}</span>
-		</div>
 	);
 }

@@ -5,60 +5,72 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm run dev          # Start dev server (HMR on localhost:5173)
-npm run build        # Production build (output to build/)
-npm start            # Serve production build
-npm run typecheck    # Run react-router typegen then tsc
+npm run dev          # Start dev server (Vite, localhost:5173 by default)
+npm run build        # Production build (output to dist/)
+npm run typecheck    # Run tsc (no emit)
 ```
+
+## Product scope
+
+This is the **player-facing** Seatide web app. It intentionally keeps only features that matter to players:
+
+- 一键启动游戏（首页）
+- 玩家个人统计（`/stats`, `/stats/:uuid`）
+- 排行榜（`/leaderboard`）
+- 聊天室（`/chat`）
+- 个人资料（`/profile`）
+
+Admin/operator surfaces (tasks, ECS candidates, user management, server countdown, changelogs, economy, update log) were removed from this app. The backend API is unchanged; those features are expected to move to a dedicated admin console. Do not re-introduce their front-end routes or request modules here without being asked.
 
 ## Architecture
 
-This is a React Router 7 SPA (SSR disabled via `react-router.config.ts`) — a front-end control panel for the Seatide Minecraft server management platform. The backend API is at `http://localhost:45678`, with all lab endpoints under `/lab-v1` (development requests go through the Vite `/api` proxy to `/api/lab-v1`).
+This is a React Router 7 SPA (SSR disabled via `react-router.config.ts`). The backend API is at `http://localhost:45678`; development requests go through the Vite `/api` proxy to `/api/lab-v1`.
 
-**Routing** (`app/routes.ts`): `layout/app.tsx` wraps the main routes (index → `home.tsx`, `/profile`, `/all`, and a nested `layout/inner-app.tsx` for `/info/*`, `/game/*`, and `/updates` with breadcrumb nav). `/lor` (`routes/lor.tsx`) is the standalone login/register page outside the app layout. `/start` reuses `home.tsx` as a shareable shortcut: once data loads it performs the home page's primary action (usually opening the 启动游戏 dialog) and replaces the URL with `/`.
+**Routing** (`app/routes.ts`): `layout/app.tsx` wraps all authenticated routes and renders the top navigation + footer:
+- `/` → `routes/home.tsx` (player hub / one-click launch)
+- `/start` → reuses `home.tsx` as a shareable shortcut: once data loads it opens the launch flow and replaces the URL with `/`
+- `/stats` → `routes/stats-index.tsx` (redirects to the player's own stats or prompts for a whitelist binding)
+- `/stats/:uuid` → `routes/game-statistics.tsx`
+- `/leaderboard` → `routes/leaderboard.tsx`
+- `/chat` → `routes/web-chat.tsx`
+- `/profile` → `routes/profile.tsx`
+- `/lor` → `routes/lor.tsx`, the standalone login/register page outside the app layout
 
-**Auth flow** (`app/utils/auth.ts`): The `Auth` object caches the user in memory and deduplicates concurrent `getUser()` calls. The layout route's `clientLoader` runs `Auth.isLoggedIn()` and redirects to `/lor` (mapped as `/login` by the server) if not authenticated, preserving the current path as `?redirect=` via `app/utils/login-redirect.ts` so login returns to it. The login page's `clientLoader` does the inverse — redirects to the `redirect` target (default `/`) if already logged in.
+There is no sidebar; player navigation is a sticky top header (`components/site-header.tsx`) with a mobile drawer and a light/dark theme toggle.
 
-**Request layer**: `app/utils/requests.ts` provides `get`, `post`, `del` helpers wrapping `fetch` with `credentials: 'include'` (cookie-based auth). All return `{data, error}` tuples where exactly one is non-null. Individual API calls live in `app/utils/requests/` and are aggregated in `Req.ts` as a namespace object. Form components follow the same pattern — `app/components/form/Form.ts` exports a `Form` namespace (currently `StringInput` wrapping MUI `Controller` + `react-hook-form`).
+**Auth flow** (`app/utils/auth.ts`): The `Auth` object caches the user in memory and deduplicates concurrent `getUser()` calls. The layout route's `clientLoader` calls `Auth.isLoggedIn()` and redirects to `/lor` (mapped as `/login` by the server), preserving the target path as `?redirect=` via `app/utils/login-redirect.ts`. The login page does the inverse for already-authenticated users.
 
-**SSE (real-time updates)**: `app/utils/sse.ts` provides `connectTaskSSE` and `connectStateSSE` using `@microsoft/fetch-event-source`. Two corresponding hooks consume them:
-- `useTaskSSE(taskId)` — fetches initial task state via REST, then streams `task_output`, `task_status_update`, and `task_done` events.
-- `useStateSSE(path, snapshotEvent, updateEvent)` — streams state snapshots and incremental updates for arbitrary server-state paths.
+**Request layer**: `app/utils/requests.ts` provides `get`, `post`, `put`, `patch`, `del` helpers wrapping `fetch` with `credentials: 'include'`. Results are `{data, error}` tuples where exactly one is non-null. Individual API calls live in `app/utils/requests/`, aggregated in `Req.ts`.
 
-Both hooks auto-reconnect on `visibilitychange` (tab refocus) and clean up on unmount. The home page uses these for live server-status, instance-status, and task-output streaming.
+**Launch flow** (`routes/home.tsx` + `components/home/launch-dialog.tsx`): The home page derives the launch mode from the active instance and server state:
+- no instance → `oneclick_start_game`
+- instance not deployed → `deploy`, then automatically `start_server`
+- deployed and stopped ECS instance → `POST /instance/start`
+- deployed and running → `start_server`
+Progress is streamed with `useTaskSSE` and shown in the dialog; the dialog can be closed without interrupting the task.
 
-**State & context**: `UserContext` (`app/contexts/user.ts`) holds the current `User | null`. The layout route's `loaderData` populates it. The custom `useStateNamed` hook returns `{current, set}` instead of array destructuring — used pervasively for local component state.
+**SSE**: `app/utils/sse.ts` provides `connectTaskSSE` and `connectStateSSE` using `@microsoft/fetch-event-source`. Hooks: `useTaskSSE(taskId)` for launch progress, `useStateSSE(path, snapshotEvent, updateEvent)` for server status, instance status, and spot-interruption protection state. Both reconnect on visibility changes and clean up on unmount.
 
-**UI stack**: MUI v9 components + Tailwind CSS v4 for layout/spacing + ECharts (via `echarts-for-react`) for charts. The sans font stack is the system default (`system-ui` with OS CJK fallbacks) configured via Tailwind's `--font-sans` theme token. MUI theme uses `var(--font-sans)` for its `fontFamily`. Always use `neutral` (not `gray`) for Tailwind gray colors — e.g. `text-neutral-500`, `bg-neutral-100`. Notifications use `react-hot-toast` wrapped by the `Toast` static helper in `root.tsx`, which renders MUI `SnackbarContent`. Forms use `react-hook-form` with a custom `StringInput` component wrapping MUI `Controller`.
+**State & context**: `UserContext` holds the current `User | null`; `McTranslationContext` holds Minecraft translation data for stat names; `ThemeContext` (`contexts/theme.tsx`) owns light/dark mode, applies `data-theme`/`.dark` to `<html>`, and persists the choice in `localStorage` under `seatide-theme`. The inline script in `index.html` applies the stored theme before React mounts to avoid a flash. `useStateNamed` returns `{current, set}` and is used in a few legacy components.
 
-**Types**: Domain types (`User`, `Instance`, `Task`, etc.) extend the `Model` base interface with GORM soft-delete fields (`ID`, `CreatedAt`, `UpdatedAt`, `DeletedAt`).
+**UI stack**: HeroUI v3 (`@heroui/react` + `@heroui/styles`) on Tailwind CSS v4, plus lucide-react icons. HeroUI v3 uses compound components (`Card.Header`, `Tabs.Tab`, …) and no provider for components. Theme tokens are overridden in `app/app.css` (a sea-toned accent, `--background`, `--surface`, etc.) on top of HeroUI's default theme.
 
-**Docker**: Multi-stage build — installs prod deps, builds the app, copies build output to a slim `node:20-alpine` image running `npm start`.
+Dialogs use the local `components/dialog.tsx` portal wrapper built from HeroUI primitives, **not** HeroUI's `Modal.Backdrop` (its backdrop does not compose reliably with this app's Tailwind layer setup and paints over its own dialog). Keep using `Dialog` for modals. Full-height/fixed overlays should avoid HeroUI's Modal primitives for the same reason.
+
+**Charts**: ECharts via `echarts-for-react`. `components/player-count-chart.tsx` reads the current theme to pick axis/tooltip colors. `skinview3d` renders the rotating player skin on the stats page.
+
+**Types**: Domain types extend the `Model` base interface with GORM soft-delete fields (`ID`, `CreatedAt`, `UpdatedAt`, `DeletedAt`).
 
 ## Loading & empty state conventions
 
-**Data fetching**: Prefer `useEffect` + `useState` over route loaders for page-level data. Route loaders block child rendering and create request waterfalls. Only use loaders at the layout level for auth gating (`app/layout/app.tsx`).
+**Data fetching**: Prefer `useEffect` + `useState` over route loaders for page-level data. Route loaders block child rendering and create request waterfalls. Loaders are used only at the layout level for auth gating and on the login page.
 
-**MetricCard**: Never set `loading: true` on individual `MetricItem` entries — it renders a `CircularProgress` spinner per metric. Instead, pass `value: null` when data isn't ready; `MetricCard` renders `—` for null values, giving a uniform empty-state look.
+**Empty states**: Use `components/empty-state.tsx` (`EmptyState` and `LoadingEmptyState`). For loading, prefer HeroUI `Skeleton` blocks that mirror the eventual layout over a spinner, especially on the home hero and stats page.
 
-**Table loading**: Use skeleton rows inside the table, not `LoadingEmptyState` (spinner) outside it. Pattern:
-```tsx
-<TableBody>
-  {loading
-    ? Array.from({ length: 5 }).map((_, i) => (
-        <TableRow key={`skel-${i}`}>
-          <TableCell colSpan={columns.length}>
-            <div className="h-4 bg-neutral-100 rounded animate-pulse" />
-          </TableCell>
-        </TableRow>
-      ))
-    : rows.map(...)}
-</TableBody>
-```
-`PaginatedTable` does this natively via its `loading` prop.
+**Table loading**: There are no tables in the current player UI; leaderboard rows use skeleton blocks while loading.
 
-**Card refresh**: Card components that support refresh manage their own `[refreshing, setRefreshing]` state internally. The parent passes an `onRefreshData` callback to receive results, and optionally a `refreshKey` counter prop for imperative external triggers (e.g. from SSE events).
+**Card refresh**: The home page owns its refresh state and exposes a refresh button; leaf components do not manage independent refresh spinners.
 
 ## Backend References
 
-You can read directly from `~/code/go-aliyunmc-v2` when you're unsure about anything relevant to the actual backend implementation. As a matter of fact, reading backend helps you deliver more accurate, logical and correct frontend design.
+Read directly from `~/code/go-aliyunmc-v2` when unsure about backend behavior. Keeping front-end logic aligned with the actual API (task types, permissions, instance lifecycle, SSE event names) avoids guesses.

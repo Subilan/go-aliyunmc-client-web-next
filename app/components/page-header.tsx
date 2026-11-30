@@ -1,59 +1,60 @@
+import { useState, type ReactNode } from 'react';
+import { Button } from '@heroui/react';
 import { InfoIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
-import useStateNamed from '~/hooks/useStateNamed';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle
-} from '~/components/ui/dialog';
-import { Button } from '~/components/ui/button';
-import { ScrollArea } from '~/components/ui/scroll-area';
+import Dialog from '~/components/dialog';
 
 export default function PageHeader(props: {
-	children: ReactNode;
+	title: ReactNode;
+	description?: ReactNode;
 	actions?: ReactNode;
 	info?: ReactNode;
 }) {
-	const infoOpen = useStateNamed(false);
+	const [infoOpen, setInfoOpen] = useState(false);
 
 	return (
 		<>
-			<div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-				<h1 className="text-3xl font-semibold whitespace-nowrap">{props.children}</h1>
-				{props.info && (
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						onClick={() => infoOpen.set(true)}
-					>
-						<InfoIcon data-icon="inline-start" />
-					</Button>
-				)}
-				{props.actions && (
-					<div className="ml-auto flex flex-auto min-w-0 items-center justify-end">
-						{props.actions}
+			<div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+				<div className="min-w-0">
+					<div className="flex items-center gap-2">
+						<h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+							{props.title}
+						</h1>
+						{props.info && (
+							<Button
+								isIconOnly
+								size="sm"
+								variant="ghost"
+								aria-label="了解更多"
+								onPress={() => setInfoOpen(true)}
+							>
+								<InfoIcon className="size-4" />
+							</Button>
+						)}
 					</div>
-				)}
+					{props.description && (
+						<p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+							{props.description}
+						</p>
+					)}
+				</div>
+				{props.actions && <div className="flex items-center gap-2">{props.actions}</div>}
 			</div>
 
-			<Dialog open={infoOpen.current} onOpenChange={v => infoOpen.set(v)}>
-				<DialogContent className="sm:max-w-xl">
-					<DialogHeader>
-						<DialogTitle>{props.children}</DialogTitle>
-					</DialogHeader>
-					<ScrollArea viewportClassName="max-h-[70vh]">
-						<div className="prose text-base leading-relaxed text-muted-foreground pe-3">{props.info}</div>
-					</ScrollArea>
-					<DialogFooter>
-						<Button variant="ghost" onClick={() => infoOpen.set(false)}>
+			{props.info && (
+				<Dialog
+					open={infoOpen}
+					onOpenChange={setInfoOpen}
+					title={props.title}
+					size="lg"
+					footer={
+						<Button variant="tertiary" onPress={() => setInfoOpen(false)}>
 							关闭
 						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+					}
+				>
+					<div className="info-prose">{props.info}</div>
+				</Dialog>
+			)}
 		</>
 	);
 }

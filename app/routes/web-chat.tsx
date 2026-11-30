@@ -1,16 +1,17 @@
-import { useCallback, useContext, useEffect, useRef } from 'react';
-import { Card, CardContent } from '~/components/ui/card';
-import { Button } from '~/components/ui/button';
-import { Input } from '~/components/ui/input';
-import { MessagesSquareIcon, SendIcon, TriangleAlertIcon, WifiOffIcon } from 'lucide-react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import type { MetaArgs } from 'react-router';
+import { Avatar, Button, Card, Chip, Input } from '@heroui/react';
+import {
+	MessageCircleIcon,
+	SendIcon,
+	TriangleAlertIcon,
+	WifiOffIcon
+} from 'lucide-react';
 import PageHeader from '~/components/page-header';
-import { PAGE_NAME_WEB_CHAT } from '~/consts/page-names';
-import { UserContext } from '~/contexts/user';
-import useStateNamed from '~/hooks/useStateNamed';
-import getChatToken from '~/utils/requests/chat-token';
 import EmptyState, { LoadingEmptyState } from '~/components/empty-state';
-import { navigate } from '~/utils/navigate';
+import { UserContext } from '~/contexts/user';
+import getChatToken from '~/utils/requests/chat-token';
 
 const WS_HOST = 'play.seatide.net';
 const WS_PORT = '33795';
@@ -26,67 +27,144 @@ interface ChatMessage {
 type ConnectionStatus = 'connecting' | 'connected' | 'disconnected';
 
 export function meta({}: MetaArgs) {
-	return [{ title: PAGE_NAME_WEB_CHAT + ' - Seatide' }];
+	return [
+		{ title: '聊天室 - Seatide' },
+		{ name: 'description', content: '在网页端与服务器内的玩家实时聊天。' }
+	];
 }
 
-function WebChatInfo() {
+function ChatInfo() {
 	return (
 		<>
 			<p>
-				Web
-				聊天页面提供了与服务器之间的双向交流功能，你可以在这里向服务器发送消息，也可以查看服务器内玩家发送的消息。在这里发送信息时，你的名称与绑定的游戏名保持一致。你需要拥有白名单才能使用此功能。
+				Web 聊天室让你无需进入游戏，也能和服务器里的伙伴保持联系。你发送的消息会以绑定的
+				游戏名显示，游戏内玩家的消息也会实时出现在这里。
 			</p>
-			<p>从这里发送的内容以及服务器发送过来的内容在传输过程中均经过了 TLS 加密。</p>
+			<p>消息在传输过程中均经过 TLS 加密。使用此功能需要先绑定白名单。</p>
 		</>
+	);
+}
+
+function formatTime(ts: number) {
+	if (!ts) return '';
+	return new Date(ts * 1000).toLocaleTimeString([], {
+		hour: '2-digit',
+		minute: '2-digit'
+	});
+}
+
+function MessageBubble({ msg, selfName }: { msg: ChatMessage; selfName: string }) {
+	const time = formatTime(msg.timestamp);
+
+	if (msg.type === 'error') {
+		return (
+			<div className="flex justify-center">
+				<Chip size="sm" color="danger" variant="soft">
+					{msg.content}
+				</Chip>
+			</div>
+		);
+	}
+
+	if (msg.source === 'system') {
+		return (
+			<div className="flex justify-center">
+				<span className="rounded-full bg-surface-secondary px-3 py-1 text-xs text-muted">
+					{msg.content}
+				</span>
+			</div>
+		);
+	}
+
+	const isWeb = msg.source === 'web';
+	const isSelf = isWeb && !!selfName && msg.player === selfName;
+
+	return (
+		<div className={`flex items-end gap-2 ${isSelf ? 'flex-row-reverse' : ''}`}>
+			<Avatar size="sm" className="shrink-0">
+				<Avatar.Image
+					alt={msg.player}
+					src={`https://minotar.net/helm/${encodeURIComponent(msg.player)}/48.png`}
+				/>
+				<Avatar.Fallback className="text-[10px]">
+					{msg.player.slice(0, 2).toUpperCase()}
+				</Avatar.Fallback>
+			</Avatar>
+			<div className={`max-w-[78%] ${isSelf ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
+				<div
+					className={`flex items-center gap-1.5 text-[11px] text-muted ${
+						isSelf ? 'flex-row-reverse' : ''
+					}`}
+				>
+					<span className="font-medium text-foreground">{msg.player}</span>
+					<Chip
+						size="sm"
+						variant="soft"
+						color={isWeb ? 'accent' : 'warning'}
+						className="h-4 px-1.5 text-[10px]"
+					>
+						{isWeb ? 'Web' : 'MC'}
+					</Chip>
+					{time && <span>{time}</span>}
+				</div>
+				<div
+					className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
+						isSelf
+							? 'rounded-br-md bg-accent text-accent-foreground'
+							: 'rounded-bl-md bg-surface-secondary text-foreground'
+					}`}
+				>
+					{msg.content}
+				</div>
+			</div>
+		</div>
 	);
 }
 
 export default function WebChat() {
 	const user = useContext(UserContext);
+	const navigate = useNavigate();
 	const uuid = user?.whitelist_uuid;
-	const playername = useStateNamed('');
-
-	const messageText = useStateNamed('');
-	const status = useStateNamed<ConnectionStatus>('connecting');
-	const messages = useStateNamed<ChatMessage[]>([]);
+	const [playername, setPlayername] = useState('');
+	const [text, setText] = useState('');
+	const [status, setStatus] = useState<ConnectionStatus>('connecting');
+	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const wsRef = useRef<WebSocket | null>(null);
-	const chatLogRef = useRef<HTMLPreElement>(null);
-	const messageInputRef = useRef<HTMLInputElement>(null);
+	const logRef = useRef<HTMLDivElement>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
 
-	const scrollToBottom = () => {
-		setTimeout(() => {
-			if (chatLogRef.current) {
-				chatLogRef.current.scrollTop = chatLogRef.current.scrollHeight;
-			}
-		}, 50);
-	};
+	const scrollToBottom = useCallback(() => {
+		requestAnimationFrame(() => {
+			logRef.current?.scrollTo({
+				top: logRef.current.scrollHeight,
+				behavior: 'smooth'
+			});
+		});
+	}, []);
 
-	const doConnect = useCallback(async () => {
+	const connect = useCallback(async () => {
 		if (!uuid) return;
-
-		status.set('connecting');
+		setStatus('connecting');
 
 		const { data, error } = await getChatToken();
 		if (error || !data?.token) {
-			status.set('disconnected');
+			setStatus('disconnected');
 			return;
 		}
 
-		playername.set(data.playername);
+		setPlayername(data.playername);
 
 		const ws = new WebSocket(`wss://${WS_HOST}:${WS_PORT}/?token=${data.token}`);
 		wsRef.current = ws;
 
 		ws.onopen = () => {
-			if (wsRef.current === ws) {
-				status.set('connected');
-			}
+			if (wsRef.current === ws) setStatus('connected');
 		};
 
 		ws.onmessage = event => {
 			try {
 				const msg: ChatMessage = JSON.parse(event.data);
-				messages.set(prev => [...prev, msg]);
+				setMessages(prev => [...prev, msg]);
 				scrollToBottom();
 			} catch {
 				// ignore unparseable messages
@@ -94,11 +172,13 @@ export default function WebChat() {
 		};
 
 		ws.onclose = () => {
-			if (wsRef.current === ws) {
-				status.set('disconnected');
-			}
+			if (wsRef.current === ws) setStatus('disconnected');
 		};
-	}, [uuid]);
+
+		ws.onerror = () => {
+			if (wsRef.current === ws) setStatus('disconnected');
+		};
+	}, [uuid, scrollToBottom]);
 
 	const disconnect = useCallback(() => {
 		const ws = wsRef.current;
@@ -108,181 +188,167 @@ export default function WebChat() {
 			ws.onclose = null;
 			ws.onerror = null;
 			ws.onmessage = null;
-			if (ws.readyState === WebSocket.OPEN) {
-				ws.close();
-			} else if (ws.readyState === WebSocket.CONNECTING) {
-				ws.onopen = () => ws.close();
-			}
+			if (ws.readyState === WebSocket.OPEN) ws.close();
+			else if (ws.readyState === WebSocket.CONNECTING) ws.onopen = () => ws.close();
 		}
-		status.set('disconnected');
+		setStatus('disconnected');
 	}, []);
 
 	useEffect(() => {
 		if (!uuid) {
-			status.set('disconnected');
+			setStatus('disconnected');
 			return;
 		}
 
-		doConnect();
+		connect();
 
 		const handleVisibility = () => {
-			if (document.hidden) {
-				disconnect();
-			} else {
-				doConnect();
-			}
+			if (document.hidden) disconnect();
+			else connect();
 		};
 
 		document.addEventListener('visibilitychange', handleVisibility);
-
 		return () => {
 			document.removeEventListener('visibilitychange', handleVisibility);
 			disconnect();
 		};
-	}, [uuid, doConnect, disconnect]);
+	}, [uuid, connect, disconnect]);
 
-	const sendMessage = () => {
-		const text = messageText.current.trim();
-		if (!text || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN || !uuid) return;
+	useEffect(() => {
+		scrollToBottom();
+	}, [messages.length, scrollToBottom]);
+
+	function sendMessage() {
+		const value = text.trim();
+		if (!value || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN || !uuid) return;
 
 		const msg: ChatMessage = {
 			type: 'chat',
 			source: 'web',
-			player: playername.current,
-			content: text,
+			player: playername,
+			content: value,
 			timestamp: Math.floor(Date.now() / 1000)
 		};
 
-		wsRef.current.send(
-			JSON.stringify({
-				player: uuid,
-				content: text
-			})
-		);
-		messages.set(prev => [...prev, msg]);
-		messageText.set('');
-		messageInputRef.current?.focus();
+		wsRef.current.send(JSON.stringify({ player: uuid, content: value }));
+		setMessages(prev => [...prev, msg]);
+		setText('');
+		inputRef.current?.focus();
 		scrollToBottom();
-	};
+	}
 
-	const handleKeyDown = (e: React.KeyboardEvent) => {
-		if (e.key === 'Enter' && !e.shiftKey) {
-			e.preventDefault();
-			sendMessage();
-		}
-	};
-
-	const formatTime = (ts: number) => {
-		const d = new Date(ts * 1000);
-		return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-	};
-
-	const sourcePrefix = (source: string) => {
-		if (source === 'minecraft') return { text: '[MC]', color: 'text-amber-400' };
-		if (source === 'web') return { text: '[Web]', color: 'text-sky-400' };
-		if (source === 'system') return { text: '[System]', color: 'text-red-400' };
-		return { text: `[${source}]`, color: 'text-neutral-400' };
-	};
-
-	const connected = status.current === 'connected';
-	const connecting = status.current === 'connecting';
-
-	const chatInput = (
-		<div className="fixed w-full left-0 bottom-0 p-5 md:p-0 bg-background border-t md:border-t-0 md:bg-auto md:w-auto md:static grid grid-cols-[1fr_auto] gap-5 items-center">
-			<Input
-				ref={messageInputRef}
-				placeholder={
-					connected
-						? '输入消息，按 Enter 发送'
-						: connecting
-							? '正在连接...'
-							: '未连接服务器'
-				}
-				value={messageText.current}
-				onChange={e => messageText.set(e.target.value)}
-				onKeyDown={handleKeyDown}
-				disabled={!connected}
-			/>
-			<Button
-				onClick={sendMessage}
-				disabled={!connected || !messageText.current.trim()}
-			>
-				<SendIcon data-icon="inline-start" />
-				发送
-			</Button>
-		</div>
-	);
+	const connected = status === 'connected';
+	const connecting = status === 'connecting';
 
 	return (
 		<>
-			<PageHeader info={WebChatInfo()}>{PAGE_NAME_WEB_CHAT}</PageHeader>
-			<div className="flex gap-5 flex-col">
-				{chatInput}
-				{uuid ? (
-					<Card className="flex-1 flex flex-col min-h-0">
-						<CardContent className="flex-1 flex flex-col min-h-0 p-4">
-							{connecting && messages.current.length === 0 && (
-								<LoadingEmptyState className="h-[50vh]" description="正在连接" />
+			<PageHeader title="聊天室" description="和服务器里的伙伴保持联系。" info={<ChatInfo />} />
+
+			{!uuid ? (
+				<EmptyState
+					icon={TriangleAlertIcon}
+					iconClassName="text-warning bg-warning-soft"
+					title="需要绑定游戏账号"
+					description="绑定白名单后，才能使用 Web 聊天室。"
+					action={<Button onPress={() => navigate('/profile')}>立即绑定</Button>}
+					className="py-20"
+				/>
+			) : (
+				<Card className="flex h-[min(68dvh,720px)] min-h-[420px] flex-col overflow-hidden">
+					<Card.Header className="flex-row items-center justify-between gap-3 border-b border-separator px-4 py-3">
+						<div className="flex items-center gap-2">
+							<MessageCircleIcon className="size-4 text-accent" />
+							<span className="text-sm font-semibold">服务器聊天</span>
+						</div>
+						<div className="flex items-center gap-2">
+							<Chip
+								size="sm"
+								variant="soft"
+								color={connected ? 'success' : connecting ? 'warning' : 'danger'}
+							>
+								{connected ? '已连接' : connecting ? '连接中' : '未连接'}
+							</Chip>
+							{!connected && !connecting && (
+								<Button size="sm" variant="tertiary" onPress={connect}>
+									重新连接
+								</Button>
 							)}
-							{status.current === 'disconnected' && messages.current.length === 0 && (
+						</div>
+					</Card.Header>
+
+					<Card.Content className="flex min-h-0 flex-1 flex-col p-0">
+						<div ref={logRef} className="flex-1 overflow-y-auto px-4 py-4">
+							{connecting && messages.length === 0 ? (
+								<LoadingEmptyState
+									description="正在连接服务器…"
+									className="h-full py-0"
+								/>
+							) : status === 'disconnected' && messages.length === 0 ? (
 								<EmptyState
-									className="h-[50vh]"
 									icon={WifiOffIcon}
-									description="连接已断开"
+									title="连接已断开"
+									description="请检查网络后重新连接。"
 									action={
-										<Button size="sm" variant="outline" onClick={doConnect}>
+										<Button size="sm" variant="secondary" onPress={connect}>
 											重新连接
 										</Button>
 									}
+									className="h-full border-0 bg-transparent py-0"
 								/>
+							) : messages.length === 0 ? (
+								<EmptyState
+									icon={MessageCircleIcon}
+									title="还没有消息"
+									description="发一条消息，和服务器里的伙伴打个招呼吧。"
+									className="h-full border-0 bg-transparent py-0"
+								/>
+							) : (
+								<div className="space-y-4">
+									{messages.map((msg, i) => (
+										<MessageBubble
+											key={`${msg.timestamp}-${msg.player}-${i}`}
+											msg={msg}
+											selfName={playername}
+										/>
+									))}
+								</div>
 							)}
-							{connected &&
-								(messages.current.length > 0 ? (
-									<pre
-										ref={chatLogRef}
-										className="flex-1 h-[50vh] overflow-y-auto font-mono text-sm leading-relaxed m-0 whitespace-pre-wrap break-all"
-									>
-										<code>
-											{messages.current.map(msg => {
-												if (msg.type === 'error') {
-													return `错误: ${msg.content}\n`;
-												}
-												const prefix = sourcePrefix(msg.source);
-												const time = msg.timestamp
-													? formatTime(msg.timestamp)
-													: '';
-												return `${time ? `[${time}] ` : ''}${prefix.text} ${msg.player}: ${msg.content}\n`;
-											})}
-										</code>
-									</pre>
-								) : (
-									<EmptyState
-										className="h-[50vh]"
-										icon={MessagesSquareIcon}
-										description="等待发送或接收到消息"
-									/>
-								))}
-						</CardContent>
-					</Card>
-				) : (
-					<Card>
-						<CardContent>
-							<EmptyState
-								className="h-[50vh]"
-								layout="horizontal"
-								icon={TriangleAlertIcon}
-								iconClassName="text-amber-500"
-								description="需要绑定游戏账号后才能使用 Web 聊天功能"
-								action={
-									<Button onClick={() => navigate('/profile')}>
-										立即绑定
-									</Button>
+						</div>
+
+						<div className="flex items-center gap-2 border-t border-separator p-3">
+							<Input
+								ref={inputRef}
+								aria-label="聊天消息"
+								placeholder={
+									connected
+										? '输入消息，按 Enter 发送'
+										: connecting
+											? '正在连接服务器…'
+											: '未连接服务器'
 								}
+								value={text}
+								onChange={e => setText(e.target.value)}
+								onKeyDown={e => {
+									if (e.key === 'Enter' && !e.shiftKey) {
+										e.preventDefault();
+										sendMessage();
+									}
+								}}
+								disabled={!connected}
+								className="flex-1"
 							/>
-						</CardContent>
-					</Card>
-				)}
-			</div>
+							<Button
+								isIconOnly
+								aria-label="发送"
+								onPress={sendMessage}
+								isDisabled={!connected || !text.trim()}
+							>
+								<SendIcon className="size-4" />
+							</Button>
+						</div>
+					</Card.Content>
+				</Card>
+			)}
 		</>
 	);
 }

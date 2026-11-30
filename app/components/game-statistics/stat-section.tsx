@@ -87,7 +87,7 @@ function StatValue({
 }) {
 	return (
 		<div className={`flex ${className ?? ''}`}>
-			<div data-key-name={k} className="text-muted-foreground">
+			<div data-key-name={k} className="text-muted">
 				{translate(k)}
 			</div>
 			<div className="flex-1" />
@@ -106,7 +106,7 @@ function StatValue({
 				<div>
 					{transformStat(k, v, realTime)}{' '}
 					{GAME_TIME_STATS.has(k) && !realTime && (
-						<span className="text-muted-foreground">(Minecraft)</span>
+						<span className="text-muted">(Minecraft)</span>
 					)}
 				</div>
 			)}
@@ -141,7 +141,7 @@ export function StatSection(props: {
 
 	if (isHorizontal) {
 		return (
-			<div className="flex flex-col md:flex-row gap-6 md:items-center">
+			<div className="flex flex-col gap-6 py-5 first:pt-0 last:pb-0 md:flex-row md:items-center">
 				<div className="w-auto md:w-36 shrink-0 flex flex-col items-start justify-center">
 					{props.icon && (
 						<StatIconOverlay
@@ -153,7 +153,7 @@ export function StatSection(props: {
 						/>
 					)}
 					<h3 className="text-lg font-bold">{props.label}</h3>
-					<p className="text-muted-foreground text-xs mt-0.5">{items.length} 项</p>
+					<p className="text-muted text-xs mt-0.5">{items.length} 项</p>
 				</div>
 				<div className="flex-1 overflow-y-auto max-h-48 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
 					<div className={`grid gap-3 ${colsClass}`}>
@@ -162,7 +162,7 @@ export function StatSection(props: {
 								<StatValue key={k} k={k} v={v} translate={translate} realTime={false} />
 							))
 						) : (
-							<span className="text-muted-foreground text-sm">暂无数据</span>
+							<span className="text-muted text-sm">暂无数据</span>
 						)}
 					</div>
 				</div>
@@ -175,12 +175,12 @@ export function StatSection(props: {
 			<div className="mb-3">
 				<h3 className="text-lg font-bold mb-1">
 					{props.label}
-					<span className="text-muted-foreground font-normal text-sm ml-1">
+					<span className="text-muted font-normal text-sm ml-1">
 						({items.length} 项)
 					</span>
 				</h3>
 				{props.description && (
-					<p className="text-muted-foreground text-sm">{props.description}</p>
+					<p className="text-muted text-sm">{props.description}</p>
 				)}
 			</div>
 			<div
@@ -191,7 +191,7 @@ export function StatSection(props: {
 						<StatValue key={k} k={k} v={v} translate={translate} realTime={false} />
 					))
 				) : (
-					<span className="text-muted-foreground text-sm">暂无数据</span>
+					<span className="text-muted text-sm">暂无数据</span>
 				)}
 			</div>
 		</div>

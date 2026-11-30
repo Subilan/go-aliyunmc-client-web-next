@@ -82,7 +82,7 @@ export function SkinModel(props: { uuid: string }) {
 						className="absolute inset-0 rounded-lg"
 						style={{
 							background:
-								'linear-gradient(90deg, #e5e5e5 25%, #f5f5f5 50%, #e5e5e5 75%)',
+								'linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 25%, color-mix(in oklab, var(--foreground) 5%, transparent) 50%, color-mix(in oklab, var(--foreground) 10%, transparent) 75%)',
 							backgroundSize: '200% 100%',
 							animation: 'shimmer-slide 1.6s ease-in-out infinite'
 						}}

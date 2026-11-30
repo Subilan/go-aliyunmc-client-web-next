@@ -1,31 +1,21 @@
-import {
-	Card,
-	CardContent
-} from '~/components/ui/card';
-import { Button } from '~/components/ui/button';
-import { Checkbox } from '~/components/ui/checkbox';
-import { Spinner } from '~/components/ui/spinner';
-import { ScrollArea } from '~/components/ui/scroll-area';
-import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle
-} from '~/components/ui/dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
-import {
-	ChartBarBigIcon,
-	CogIcon,
-	HelpCircleIcon,
-	MessagesSquareIcon,
-	type LucideIcon
-} from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
 import { redirect, useSearchParams } from 'react-router';
+import { Controller, useForm } from 'react-hook-form';
+import {
+	Button,
+	Card,
+	Checkbox,
+	Chip
+} from '@heroui/react';
+import {
+	BarChart3Icon,
+	MessagesSquareIcon,
+	PlayIcon,
+	SparklesIcon,
+	HelpCircleIcon,
+	Waves
+} from 'lucide-react';
 import { Form } from '~/components/form/Form';
-import useStateNamed from '~/hooks/useStateNamed';
 import { Toast } from '~/root';
 import { Auth } from '~/utils/auth';
 import { createLoader } from '~/utils/createLoader';
@@ -33,6 +23,7 @@ import { sanitizeRedirectTarget } from '~/utils/login-redirect';
 import { navigate } from '~/utils/navigate';
 import { resetLoginRedirect, setLoginRedirecting } from '~/utils/requests';
 import { Req } from '~/utils/requests/Req';
+import Dialog from '~/components/dialog';
 
 export interface LoginPayload {
 	username: string;
@@ -46,17 +37,82 @@ export interface RegisterPayload {
 	passwordConfirm: string;
 }
 
+function BrandPanel() {
+	const features = [
+		{
+			icon: PlayIcon,
+			title: '一键启动游戏',
+			description: '服务器自动创建、部署并启动，无需等待管理员。'
+		},
+		{
+			icon: BarChart3Icon,
+			title: '冒险数据',
+			description: '游戏时长、成就、在线记录，一目了然。'
+		},
+		{
+			icon: MessagesSquareIcon,
+			title: 'Web 聊天',
+			description: '不在游戏里，也能和服务器中的伙伴聊天。'
+		}
+	];
+
+	return (
+		<div>
+			<div className="mb-8 flex items-center gap-3">
+				<span className="grid size-11 place-items-center rounded-2xl bg-accent text-accent-foreground shadow-sm">
+					<Waves className="size-6" />
+				</span>
+				<div>
+					<div className="font-minecraft text-2xl leading-none">Seatide</div>
+					<div className="mt-1 text-[10px] font-medium uppercase tracking-[0.24em] text-muted">
+						Player Hub
+					</div>
+				</div>
+			</div>
+
+			<Chip size="sm" variant="soft" color="accent">
+				<SparklesIcon className="size-3.5" />
+				属于玩家的服务器中心
+			</Chip>
+			<h1 className="mt-5 max-w-md text-4xl font-semibold leading-[1.15] tracking-tight">
+				随时启航，
+				<br />
+				继续你的冒险。
+			</h1>
+			<p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
+				登录 Seatide 玩家中心，一键启动服务器，查看自己的游戏数据，与伙伴保持联系。
+			</p>
+
+			<div className="mt-8 space-y-3">
+				{features.map(item => {
+					const Icon = item.icon;
+					return (
+						<div key={item.title} className="flex items-start gap-3">
+							<span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-secondary text-accent">
+								<Icon className="size-4" />
+							</span>
+							<div>
+								<div className="text-sm font-medium">{item.title}</div>
+								<div className="text-xs leading-relaxed text-muted">{item.description}</div>
+							</div>
+						</div>
+					);
+				})}
+			</div>
+		</div>
+	);
+}
+
 function LoginForm({ setRegister }: { setRegister: () => void }) {
 	const { control, handleSubmit } = useForm<LoginPayload>();
 	const [searchParams] = useSearchParams();
 	const redirectTarget = sanitizeRedirectTarget(searchParams.get('redirect'));
+	const [loading, setLoading] = useState(false);
 
-	const loading = useStateNamed(false);
-
-	const onSubmit = async (data: LoginPayload) => {
-		loading.set(true);
+	async function onSubmit(data: LoginPayload) {
+		setLoading(true);
 		const { error } = await Req.login(data.username, data.password, data.remember);
-		loading.set(false);
+		setLoading(false);
 		if (error === null) {
 			resetLoginRedirect();
 			Auth.clearCache();
@@ -65,47 +121,48 @@ function LoginForm({ setRegister }: { setRegister: () => void }) {
 		} else {
 			Toast.error(error);
 		}
-	};
+	}
 
 	return (
 		<>
-			<form id="loginForm" className="flex flex-col gap-3" onSubmit={handleSubmit(onSubmit)}>
-				<Form.StringInput name="username" label="用户名" required control={control} />
+			<form id="loginForm" className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
+				<Form.StringInput
+					name="username"
+					label="用户名"
+					required
+					autoComplete="username"
+					control={control}
+				/>
 				<Form.StringInput
 					name="password"
 					type="password"
 					label="密码"
 					required
+					autoComplete="current-password"
 					control={control}
 				/>
 				<Controller
 					name="remember"
 					control={control}
+					defaultValue={false}
 					render={({ field }) => (
-						<div className="flex items-center gap-2">
-							<Checkbox
-								id="remember"
-								checked={field.value}
-								onCheckedChange={field.onChange}
-							/>
-							<label htmlFor="remember" className="text-sm cursor-pointer select-none">
+						<Checkbox isSelected={field.value} onChange={field.onChange}>
+							<Checkbox.Content>
+								<Checkbox.Control>
+									<Checkbox.Indicator />
+								</Checkbox.Control>
 								7 天内保持登录状态
-							</label>
-						</div>
+							</Checkbox.Content>
+						</Checkbox>
 					)}
 				/>
 			</form>
-			<div className="flex gap-3 items-center">
-				<Button
-					type="submit"
-					form="loginForm"
-					disabled={loading.current}
-				>
-					{loading.current && <Spinner data-icon="inline-start" />}
+			<div className="mt-5 flex flex-col gap-2">
+				<Button type="submit" form="loginForm" fullWidth size="lg" isPending={loading}>
 					登录
 				</Button>
-				<Button variant="ghost" onClick={setRegister}>
-					注册
+				<Button variant="ghost" fullWidth onPress={setRegister}>
+					还没有账号？注册
 				</Button>
 			</div>
 		</>
@@ -114,49 +171,50 @@ function LoginForm({ setRegister }: { setRegister: () => void }) {
 
 function RegisterForm({ setLogin }: { setLogin: () => void }) {
 	const { control, handleSubmit } = useForm<RegisterPayload>();
+	const [loading, setLoading] = useState(false);
 
-	const loading = useStateNamed(false);
-
-	const onSubmit = async (data: RegisterPayload) => {
-		loading.set(true);
+	async function onSubmit(data: RegisterPayload) {
+		setLoading(true);
 		const { error } = await Req.register(data.username, data.password);
-		loading.set(false);
+		setLoading(false);
 
 		if (error === null) {
-			Toast.success('注册成功');
+			Toast.success('注册成功，请登录');
 			setLogin();
 		} else {
 			Toast.error(error);
 		}
-	};
+	}
 
 	return (
 		<>
-			<form
-				id="registerForm"
-				className="flex flex-col gap-3"
-				onSubmit={handleSubmit(onSubmit)}
-			>
+			<form id="registerForm" className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
 				<Form.StringInput
 					name="username"
 					label="用户名"
+					autoComplete="username"
 					maxlength={12}
 					minlength={4}
+					required
 					control={control}
 				/>
 				<Form.StringInput
 					name="password"
 					type="password"
-					control={control}
+					label="密码"
+					autoComplete="new-password"
 					maxlength={20}
 					minlength={8}
-					label="密码"
+					required
+					control={control}
 				/>
 				<Form.StringInput
 					name="passwordConfirm"
 					control={control}
 					label="确认密码"
 					type="password"
+					autoComplete="new-password"
+					required
 					rules={{
 						validate(value, formValues) {
 							if (value !== formValues.password) return '两次密码不匹配';
@@ -165,17 +223,12 @@ function RegisterForm({ setLogin }: { setLogin: () => void }) {
 					}}
 				/>
 			</form>
-			<div className="flex gap-3 items-center">
-				<Button
-					disabled={loading.current}
-					type="submit"
-					form="registerForm"
-				>
-					{loading.current && <Spinner data-icon="inline-start" />}
-					注册
+			<div className="mt-5 flex flex-col gap-2">
+				<Button type="submit" form="registerForm" fullWidth size="lg" isPending={loading}>
+					创建账号
 				</Button>
-				<Button variant="ghost" onClick={setLogin}>
-					登录
+				<Button variant="ghost" fullWidth onPress={setLogin}>
+					已经有账号？登录
 				</Button>
 			</div>
 		</>
@@ -195,133 +248,142 @@ export const lorLoader = createLoader(async ({ request }) => {
 	resetLoginRedirect();
 });
 
-export default function Lor() {
-	const [type, setType] = useState<'login' | 'register'>('login');
-	const registerHelpModal = useStateNamed(false);
-
-	return (
-		<>
-			<div className="flex items-center justify-center h-dvh w-full">
-				<Card>
-					<CardContent>
-						<div className="flex flex-col gap-7 w-[320px]">
-							<div className="flex flex-col gap-1">
-								<div className="flex items-center">
-									<h1 className="text-2xl">
-										Player {type === 'register' ? 'Register' : 'Login'}
-									</h1>
-									<div className="flex-1" />
-									{type === 'register' && (
-										<Tooltip>
-											<TooltipTrigger asChild>
-												<Button
-													variant="ghost"
-													size="icon-sm"
-													onClick={() => registerHelpModal.set(true)}
-												>
-													<HelpCircleIcon data-icon="inline-start" />
-												</Button>
-											</TooltipTrigger>
-											<TooltipContent>了解更多</TooltipContent>
-										</Tooltip>
-									)}
-								</div>
-								<p>玩家控制台{type === 'register' ? '注册' : '登入'}</p>
-							</div>
-							{type === 'login' ? (
-								<LoginForm setRegister={() => setType('register')} />
-							) : (
-								<RegisterForm setLogin={() => setType('login')} />
-							)}
-						</div>
-					</CardContent>
-				</Card>
-			</div>
-			<Dialog open={registerHelpModal.current} onOpenChange={v => registerHelpModal.set(v)}>
-				<DialogContent className="sm:max-w-2xl">
-					<DialogHeader>
-						<DialogTitle>关于控制台账号</DialogTitle>
-					</DialogHeader>
-					<ScrollArea viewportClassName="max-h-[60vh]">
-						<div className="prose max-w-none text-sm text-muted-foreground pe-3">
-						<p>
-							在注册控制台账号之前，如果你有任何疑问，可以参考下面的内容。
-						</p>
-						<h4>控制台简介</h4>
-						<p>
-							控制台是 Seatide
-							玩家在游戏外部访问与控制服务器的专属平台，所有获取了白名单并绑定游戏账号的玩家，都可以使用控制台的大部分功能。
-						</p>
-						<div className="grid grid-cols-3 gap-5 ps-px not-prose">
-							<HelpDialogCard
-								icon={MessagesSquareIcon}
-								iconClass="text-amber-600"
-								title="Web 互通聊天"
-								description="无需进入服务器，你可以直接在网页端向服务器中的玩家发送信息并展开交流。"
-							/>
-							<HelpDialogCard
-								icon={CogIcon}
-								iconClass="text-sky-700"
-								title="服务器操作"
-								description="服务器长期闲置会自动关闭。你可以根据需要自行开启。此操作没有限制，且自动化。"
-							/>
-							<HelpDialogCard
-								icon={ChartBarBigIcon}
-								iconClass="text-red-700"
-								title="统计数据"
-								description="你可以在这里访问、下载自己的游戏内统计数据，并且可自愿与他人共享或参与排名。"
-							/>
-						</div>
-						<h4>数据安全声明</h4>
-						<p>
-							控制台在你的全程使用过程中，<strong>不会</strong>
-							收集包括但不仅限于明文密码、IP
-							地址、设备标识符等任何个人额外信息，唯一使用的 Cookie
-							仅用于登录这一必要用途。请确保在 HTTPS
-							安全连接下使用控制台。
-						</p>
-						<h4>白名单与控制台功能</h4>
-						<p>
-							你需要获取白名单并在注册之后绑定你的游戏名才能体验控制台的全部功能。在未获取白名单之前，只有下列功能可供使用：
-						</p>
-						<ul>
-							<li>查看服务器的 IP 地址、状态等</li>
-							<li>发送使用反馈</li>
-						</ul>
-						<h4>注册用户名与密码要求</h4>
-						<p>你所填写的用户名和密码必须符合下面的条件。</p>
-						<ul>
-							<li>
-								用户名：不与其他用户名重复，不需要与游戏名相同，长度为 4~12
-								个字符，仅可包含英文字母、数字、下划线。
-							</li>
-							<li>密码：长度为 8~20 个字符，必须包含英文字母、数字。</li>
-						</ul>
-						</div>
-					</ScrollArea>
-					<DialogFooter>
-						<Button variant="ghost" onClick={() => registerHelpModal.set(false)}>关闭</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
-		</>
-	);
-}
-
-function HelpDialogCard(props: {
-	icon: LucideIcon;
-	iconClass: string;
+function HelpCard(props: {
+	icon: typeof MessagesSquareIcon;
 	title: string;
 	description: string;
 }) {
 	const Icon = props.icon;
 	return (
-		<Card className="py-4">
-			<CardContent>
-				<Icon size={24} className={props.iconClass} />
-				<h3 className="mt-3 mb-2 font-medium">{props.title}</h3>
-				<p className="text-sm mb-0!">{props.description}</p>
-			</CardContent>
-		</Card>
+		<div className="rounded-xl bg-surface-secondary p-3.5">
+			<Icon className="size-5 text-accent" />
+			<div className="mt-2 text-sm font-medium">{props.title}</div>
+			<p className="mt-1 text-xs leading-relaxed text-muted">{props.description}</p>
+		</div>
+	);
+}
+
+export default function Lor() {
+	const [type, setType] = useState<'login' | 'register'>('login');
+	const [helpOpen, setHelpOpen] = useState(false);
+
+	return (
+		<>
+			<div className="relative flex min-h-dvh flex-col overflow-hidden">
+				<div className="hero-surface absolute inset-0" />
+				<div className="hero-grid pointer-events-none absolute inset-0" />
+
+				<div className="relative mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-5 py-10 lg:grid-cols-[1fr_0.9fr] lg:px-8">
+					<div className="hidden lg:block">
+						<BrandPanel />
+					</div>
+
+					<div className="mx-auto w-full max-w-md">
+						<div className="mb-6 flex items-center justify-center gap-2 lg:hidden">
+							<span className="grid size-9 place-items-center rounded-xl bg-accent text-accent-foreground">
+								<Waves className="size-5" />
+							</span>
+							<span className="font-minecraft text-xl">Seatide</span>
+						</div>
+
+						<Card className="shadow-xl">
+							<Card.Content className="p-6 sm:p-8">
+								<div className="flex items-start justify-between gap-3">
+									<div>
+										<h2 className="text-2xl font-semibold tracking-tight">
+											{type === 'login' ? '欢迎回来' : '创建玩家账号'}
+										</h2>
+										<p className="mt-1 text-sm text-muted">
+											{type === 'login'
+												? '登录后即可启动游戏并查看你的冒险数据。'
+												: '注册后绑定游戏名，即可使用全部功能。'}
+										</p>
+									</div>
+									{type === 'register' && (
+										<Button
+											isIconOnly
+											size="sm"
+											variant="ghost"
+											aria-label="了解更多"
+											onPress={() => setHelpOpen(true)}
+										>
+											<HelpCircleIcon className="size-4" />
+										</Button>
+									)}
+								</div>
+
+								<div className="mt-6">
+									{type === 'login' ? (
+										<LoginForm setRegister={() => setType('register')} />
+									) : (
+										<RegisterForm setLogin={() => setType('login')} />
+									)}
+								</div>
+							</Card.Content>
+						</Card>
+
+						<p className="mt-5 text-center text-xs leading-relaxed text-muted">
+							使用 Seatide 玩家中心即表示你同意遵守服务器规则。
+							<br />
+							我们不会收集登录凭据之外的任何个人信息。
+						</p>
+					</div>
+				</div>
+			</div>
+
+			<Dialog
+				open={helpOpen}
+				onOpenChange={setHelpOpen}
+				title="关于玩家中心"
+				size="xl"
+				footer={
+					<Button variant="tertiary" onPress={() => setHelpOpen(false)}>
+						关闭
+					</Button>
+				}
+			>
+				<div className="info-prose">
+					<p>
+						Seatide 玩家中心是玩家在游戏外访问服务器的专属平台。
+						所有获得白名单并绑定游戏账号的玩家，都可以使用下面的全部功能。
+					</p>
+					<div className="not-prose grid gap-3 sm:grid-cols-3">
+						<HelpCard
+							icon={MessagesSquareIcon}
+							title="Web 聊天"
+							description="无需进入服务器，即可与游戏内玩家交流。"
+						/>
+						<HelpCard
+							icon={PlayIcon}
+							title="一键启动"
+							description="服务器闲置会自动关闭，你可以随时自行启动。"
+						/>
+						<HelpCard
+							icon={BarChart3Icon}
+							title="统计数据"
+							description="查看、分享自己的游戏统计数据与排名。"
+						/>
+					</div>
+					<h4>数据安全</h4>
+					<p>
+						在整个使用过程中，我们<strong>不会</strong>
+						收集明文密码、IP 地址、设备标识符等额外个人信息。
+						唯一使用的 Cookie 仅用于登录。请确保在 HTTPS 安全连接下访问。
+					</p>
+					<h4>白名单</h4>
+					<p>
+						注册后需要绑定已获得白名单的游戏名，才能启动游戏、使用聊天和查看个人统计。
+						未绑定前仍然可以登录并浏览排行榜。
+					</p>
+					<h4>用户名与密码要求</h4>
+					<ul>
+						<li>
+							用户名：不与其他用户名重复，长度为 4~12 个字符，仅可包含英文字母、数字、下划线。
+						</li>
+						<li>密码：长度为 8~20 个字符，必须同时包含英文字母和数字。</li>
+					</ul>
+				</div>
+			</Dialog>
+		</>
 	);
 }

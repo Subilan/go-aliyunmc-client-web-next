@@ -1,5 +1,4 @@
-import { Input } from '~/components/ui/input';
-import { Label } from '~/components/ui/label';
+import { FieldError, Input, Label, TextField } from '@heroui/react';
 import { Controller, type ControllerProps } from 'react-hook-form';
 
 export default function StringInput(props: {
@@ -10,6 +9,8 @@ export default function StringInput(props: {
 	type?: 'text' | 'password';
 	label: string;
 	name: string;
+	placeholder?: string;
+	autoComplete?: string;
 	rules?: ControllerProps['rules'];
 }) {
 	return (
@@ -33,20 +34,25 @@ export default function StringInput(props: {
 			}}
 			defaultValue={''}
 			render={({ field, fieldState }) => (
-				<div className="flex flex-col gap-1.5">
-					<Label htmlFor={props.name}>{props.label}</Label>
+				<TextField
+					name={props.name}
+					type={props.type ?? 'text'}
+					isRequired={props.required}
+					isInvalid={!!fieldState.error}
+					value={field.value ?? ''}
+					onChange={field.onChange}
+					onBlur={field.onBlur}
+					maxLength={props.maxlength}
+					minLength={props.minlength}
+					fullWidth
+				>
+					<Label>{props.label}</Label>
 					<Input
-						id={props.name}
-						autoComplete="off"
-						type={props.type ?? 'text'}
-						required={props.required}
-						aria-invalid={!!fieldState.error}
-						{...field}
+						autoComplete={props.autoComplete ?? 'off'}
+						placeholder={props.placeholder}
 					/>
-					{fieldState.error?.message && (
-						<p className="text-xs text-destructive">{fieldState.error.message}</p>
-					)}
-				</div>
+					<FieldError>{fieldState.error?.message}</FieldError>
+				</TextField>
 			)}
 		/>
 	);

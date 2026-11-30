@@ -1,19 +1,10 @@
-import { get, post, del } from '~/utils/requests';
+import { get, post } from '~/utils/requests';
 import type { Instance } from '~/types/Instance';
-import type { EcsCandidate } from '~/types/EcsCandidate';
 import type { SpotInterruptionState } from '~/types/SpotInterruption';
 import type { StateSnapshot } from '~/types/StateSnapshot';
 
 export function getActiveInstance() {
 	return get<Instance>('/instance/active');
-}
-
-export function getCandidates() {
-	return get<EcsCandidate[]>('/instance/candidates');
-}
-
-export function deleteActiveInstance() {
-	return del('/instance/active');
 }
 
 export function startInstance() {

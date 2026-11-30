@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Chip, Skeleton } from '@heroui/react';
 import { RefreshCwIcon, ServerIcon, WifiOffIcon } from 'lucide-react';
-import { Button } from '~/components/ui/button';
-import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle
-} from '~/components/ui/dialog';
-import EmptyState, { LoadingEmptyState } from '~/components/empty-state';
+import EmptyState from '~/components/empty-state';
+import Dialog from '~/components/dialog';
 import type { ServerQuery } from '~/types/ServerQuery';
 import { queryServer } from '~/utils/requests/server';
 
@@ -19,20 +13,15 @@ interface RunningStatusDialogProps {
 	playerCount: number;
 }
 
-function displayValue(value: string | number | undefined | null) {
-	if (value === undefined || value === null || value === '') return '—';
-	return String(value);
-}
-
 function stripMinecraftFormatting(value: string) {
 	return value.replace(/Â?§[0-9A-FK-OR]/gi, '').trim();
 }
 
-function InfoItem({ label, value }: { label: string; value: string | number | undefined | null }) {
+function InfoItem({ label, value }: { label: string; value: string | number }) {
 	return (
-		<div className="min-w-0 px-4 py-3">
-			<div className="text-xs text-muted-foreground">{label}</div>
-			<div className="mt-1 break-all font-medium">{displayValue(value)}</div>
+		<div className="rounded-xl bg-surface-secondary px-3.5 py-3">
+			<div className="text-[11px] uppercase tracking-wider text-muted">{label}</div>
+			<div className="mt-1 break-all text-sm font-medium">{value || '—'}</div>
 		</div>
 	);
 }
@@ -41,30 +30,56 @@ function QueryDetails({ query, playerCount }: { query: ServerQuery; playerCount:
 	const hostname = stripMinecraftFormatting(query.hostname);
 
 	return (
-		<div className="overflow-hidden rounded-xl border border-border bg-muted/30">
-			<div className="flex items-center justify-between gap-4 p-4">
+		<div className="space-y-4">
+			<CardStatus
+				hostname={hostname}
+				playerCount={playerCount}
+				maxPlayers={query.maxplayers}
+			/>
+			<div className="grid grid-cols-2 gap-2.5">
+				<InfoItem label="游戏版本" value={query.version} />
+				<InfoItem label="服务端平台" value={query.platform} />
+				<InfoItem label="地图" value={query.map} />
+				<InfoItem label="端口" value={query.hostport} />
+			</div>
+			{query.players.length > 0 && (
+				<div>
+					<div className="mb-2 text-xs font-medium text-muted">在线玩家</div>
+					<div className="flex flex-wrap gap-1.5">
+						{query.players.map(name => (
+							<Chip key={name} size="sm">
+								{name}
+							</Chip>
+						))}
+					</div>
+				</div>
+			)}
+		</div>
+	);
+}
+
+function CardStatus(props: { hostname: string; playerCount: number; maxPlayers: number }) {
+	return (
+		<div className="overflow-hidden rounded-2xl border border-border bg-surface-secondary">
+			<div className="flex items-start justify-between gap-4 p-4">
 				<div className="min-w-0">
-					<div className="flex items-center gap-2 text-sm font-medium text-green-600">
-						<span className="size-2 rounded-full bg-green-500" />
+					<div className="flex items-center gap-2 text-sm font-medium text-success">
+						<span className="size-2 rounded-full bg-success" />
 						在线
 					</div>
-					<div className="mt-2 break-words text-lg font-medium text-foreground">
-						{hostname || '未提供服务器描述'}
+					<div className="mt-2 break-words text-lg font-semibold">
+						{props.hostname || 'Seatide 服务器'}
 					</div>
 				</div>
 				<div className="shrink-0 text-right">
-					<div className="text-2xl tabular-nums">
-						<span className="font-medium text-black">{playerCount}</span>
-						<span className="font-light text-muted-foreground">
-							/{query.maxplayers > 0 ? query.maxplayers : '—'}
+					<div className="text-3xl font-semibold tabular-nums leading-none">
+						{props.playerCount}
+						<span className="text-lg font-normal text-muted">
+							/{props.maxPlayers > 0 ? props.maxPlayers : '—'}
 						</span>
 					</div>
+					<div className="mt-1 text-xs text-muted">在线玩家</div>
 				</div>
-			</div>
-
-			<div className="grid grid-cols-1 divide-y border-t border-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-				<InfoItem label="游戏版本" value={query.version} />
-				<InfoItem label="服务端平台" value={query.platform} />
 			</div>
 		</div>
 	);
@@ -125,50 +140,57 @@ export default function RunningStatusDialog({
 	}, [open, online, loadQuery]);
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-2xl">
-				<DialogHeader>
-					<DialogTitle>服务器运行状态</DialogTitle>
-				</DialogHeader>
-
-				<div className="min-h-[180px]">
-					{!online ? (
-						<EmptyState
-							icon={WifiOffIcon}
-							iconSize={36}
-							iconClassName="text-muted-foreground opacity-50"
-							title="服务器已离线"
-							description="运行状态仅在服务器在线时可用。"
-							className="min-h-[180px]"
-						/>
-					) : loading ? (
-						<LoadingEmptyState
-							className="min-h-[180px]"
-							description="正在查询服务器状态..."
-						/>
-					) : error ? (
-						<div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-lg border border-destructive/20 bg-destructive/5 px-4 text-center">
-							<ServerIcon className="size-9 text-destructive/60" />
-							<div>
-								<div className="font-medium text-foreground">无法获取运行状态</div>
-								<p className="mt-1 break-all text-sm text-muted-foreground">{error}</p>
-							</div>
-						</div>
-					) : query ? (
-						<QueryDetails query={query} playerCount={playerCount} />
-					) : null}
-				</div>
-
-				<DialogFooter>
-					<Button variant="outline" onClick={loadQuery} disabled={!online || loading}>
-						<RefreshCwIcon className={loading ? 'animate-spin' : ''} />
-						{loading ? '查询中...' : '重新查询'}
+		<Dialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title="服务器运行状态"
+			size="md"
+			footer={
+				<>
+					<Button
+						variant="secondary"
+						onPress={loadQuery}
+						isDisabled={!online || loading}
+						isPending={loading}
+					>
+						{!loading && <RefreshCwIcon className="size-4" />}
+						重新查询
 					</Button>
-					<Button variant="ghost" onClick={() => onOpenChange(false)}>
+					<Button variant="tertiary" onPress={() => onOpenChange(false)}>
 						关闭
 					</Button>
-				</DialogFooter>
-			</DialogContent>
+				</>
+			}
+		>
+			<div className="min-h-44">
+				{!online ? (
+					<EmptyState
+						icon={WifiOffIcon}
+						title="服务器已离线"
+						description="运行状态仅在服务器在线时可用。"
+						className="py-8"
+					/>
+				) : loading ? (
+					<div className="space-y-3">
+						<Skeleton className="h-24 rounded-2xl" />
+						<div className="grid grid-cols-2 gap-2.5">
+							<Skeleton className="h-16 rounded-xl" />
+							<Skeleton className="h-16 rounded-xl" />
+							<Skeleton className="h-16 rounded-xl" />
+							<Skeleton className="h-16 rounded-xl" />
+						</div>
+					</div>
+				) : error ? (
+					<EmptyState
+						icon={ServerIcon}
+						title="无法获取运行状态"
+						description={error}
+						className="py-8"
+					/>
+				) : query ? (
+					<QueryDetails query={query} playerCount={playerCount} />
+				) : null}
+			</div>
 		</Dialog>
 	);
 }

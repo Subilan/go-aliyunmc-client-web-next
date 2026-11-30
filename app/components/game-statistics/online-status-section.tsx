@@ -1,13 +1,6 @@
-import { useState, useMemo } from 'react';
-import { Button } from '~/components/ui/button';
-import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle
-} from '~/components/ui/dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
-import { XIcon } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Button } from '@heroui/react';
+import Dialog from '~/components/dialog';
 
 interface OnlineStatusSectionProps {
 	onlineDates: string[];
@@ -38,7 +31,6 @@ function getLast7Days(): Date[] {
 }
 
 const DATA_START_DATE = '2026-05-12';
-const LEGEND_CELL = 14;
 
 function ContributionGrid({ onlineDates }: { onlineDates: string[] }) {
 	const onlineSet = useMemo(() => new Set(onlineDates), [onlineDates]);
@@ -81,88 +73,72 @@ function ContributionGrid({ onlineDates }: { onlineDates: string[] }) {
 	const colCount = weeks.length;
 
 	return (
-		<div className="w-full max-w-[400px]">
+		<div className="w-full min-w-[400px] max-w-[440px]">
 			<div
-				className="grid gap-[10px] min-w-[400px]"
+				className="grid gap-[10px]"
 				style={{
 					gridTemplateColumns: `20px repeat(${colCount}, 1fr)`,
 					gridTemplateRows: `18px repeat(7, auto)`
 				}}
 			>
 				<div />
-				{weeks.map((week, wi) => (
+				{weeks.map((_, wi) => (
 					<div key={`mh-${wi}`} className="relative overflow-visible">
 						{monthAtCol[wi] && (
-							<span className="absolute text-xs text-muted-foreground whitespace-nowrap left-0 top-0">
+							<span className="absolute left-0 top-0 whitespace-nowrap text-[11px] text-muted">
 								{monthAtCol[wi]}
 							</span>
 						)}
 					</div>
 				))}
 
-				{[0, 1, 2, 3, 4, 5, 6].map(row => {
-					const label = DAY_LABELS[row];
-					return (
-						<div key={`row-${row}`} className="contents">
-							<div
-								className="text-muted-foreground leading-none flex items-center"
-								style={{ fontSize: 11 }}
-							>
-								{row % 2 === 0 ? label : ''}
-							</div>
-							{weeks.map((week, col) => {
-								const day = week[row];
-								const key = formatDateStr(day);
-								const online = onlineSet.has(key);
-								const isFuture = day > new Date();
-								const isBeforeData = key < DATA_START_DATE;
-
-								if (isBeforeData) {
-									return (
-										<div
-											key={`${col}-${row}`}
-											className="bg-muted rounded-md border"
-											style={{ aspectRatio: '1' }}
-										/>
-									);
-								}
-
-								const displayDate = formatDateDisplay(day);
-								const status = isFuture ? '' : online ? ' 在线' : ' 不在线';
-								return (
-									<Tooltip key={`${col}-${row}`}>
-										<TooltipTrigger asChild>
-											<div
-												className={`rounded-md ${isFuture ? 'bg-transparent' : online ? 'bg-green-500' : 'bg-muted'}`}
-												style={{ aspectRatio: '1' }}
-											/>
-										</TooltipTrigger>
-										<TooltipContent>
-											{displayDate + status}
-										</TooltipContent>
-									</Tooltip>
-								);
-							})}
+				{[0, 1, 2, 3, 4, 5, 6].map(row => (
+					<div key={`row-${row}`} className="contents">
+						<div className="flex items-center text-[11px] leading-none text-muted">
+							{row % 2 === 0 ? DAY_LABELS[row] : ''}
 						</div>
-					);
-				})}
+						{weeks.map((week, col) => {
+							const day = week[row];
+							const key = formatDateStr(day);
+							const online = onlineSet.has(key);
+							const isFuture = day > new Date();
+							const isBeforeData = key < DATA_START_DATE;
+
+							if (isBeforeData) {
+								return (
+									<div
+										key={`${col}-${row}`}
+										className="rounded-md border border-border bg-surface-secondary"
+										style={{ aspectRatio: '1' }}
+									/>
+								);
+							}
+
+							return (
+								<div
+									key={`${col}-${row}`}
+									title={`${formatDateDisplay(day)}${isFuture ? '' : online ? ' 在线' : ' 不在线'}`}
+									className={`rounded-md ${
+										isFuture
+											? 'bg-transparent'
+											: online
+												? 'bg-success'
+												: 'bg-surface-tertiary'
+									}`}
+									style={{ aspectRatio: '1' }}
+								/>
+							);
+						})}
+					</div>
+				))}
 			</div>
-			<div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground justify-end">
+			<div className="mt-3 flex items-center justify-end gap-2 text-[11px] text-muted">
 				<span>无数据</span>
-				<div
-					className="bg-muted border"
-					style={{ width: LEGEND_CELL, height: LEGEND_CELL, borderRadius: 3 }}
-				/>
+				<div className="size-3.5 rounded border border-border bg-surface-secondary" />
 				<span>不在线</span>
-				<div
-					className="bg-muted"
-					style={{ width: LEGEND_CELL, height: LEGEND_CELL, borderRadius: 3 }}
-				/>
+				<div className="size-3.5 rounded bg-surface-tertiary" />
 				<span>在线</span>
-				<div
-					className="bg-green-600"
-					style={{ width: LEGEND_CELL, height: LEGEND_CELL, borderRadius: 3 }}
-				/>
+				<div className="size-3.5 rounded bg-success" />
 			</div>
 		</div>
 	);
@@ -173,7 +149,7 @@ export function OnlineStatusSection({ onlineDates }: OnlineStatusSectionProps) {
 
 	const normalizedDates = useMemo(() => onlineDates.map(d => d.slice(0, 10)), [onlineDates]);
 	const onlineSet = useMemo(() => new Set(normalizedDates), [normalizedDates]);
-		const last7Days = useMemo(() => getLast7Days(), []);
+	const last7Days = useMemo(() => getLast7Days(), []);
 
 	const dayElements = useMemo(
 		() =>
@@ -183,15 +159,15 @@ export function OnlineStatusSection({ onlineDates }: OnlineStatusSectionProps) {
 				const dayLabel = `${d.getMonth() + 1}/${d.getDate()}`;
 
 				return (
-					<div key={key} className="flex flex-col items-center gap-0.5">
+					<div key={key} className="flex flex-col items-center gap-1">
 						{online ? (
-							<div className="size-8 rounded-full bg-green-500 flex items-center justify-center text-white text-sm font-bold">
+							<div className="flex size-8 items-center justify-center rounded-full bg-success text-sm font-bold text-success-foreground">
 								✓
 							</div>
 						) : (
-							<div className="size-8 rounded-full border-2" />
+							<div className="size-8 rounded-full border-2 border-border" />
 						)}
-						<span className="text-xs text-neutral-400">{dayLabel}</span>
+						<span className="text-[11px] text-muted">{dayLabel}</span>
 					</div>
 				);
 			}),
@@ -201,36 +177,31 @@ export function OnlineStatusSection({ onlineDates }: OnlineStatusSectionProps) {
 	return (
 		<>
 			<div>
-				<div className="flex items-center justify-between mb-2">
-					<span className="text-xs text-neutral-400 tracking-wider">近7天在线情况</span>
-				</div>
-				<div className="flex flex-col gap-3 md:hidden py-2">
-			<div className="flex justify-center gap-10">
-					{dayElements.slice(0, 4)}
-				</div>
-				<div className="flex justify-center gap-10">
-					{dayElements.slice(4)}
-				</div>
-				</div>
-				<div className="hidden md:flex md:gap-3 md:justify-between py-2">
-					{dayElements}
-				</div>
-				<div className="flex justify-end mt-2">
-					<Button size="sm" variant="outline" onClick={() => setDialogOpen(true)}>
+				<div className="mb-2 flex items-center justify-between">
+					<span className="text-[11px] uppercase tracking-wider text-muted">近 7 天在线</span>
+					<Button size="sm" variant="ghost" onPress={() => setDialogOpen(true)}>
 						查看近期
 					</Button>
 				</div>
+				<div className="flex flex-wrap justify-center gap-2 py-1 sm:justify-between">
+					{dayElements}
+				</div>
 			</div>
 
-			<Dialog open={dialogOpen} onOpenChange={v => setDialogOpen(v)}>
-				<DialogContent className="sm:max-w-[480px]">
-					<DialogHeader>
-						<DialogTitle>近期在线情况</DialogTitle>
-					</DialogHeader>
-					<div className="flex justify-center overflow-x-auto">
-						<ContributionGrid onlineDates={normalizedDates} />
-					</div>
-				</DialogContent>
+			<Dialog
+				open={dialogOpen}
+				onOpenChange={setDialogOpen}
+				title="近期在线情况"
+				size="md"
+				footer={
+					<Button variant="tertiary" onPress={() => setDialogOpen(false)}>
+						关闭
+					</Button>
+				}
+			>
+				<div className="flex justify-center overflow-x-auto">
+					<ContributionGrid onlineDates={normalizedDates} />
+				</div>
 			</Dialog>
 		</>
 	);

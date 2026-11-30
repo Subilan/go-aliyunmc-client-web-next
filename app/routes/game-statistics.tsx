@@ -1,20 +1,22 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import type { MetaArgs } from 'react-router';
-import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
-import { Button } from '~/components/ui/button';
 import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger
-} from '~/components/ui/collapsible';
-import { AlertTriangleIcon, ChevronDownIcon, ChevronRightIcon, SearchIcon, XIcon } from 'lucide-react';
-import { Input } from '~/components/ui/input';
+	Button,
+	Card,
+	Chip,
+	Skeleton,
+	SearchField,
+	Tabs
+} from '@heroui/react';
+import {
+	AlertTriangleIcon,
+	ChevronDownIcon,
+	ChevronRightIcon,
+	TrophyIcon
+} from 'lucide-react';
 import PageHeader from '~/components/page-header';
-import { PAGE_NAME_GAME_STATISTICS } from '~/consts/page-names';
-import { getGameStats, getSortedAdvancements } from '~/utils/requests/game';
-import type { GameStats } from '~/utils/requests/game';
-import useStateNamed from '~/hooks/useStateNamed';
-import { Times } from '~/utils/times';
-
+import EmptyState from '~/components/empty-state';
 import { MetricItem } from '~/components/metric-item';
 import { SkinModel } from '~/components/game-statistics/skin-model';
 import { AdvancementItem } from '~/components/game-statistics/advancement-item';
@@ -23,51 +25,23 @@ import { StatSection } from '~/components/game-statistics/stat-section';
 import { MiscStatsBento } from '~/components/game-statistics/misc-stats-bento';
 import { SearchResults } from '~/components/game-statistics/search-results';
 import { OnlineStatusSection } from '~/components/game-statistics/online-status-section';
-import EmptyState from '~/components/empty-state';
-import { createLoader } from '~/utils/createLoader';
+import { getGameStats, getSortedAdvancements } from '~/utils/requests/game';
+import type { AdvancementEntry, GameStats } from '~/utils/requests/game';
+import { Times } from '~/utils/times';
 
 export function meta({}: MetaArgs) {
 	return [
-		{ title: PAGE_NAME_GAME_STATISTICS + ' - Seatide' },
-		{ name: 'description', content: '查看玩家在游戏中的各种进度信息。' }
+		{ title: '玩家统计 - Seatide' },
+		{ name: 'description', content: '查看玩家在游戏中的冒险数据与成就进度。' }
 	];
 }
-
-export const gameStatisticsLoader = createLoader(async args => {
-	const uuid = args.params.uuid!;
-
-	const [advRes, statsRes] = await Promise.all([getSortedAdvancements(uuid), getGameStats(uuid)]);
-
-	if (advRes.error === null && statsRes.error === null) {
-		return { uuid, error: null, advancements: advRes.data, gameStats: statsRes.data };
-	}
-
-	const result = {
-		uuid: null,
-		error: '获取数据过程中出现问题',
-		advancements: null,
-		gameStats: null
-	};
-
-	if (advRes.status === 404 || statsRes.status === 404) {
-		result.error = '暂无此玩家数据';
-	}
-
-	if (advRes.status === 403 || statsRes.status === 403) {
-		result.error = '你没有查看此玩家数据的权限';
-	}
-
-	return result;
-});
 
 function getTotalMoveDistance(stats: GameStats['stats']): number {
 	const custom = stats?.['minecraft:custom'];
 	if (!custom) return 0;
 	let total = 0;
 	for (const key of Object.keys(custom)) {
-		if (key.endsWith('_cm')) {
-			total += custom[key];
-		}
+		if (key.endsWith('_cm')) total += custom[key];
 	}
 	return total;
 }
@@ -76,263 +50,355 @@ function Info() {
 	return (
 		<>
 			<p>
-				游戏统计页面的数据来自 Minecraft
-				自带的统计功能，此页面对其中的数据进行了组织和整理，最终以便于查看的形式展示。在游戏中，你可以在暂停屏幕中找到进入统计信息界面的入口。
+				游戏统计页面的数据来自 Minecraft 自带的统计功能。此页面对其中的数据进行了整理，
+				以便你快速回顾自己的冒险进度。在游戏中，你也可以从暂停菜单进入统计信息界面。
 			</p>
 			<h4>数据时效</h4>
-			<p>此页面的数据只会在服务器开启的状态下进行同步，同步时间间隔为 5 分钟。</p>
-			<p>登录相关数据的起始时间为 2026 年 5 月 12 日。</p>
-			<h4>私密数据</h4>
+			<p>数据只会在服务器开启时同步，间隔约 5 分钟。</p>
+			<p>登录相关数据从 2026 年 5 月 12 日开始记录。</p>
+			<h4>隐私</h4>
 			<p>
-				默认情况下，你的统计页面也可以被其他获得了白名单的玩家访问。如果你不希望除了你以外的任何人访问，请前往个人资料中将此页面设置为不公开。
+				默认情况下，其他具有白名单的玩家也能访问你的统计页面。如果你不希望这样，
+				可以在「个人资料 → 偏好设置」中把统计页面设为不公开。
 			</p>
 		</>
 	);
 }
 
 export default function GameStatistics() {
-	const loaderData = gameStatisticsLoader.get();
-	const effectiveUuid = loaderData.uuid;
+	const { uuid } = useParams();
+	const navigate = useNavigate();
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+	const [advancements, setAdvancements] = useState<AdvancementEntry[] | null>(null);
+	const [gameStats, setGameStats] = useState<GameStats | null>(null);
+	const [tab, setTab] = useState('achievements');
+	const [showUncompleted, setShowUncompleted] = useState(false);
+	const [query, setQuery] = useState('');
 
-	if (loaderData.advancements === null) {
+	useEffect(() => {
+		if (!uuid) return;
+		let cancelled = false;
+		setLoading(true);
+		setError(null);
+
+		Promise.all([getSortedAdvancements(uuid), getGameStats(uuid)]).then(
+			([advRes, statsRes]) => {
+				if (cancelled) return;
+
+				if (advRes.error !== null || statsRes.error !== null) {
+					const status = advRes.status || statsRes.status;
+					if (status === 404) setError('暂无此玩家的统计数据');
+					else if (status === 403) setError('该玩家将统计页面设为私密');
+					else setError('获取统计数据失败，请稍后再试');
+					setLoading(false);
+					return;
+				}
+
+				setAdvancements(advRes.data);
+				setGameStats(statsRes.data);
+				setLoading(false);
+			}
+		);
+
+		return () => {
+			cancelled = true;
+		};
+	}, [uuid]);
+
+	const completed = useMemo(
+		() => (advancements ?? []).filter(a => a.done),
+		[advancements]
+	);
+	const uncompleted = useMemo(
+		() => (advancements ?? []).filter(a => !a.done),
+		[advancements]
+	);
+
+	if (loading) {
 		return (
 			<>
-				<PageHeader>{PAGE_NAME_GAME_STATISTICS}</PageHeader>
+				<PageHeader title="玩家统计" description="正在整理这位冒险家的旅程记录…" info={<Info />} />
+				<div className="space-y-4">
+					<Card>
+						<Card.Content className="flex flex-col gap-6 p-6 md:flex-row">
+							<Skeleton className="mx-auto h-72 w-44 rounded-2xl" />
+							<div className="flex-1 space-y-4">
+								<Skeleton className="h-8 w-48 rounded-lg" />
+								<div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+									{Array.from({ length: 5 }).map((_, i) => (
+										<Skeleton key={i} className="h-14 rounded-lg" />
+									))}
+								</div>
+								<Skeleton className="h-20 rounded-xl" />
+							</div>
+						</Card.Content>
+					</Card>
+					<Skeleton className="h-10 w-72 rounded-xl" />
+					<Skeleton className="h-80 rounded-2xl" />
+				</div>
+			</>
+		);
+	}
+
+	if (error || !gameStats || !advancements) {
+		return (
+			<>
+				<PageHeader title="玩家统计" info={<Info />} />
 				<EmptyState
-					className="h-64"
-					iconComponent={<AlertTriangleIcon size={20} />}
-					description={loaderData.error}
+					icon={AlertTriangleIcon}
+					iconClassName="text-warning bg-warning-soft"
+					title="无法查看统计"
+					description={error ?? '暂无数据'}
+					action={
+						<Button variant="secondary" onPress={() => navigate('/leaderboard')}>
+							<TrophyIcon className="size-4" />
+							去排行榜看看
+						</Button>
+					}
+					className="py-20"
 				/>
 			</>
 		);
 	}
 
-	const { advancements, gameStats } = loaderData;
-	const showUncompleted = useStateNamed(false);
-	const searchQuery = useStateNamed('');
-
-	const completed = advancements.filter(a => a.done);
-	const uncompleted = advancements.filter(a => !a.done);
-
-	const advProgress = gameStats?.advancement_progress;
-
-	const isSearching = searchQuery.current.trim().length > 0;
+	const advProgress = gameStats.advancement_progress;
+	const isSearching = query.trim().length > 0;
 
 	return (
 		<>
-			<PageHeader info={Info()}>{PAGE_NAME_GAME_STATISTICS}</PageHeader>
-			<div className="flex flex-col gap-5">
-				{/* Player Overview */}
+			<PageHeader
+				title="玩家统计"
+				description="每一段旅程都值得被记录。"
+				info={<Info />}
+				actions={
+					<Button variant="secondary" onPress={() => navigate('/leaderboard')}>
+						<TrophyIcon className="size-4" />
+						排行榜
+					</Button>
+				}
+			/>
+
+			<div className="space-y-6">
 				<Card className="overflow-visible">
-					<CardHeader>
-						<CardTitle>玩家概览</CardTitle>
-					</CardHeader>
-					<CardContent>
-						<div className="flex flex-col-reverse items-center md:flex-row gap-6">
-							<SkinModel uuid={effectiveUuid!} />
-							<div className="flex-1 flex w-full md:w-auto flex-col gap-3">
-								{gameStats ? (
-									<>
-										<div className="text-3xl border-b pb-2 font-minecraft">
-											{gameStats.player_name}
-										</div>
-										<div className="grid grid-cols-3 gap-5">
-											<MetricItem title="游玩时长">
-												{gameStats.playtime > 0
-													? `${(gameStats.playtime / 20 / 3600).toFixed(1)}h`
-													: '—'}
-											</MetricItem>
-											<MetricItem title="最长连续登录">
-												{gameStats.join_streak} 天
-											</MetricItem>
-											<MetricItem title="最近在线">
-												{gameStats.last_seen
-													? Times.formatFromNow(gameStats.last_seen)
-													: '—'}
-											</MetricItem>
-											<MetricItem title="成就进度">
-												{advProgress?.completed}/{advProgress?.total}
-											</MetricItem>
-											<MetricItem title="移动距离">
-												{gameStats.stats
-													? `${(getTotalMoveDistance(gameStats.stats) / 100).toFixed(0)} 格`
-													: '—'}
-											</MetricItem>
-										</div>
-										<OnlineStatusSection onlineDates={gameStats.online_dates} />
-									</>
-								) : (
-									<div className="text-muted-foreground text-sm">暂无统计数据</div>
-								)}
+					<Card.Content className="flex flex-col-reverse items-center gap-8 p-6 md:flex-row md:items-center md:p-8">
+						<div className="shrink-0">
+							<SkinModel uuid={uuid!} />
+						</div>
+						<div className="w-full flex-1">
+							<div className="flex flex-wrap items-center gap-2">
+								<h2 className="font-minecraft text-3xl leading-tight">
+									{gameStats.player_name}
+								</h2>
+								<Chip size="sm" variant="soft" color="accent">
+									Seatide 冒险家
+								</Chip>
+							</div>
+							<div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+								<MetricItem title="游玩时长">
+									{gameStats.playtime > 0
+										? `${(gameStats.playtime / 20 / 3600).toFixed(1)}h`
+										: '—'}
+								</MetricItem>
+								<MetricItem title="连续登录">{gameStats.join_streak} 天</MetricItem>
+								<MetricItem title="最近在线">
+									{gameStats.last_seen
+										? Times.formatFromNow(gameStats.last_seen)
+										: '—'}
+								</MetricItem>
+								<MetricItem title="成就进度">
+									{advProgress.completed}/{advProgress.total}
+								</MetricItem>
+								<MetricItem title="移动距离">
+									{`${(getTotalMoveDistance(gameStats.stats) / 100).toFixed(0)} 格`}
+								</MetricItem>
+							</div>
+							<div className="mt-6 border-t border-separator pt-4">
+								<OnlineStatusSection onlineDates={gameStats.online_dates} />
 							</div>
 						</div>
-					</CardContent>
+					</Card.Content>
 				</Card>
 
-				{/* Advancements */}
-				<Card className="overflow-visible">
-					<CardHeader>
-						<CardTitle>成就</CardTitle>
-					</CardHeader>
-					<CardContent>
-						{advancements.length === 0 ? (
-							<div className="text-muted-foreground text-sm">暂无成就数据</div>
-						) : (
-							<>
-								<AdvancementMetrics advProgress={advProgress} />
+				<Tabs selectedKey={tab} onSelectionChange={key => setTab(String(key))}>
+					<Tabs.ListContainer>
+						<Tabs.List aria-label="统计分类">
+							<Tabs.Tab id="achievements">
+								成就
+								<Tabs.Indicator />
+							</Tabs.Tab>
+							<Tabs.Tab id="game-data">
+								游戏数据
+								<Tabs.Indicator />
+							</Tabs.Tab>
+							<Tabs.Tab id="more-stats">
+								更多统计
+								<Tabs.Indicator />
+							</Tabs.Tab>
+						</Tabs.List>
+					</Tabs.ListContainer>
 
-								<div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-5 overflow-visible">
-									{completed.map(a => (
-										<AdvancementItem key={a.resourceLocation} a={a} completed />
-									))}
+					<Tabs.Panel id="achievements" className="pt-5">
+						<Card>
+							<Card.Content className="p-5 sm:p-6">
+								{advancements.length === 0 ? (
+									<p className="text-sm text-muted">暂无成就数据</p>
+								) : (
+									<>
+										<AdvancementMetrics advProgress={advProgress} />
+										<div className="mt-5 flex items-center justify-between gap-2">
+											<h3 className="text-sm font-semibold">
+												已完成
+												<span className="ms-1.5 font-normal text-muted">
+													{completed.length} 项
+												</span>
+											</h3>
+										</div>
+										<div className="mt-2 grid grid-cols-4 gap-1 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
+											{completed.map(a => (
+												<AdvancementItem key={a.resourceLocation} a={a} completed />
+											))}
+										</div>
+
+										{uncompleted.length > 0 && (
+											<div className="mt-5 border-t border-separator pt-4">
+												<Button
+													variant="ghost"
+													size="sm"
+													onPress={() => setShowUncompleted(v => !v)}
+													className="mb-1"
+												>
+													{showUncompleted ? (
+														<ChevronDownIcon className="size-4" />
+													) : (
+														<ChevronRightIcon className="size-4" />
+													)}
+													未完成（{uncompleted.length}）
+												</Button>
+												{showUncompleted && (
+													<div className="mt-2 grid grid-cols-4 gap-1 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
+														{uncompleted.map(a => (
+															<AdvancementItem
+																key={a.resourceLocation}
+																a={a}
+																completed={false}
+															/>
+														))}
+													</div>
+												)}
+											</div>
+										)}
+									</>
+								)}
+							</Card.Content>
+						</Card>
+					</Tabs.Panel>
+
+					<Tabs.Panel id="game-data" className="pt-5">
+						<Card>
+							<Card.Header>
+								<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+									<div>
+										<Card.Title>游戏数据</Card.Title>
+										<Card.Description>
+											按类别整理的 Minecraft 内置统计。
+										</Card.Description>
+									</div>
+									<SearchField
+										value={query}
+										onChange={setQuery}
+										aria-label="搜索统计项"
+										className="w-full sm:w-64"
+									>
+										<SearchField.Group>
+											<SearchField.SearchIcon />
+											<SearchField.Input placeholder="搜索统计项" />
+											<SearchField.ClearButton />
+										</SearchField.Group>
+									</SearchField>
 								</div>
-
-								{uncompleted.length > 0 && (
-									<div className="mt-4">
-										<Collapsible
-											open={showUncompleted.current}
-											onOpenChange={v => showUncompleted.set(v)}
-										>
-											<CollapsibleTrigger asChild>
-												<div className="flex items-center gap-1 cursor-pointer select-none text-sm text-muted-foreground">
-													<Button variant="ghost" size="icon-xs" asChild>
-														<span>
-															{showUncompleted.current ? (
-																<ChevronDownIcon data-icon="inline-start" />
-															) : (
-																<ChevronRightIcon data-icon="inline-start" />
-															)}
-														</span>
-													</Button>
-													未完成 ({uncompleted.length})
-												</div>
-											</CollapsibleTrigger>
-											<CollapsibleContent>
-												<div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-5 mt-3 overflow-visible">
-													{uncompleted.map(a => (
-														<AdvancementItem
-															key={a.resourceLocation}
-															a={a}
-															completed={false}
-														/>
-													))}
-												</div>
-											</CollapsibleContent>
-										</Collapsible>
+							</Card.Header>
+							<Card.Content>
+								{isSearching ? (
+									<SearchResults gameStats={gameStats} searchQuery={query} />
+								) : (
+									<div className="flex flex-col divide-y divide-separator">
+										<StatSection
+											layout="horizontal"
+											icon="/game_icons/used.png"
+											label="使用或放置"
+											description="使用物品或放置方块的次数"
+											stats={gameStats}
+											name="minecraft:used"
+										/>
+										<StatSection
+											layout="horizontal"
+											icon="/game_icons/picked_up.png"
+											label="拾取"
+											description="从地上捡起的物品个数"
+											stats={gameStats}
+											name="minecraft:picked_up"
+										/>
+										<StatSection
+											layout="horizontal"
+											icon="/game_icons/mined.png"
+											label="挖掘"
+											description="挖掘的方块个数"
+											stats={gameStats}
+											name="minecraft:mined"
+										/>
+										<StatSection
+											layout="horizontal"
+											icon="/game_icons/killed.png"
+											label="击杀"
+											description="击杀的生物个数"
+											stats={gameStats}
+											name="minecraft:killed"
+										/>
+										<StatSection
+											layout="horizontal"
+											icon="/game_icons/killed_by.png"
+											label="死于"
+											description="被这些生物击杀的次数"
+											stats={gameStats}
+											name="minecraft:killed_by"
+										/>
+										<StatSection
+											layout="horizontal"
+											icon="/game_icons/crafted.png"
+											label="制造"
+											description="制造的物品个数"
+											stats={gameStats}
+											name="minecraft:crafted"
+										/>
+										<StatSection
+											layout="horizontal"
+											icon="/game_icons/broken.png"
+											label="损坏"
+											description="损坏的工具个数"
+											stats={gameStats}
+											name="minecraft:broken"
+										/>
 									</div>
 								)}
-							</>
-						)}
-					</CardContent>
-				</Card>
+							</Card.Content>
+						</Card>
+					</Tabs.Panel>
 
-				{/* Game Data - with search inside the card */}
-				<Card>
-					<CardHeader>
-						<div className="flex items-center justify-between">
-							<CardTitle>游戏数据</CardTitle>
-							<div className="relative w-56">
-								<SearchIcon
-									size={16}
-									className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-								/>
-								<Input
-									placeholder="搜索统计项"
-									value={searchQuery.current}
-									onChange={e => searchQuery.set(e.target.value)}
-									className="pl-8 h-8 text-sm"
-								/>
-								{isSearching && (
-									<button
-										onClick={() => searchQuery.set('')}
-										className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-									>
-										<XIcon size={16} />
-									</button>
-								)}
-							</div>
-						</div>
-					</CardHeader>
-					<CardContent>
-						{isSearching ? (
-							<SearchResults gameStats={gameStats} searchQuery={searchQuery.current} />
-						) : (
-							<div className="flex flex-col gap-5">
-								<StatSection
-									layout="horizontal"
-									icon="/game_icons/used.png"
-									label="使用或放置"
-									description="使用的物品或者放置方块的次数"
-									stats={gameStats}
-									name="minecraft:used"
-								/>
-								<hr />
-								<StatSection
-									layout="horizontal"
-									icon="/game_icons/picked_up.png"
-									label="拾取"
-									description="从地上捡起的物品个数"
-									stats={gameStats}
-									name="minecraft:picked_up"
-								/>
-								<hr />
-								<StatSection
-									layout="horizontal"
-									icon="/game_icons/mined.png"
-									label="挖掘"
-									description="挖掘的方块个数"
-									stats={gameStats}
-									name="minecraft:mined"
-								/>
-								<hr />
-								<StatSection
-									layout="horizontal"
-									icon="/game_icons/killed.png"
-									label="击杀"
-									description="击杀的生物个数"
-									stats={gameStats}
-									name="minecraft:killed"
-								/>
-								<hr />
-								<StatSection
-									layout="horizontal"
-									icon="/game_icons/killed_by.png"
-									label="死于"
-									description="被这些生物击杀的次数"
-									stats={gameStats}
-									name="minecraft:killed_by"
-								/>
-								<hr />
-								<StatSection
-									layout="horizontal"
-									icon="/game_icons/crafted.png"
-									label="制造"
-									description="制造的物品个数"
-									stats={gameStats}
-									name="minecraft:crafted"
-								/>
-								<hr />
-								<StatSection
-									layout="horizontal"
-									icon="/game_icons/broken.png"
-									label="损坏"
-									description="损坏的工具个数"
-									stats={gameStats}
-									name="minecraft:broken"
-								/>
-							</div>
-						)}
-					</CardContent>
-				</Card>
-
-				<Card>
-					<CardHeader>
-						<CardTitle>游戏统计</CardTitle>
-					</CardHeader>
-					<CardContent>
-						<MiscStatsBento stats={gameStats} playerUuid={effectiveUuid ?? undefined} />
-					</CardContent>
-				</Card>
+					<Tabs.Panel id="more-stats" className="pt-5">
+						<Card>
+							<Card.Header>
+								<Card.Title>更多统计</Card.Title>
+								<Card.Description>
+									把鼠标移到或点击任意数据，可以查看这项数据在服务器中的排行。
+								</Card.Description>
+							</Card.Header>
+							<Card.Content>
+								<MiscStatsBento stats={gameStats} playerUuid={uuid} />
+							</Card.Content>
+						</Card>
+					</Tabs.Panel>
+				</Tabs>
 			</div>
 		</>
 	);

@@ -48,7 +48,7 @@ function LeaderboardRow({
 				isSelf ? 'bg-accent-soft' : ''
 			}`}
 		>
-			<span className="w-5 shrink-0 text-right text-xs font-medium tabular-nums text-muted">
+			<span className="w-5 shrink-0 text-center text-xs font-medium tabular-nums text-muted">
 				{index + 1}
 			</span>
 			<Avatar size="sm" className="size-6 shrink-0">

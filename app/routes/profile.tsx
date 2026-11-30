@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useRevalidator } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import {
@@ -18,12 +18,14 @@ import {
 	IdCardIcon,
 	KeyRoundIcon,
 	ShieldCheckIcon,
+	SlidersHorizontalIcon,
 	Trash2Icon
 } from 'lucide-react';
+import { User } from 'pixelarticons/react/User.js';
 import PageHeader from '~/components/page-header';
 import { UserContext } from '~/contexts/user';
 import type { Preferences } from '~/types/Preferences';
-import { useForm } from 'react-hook-form';
+import { useForm, type FieldErrors } from 'react-hook-form';
 import { Req } from '~/utils/requests/Req';
 import { Auth } from '~/utils/auth';
 import { Form } from '~/components/form/Form';
@@ -38,7 +40,10 @@ interface ChangePasswordPayload {
 }
 
 export function meta({}: MetaArgs) {
-	return [{ title: '个人资料 - Seatide' }];
+	return [
+		{ title: '个人资料 - Seatide' },
+		{ name: 'description', content: '管理你的账号信息、游戏账号绑定与偏好设置。' }
+	];
 }
 
 function userRoleText(role: string) {
@@ -54,14 +59,6 @@ function userRoleText(role: string) {
 	}
 }
 
-function InfoRow(props: { label: string; value: string }) {
-	return (
-		<div className="flex items-start justify-between gap-4 border-b border-separator py-2.5 last:border-0">
-			<span className="shrink-0 text-sm text-muted">{props.label}</span>
-			<span className="break-all text-right text-sm font-medium">{props.value}</span>
-		</div>
-	);
-}
 
 function PreferenceSwitch(props: {
 	title: string;
@@ -77,13 +74,18 @@ function PreferenceSwitch(props: {
 			isDisabled={props.disabled}
 			className="w-full"
 		>
-			<Switch.Content className="flex-1">
-				<Label>{props.title}</Label>
-				<p className="mt-0.5 text-xs leading-relaxed text-muted">{props.description}</p>
+			{/* Control 必须放在 Content（label）内部，否则点击开关本身无法切换。 */}
+			<Switch.Content className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+				<span className="min-w-0">
+					<Label>{props.title}</Label>
+					<span className="mt-0.5 block text-xs leading-relaxed font-normal text-muted">
+						{props.description}
+					</span>
+				</span>
+				<Switch.Control>
+					<Switch.Thumb />
+				</Switch.Control>
 			</Switch.Content>
-			<Switch.Control>
-				<Switch.Thumb />
-			</Switch.Control>
 		</Switch>
 	);
 }
@@ -91,6 +93,7 @@ function PreferenceSwitch(props: {
 export default function Profile() {
 	const user = useContext(UserContext);
 	const revalidator = useRevalidator();
+	const [passwordOpen, setPasswordOpen] = useState(false);
 	const [deleteOpen, setDeleteOpen] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const [deleteLoading, setDeleteLoading] = useState(false);
@@ -100,6 +103,7 @@ export default function Profile() {
 	const [unbindOpen, setUnbindOpen] = useState(false);
 	const [prefs, setPrefs] = useState<Preferences | null>(null);
 	const [prefsSaving, setPrefsSaving] = useState(false);
+	const passwordFormRef = useRef<HTMLFormElement>(null);
 
 	const { control, handleSubmit, reset } = useForm<ChangePasswordPayload>();
 
@@ -115,8 +119,17 @@ export default function Profile() {
 		setPrefsSaving(true);
 		const ok = await Req.updatePreferences(next);
 		setPrefsSaving(false);
-		if (ok) setPrefs(next);
-		else toast.danger('保存失败');
+		if (ok) {
+			setPrefs(next);
+			toast.success('偏好设置已更新');
+		} else toast.danger('保存失败');
+	}
+
+	function onPasswordOpenChange(open: boolean) {
+		// 密码修改请求进行中时不允许关闭，避免表单状态与请求结果不一致。
+		if (!open && loading) return;
+		setPasswordOpen(open);
+		if (!open) reset();
 	}
 
 	async function onSubmit(data: ChangePasswordPayload) {
@@ -126,9 +139,17 @@ export default function Profile() {
 		if (error === null) {
 			toast.success('密码修改成功');
 			reset();
+			setPasswordOpen(false);
 		} else {
 			toast.danger(typeof error === 'string' ? error : '修改失败');
 		}
+	}
+
+	function onSubmitInvalid(errors: FieldErrors<ChangePasswordPayload>) {
+		const first = Object.values(errors)[0];
+		toast.danger(
+			typeof first?.message === 'string' ? first.message : '请检查填写内容后再提交'
+		);
 	}
 
 	async function onDeleteAccount() {
@@ -180,15 +201,10 @@ export default function Profile() {
 
 	return (
 		<>
-			<PageHeader
-				title="个人资料"
-			/>
+			<div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+				<PageHeader icon={<User shapeRendering="crispEdges" />} title="个人资料" />
 
-			<div className="grid gap-5 lg:grid-cols-2">
-				<Card>
-					<Card.Header>
-						<Card.Title>账号信息</Card.Title>
-					</Card.Header>
+				<Card className="p-5 sm:p-6">
 					<Card.Content>
 						<div className="flex items-center gap-4">
 							<Avatar size="lg" color="accent">
@@ -202,40 +218,54 @@ export default function Profile() {
 									{user.username.slice(0, 2).toUpperCase()}
 								</Avatar.Fallback>
 							</Avatar>
-							<div className="min-w-0">
-								<div className="flex flex-wrap items-center gap-2">
-									<span className="truncate text-lg font-semibold">{user.username}</span>
-									<Chip size="sm" variant="soft" color={user.whitelist_uuid ? 'success' : 'warning'}>
+							<div className="min-w-0 flex-1">
+								<div className="truncate text-xl font-semibold">{user.username}</div>
+								<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+									<span className="text-xs text-muted">
+										注册于 {Times.formatDate(user.CreatedAt)} · 上次登录于{' '}
+										{user.last_login_at
+											? Times.formatDate(user.last_login_at)
+											: '—'}
+									</span>
+									<span aria-hidden className="text-xs text-muted">
+										·
+									</span>
+									<Chip
+										size="sm"
+										variant="soft"
+										color={user.role === '' ? 'default' : 'accent'}
+									>
+										{userRoleText(user.role)}
+									</Chip>
+									<span aria-hidden className="text-xs text-muted">
+										·
+									</span>
+									<Chip
+										size="sm"
+										variant="soft"
+										color={user.whitelist_uuid ? 'success' : 'warning'}
+									>
 										{user.whitelist_uuid ? '白名单已绑定' : '未绑定游戏账号'}
 									</Chip>
 								</div>
-								<div className="mt-1 text-sm text-muted">{userRoleText(user.role)}</div>
 							</div>
-						</div>
-						<div className="mt-5">
-							<InfoRow label="用户 ID" value={String(user.ID)} />
-							<InfoRow label="注册时间" value={Times.formatDate(user.CreatedAt)} />
-							<InfoRow
-								label="上次登录"
-								value={user.last_login_at ? Times.formatDate(user.last_login_at) : '—'}
-							/>
 						</div>
 					</Card.Content>
 				</Card>
 
-				<Card>
+				<Card className="p-5 sm:p-6">
 					<Card.Header>
 						<div className="flex items-center gap-2">
 							<IdCardIcon className="size-4 text-accent" />
 							<Card.Title>游戏账号</Card.Title>
 						</div>
-					</Card.Header>
+											</Card.Header>
 					<Card.Content>
 						{user.whitelist_uuid ? (
 							<div>
-								<div className="mb-4 flex items-center gap-3 rounded-2xl bg-success-soft px-4 py-3">
-									<ShieldCheckIcon className="size-5 shrink-0 text-success-soft-foreground" />
-									<div>
+								<div className="flex items-start gap-3 rounded-2xl border border-success/20 bg-success-soft px-4 py-3.5">
+									<ShieldCheckIcon className="mt-0.5 size-5 shrink-0 text-success-soft-foreground" />
+									<div className="min-w-0">
 										<div className="text-sm font-medium text-success-soft-foreground">
 											已绑定白名单
 										</div>
@@ -244,9 +274,11 @@ export default function Profile() {
 										</div>
 									</div>
 								</div>
-								<Button variant="danger-soft" onPress={() => setUnbindOpen(true)}>
-									解绑游戏账号
-								</Button>
+								<div className="mt-4 flex justify-end">
+									<Button variant="danger-soft" onPress={() => setUnbindOpen(true)}>
+										解绑游戏账号
+									</Button>
+								</div>
 							</div>
 						) : (
 							<div className="space-y-3">
@@ -283,98 +315,148 @@ export default function Profile() {
 					</Card.Content>
 				</Card>
 
-				<Card>
+				<Card className="p-5 sm:p-6">
 					<Card.Header>
-						<Card.Title>偏好设置</Card.Title>
-						<Card.Description>这些设置会立即对排行榜和统计页面生效。</Card.Description>
-					</Card.Header>
-					<Card.Content className="space-y-5">
-						<PreferenceSwitch
-							title="参与排行榜"
-							description="允许自己的游戏名出现在服务器排行榜中。"
-							selected={prefs?.leaderboard_opt_in ?? false}
-							onChange={() => togglePreference('leaderboard_opt_in')}
-							disabled={prefs === null || prefsSaving}
-						/>
-						<div className="h-px bg-separator" />
-						<PreferenceSwitch
-							title="统计页面保持私密"
-							description="关闭后，其他玩家无法访问你的游戏统计页面。"
-							selected={prefs?.disallow_public_game_stats ?? false}
-							onChange={() => togglePreference('disallow_public_game_stats')}
-							disabled={prefs === null || prefsSaving}
-						/>
+						<div className="flex items-center gap-2">
+							<SlidersHorizontalIcon className="size-4 text-accent" />
+							<Card.Title>偏好设置</Card.Title>
+						</div>
+											</Card.Header>
+					<Card.Content>
+						<div className="flex flex-col divide-y divide-separator">
+							<div className="pb-4">
+								<PreferenceSwitch
+									title="参与排行榜"
+									description="允许自己的游戏名出现在服务器排行榜中。"
+									selected={prefs?.leaderboard_opt_in ?? false}
+									onChange={() => togglePreference('leaderboard_opt_in')}
+									disabled={prefs === null || prefsSaving}
+								/>
+							</div>
+							<div className="pt-4">
+								<PreferenceSwitch
+									title="统计页面保持私密"
+									description="关闭后，其他玩家无法访问你的游戏统计页面。"
+									selected={prefs?.disallow_public_game_stats ?? false}
+									onChange={() => togglePreference('disallow_public_game_stats')}
+									disabled={prefs === null || prefsSaving}
+								/>
+							</div>
+						</div>
 					</Card.Content>
 				</Card>
 
-				<Card>
+				<Card className="p-5 sm:p-6">
 					<Card.Header>
 						<div className="flex items-center gap-2">
-							<KeyRoundIcon className="size-4 text-accent" />
-							<Card.Title>修改密码</Card.Title>
+							<ShieldCheckIcon className="size-4 text-accent" />
+							<Card.Title>账号安全</Card.Title>
 						</div>
-					</Card.Header>
+											</Card.Header>
 					<Card.Content>
-						<form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
-							<Form.StringInput
-								name="oldPassword"
-								label="原密码"
-								type="password"
-								required
-								autoComplete="current-password"
-								control={control}
-							/>
-							<Form.StringInput
-								name="newPassword"
-								label="新密码"
-								type="password"
-								required
-								minlength={8}
-								maxlength={20}
-								autoComplete="new-password"
-								control={control}
-							/>
-							<Form.StringInput
-								name="newPasswordConfirm"
-								label="确认新密码"
-								type="password"
-								required
-								autoComplete="new-password"
-								control={control}
-								rules={{
-									validate(value, formValues) {
-										if (value !== formValues.newPassword) return '两次密码不匹配';
-										return undefined;
-									}
-								}}
-							/>
-							<div className="flex justify-end">
-								<Button type="submit" isPending={loading}>
-									确认修改
+						<div className="flex flex-col divide-y divide-separator">
+							<div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
+								<div className="min-w-0">
+									<div className="text-sm font-medium">登录密码</div>
+									<p className="mt-0.5 text-xs leading-relaxed text-muted">
+										定期更换密码可以更好地保护你的账号安全。
+									</p>
+								</div>
+								<Button
+									variant="secondary"
+									className="shrink-0"
+									onPress={() => setPasswordOpen(true)}
+								>
+									<KeyRoundIcon className="size-4" />
+									修改密码
 								</Button>
 							</div>
-						</form>
-					</Card.Content>
-				</Card>
-
-				<Card className="border-danger/20 lg:col-span-2">
-					<Card.Header>
-						<div className="flex items-center gap-2">
-							<Trash2Icon className="size-4 text-danger" />
-							<Card.Title className="text-danger">危险操作</Card.Title>
+							<div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
+								<div className="min-w-0">
+									<div className="text-sm font-medium text-danger">删除账户</div>
+									<p className="mt-0.5 text-xs leading-relaxed text-muted">
+										删除后账号数据将被移除，用户名无法再次使用。
+									</p>
+								</div>
+								<Button
+									variant="danger-soft"
+									className="shrink-0"
+									onPress={() => setDeleteOpen(true)}
+								>
+									<Trash2Icon className="size-4" />
+									删除账户
+								</Button>
+							</div>
 						</div>
-						<Card.Description>
-							删除账户不可撤销，账号数据会被移除，用户名也无法再次使用。
-						</Card.Description>
-					</Card.Header>
-					<Card.Content>
-						<Button variant="danger-soft" onPress={() => setDeleteOpen(true)}>
-							<Trash2Icon className="size-4" />
-							删除账户
-						</Button>
 					</Card.Content>
 				</Card>
 			</div>
+
+			<Dialog
+				open={passwordOpen}
+				onOpenChange={onPasswordOpenChange}
+				title="修改密码"
+				description="输入当前密码，并设置 8–20 位的新密码。"
+				size="sm"
+				footer={
+					<>
+						<Button
+							variant="tertiary"
+							onPress={() => onPasswordOpenChange(false)}
+							isDisabled={loading}
+						>
+							取消
+						</Button>
+						<Button
+							onPress={() => passwordFormRef.current?.requestSubmit()}
+							isPending={loading}
+							isDisabled={loading}
+						>
+							确认修改
+						</Button>
+					</>
+				}
+			>
+				<form
+					ref={passwordFormRef}
+					className="flex flex-col gap-4"
+					noValidate
+					onSubmit={handleSubmit(onSubmit, onSubmitInvalid)}
+				>
+					<Form.StringInput
+						name="oldPassword"
+						label="原密码"
+						type="password"
+						required
+						autoComplete="current-password"
+						control={control}
+					/>
+					<Form.StringInput
+						name="newPassword"
+						label="新密码"
+						type="password"
+						required
+						minlength={8}
+						maxlength={20}
+						autoComplete="new-password"
+						control={control}
+					/>
+					<Form.StringInput
+						name="newPasswordConfirm"
+						label="确认新密码"
+						type="password"
+						required
+						autoComplete="new-password"
+						control={control}
+						rules={{
+							validate(value, formValues) {
+								if (value !== formValues.newPassword) return '两次密码不匹配';
+								return undefined;
+							}
+						}}
+					/>
+				</form>
+			</Dialog>
 
 			<Dialog
 				open={deleteOpen}

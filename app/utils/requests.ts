@@ -10,6 +10,14 @@ export type Resp<T = any> =
 
 let redirectingToLogin = false;
 
+export interface RequestConfig {
+	/**
+	 * 收到 401 时不触发全局登录跳转。
+	 * 用于校验当前密码这类请求：401 代表凭据错误，而不是会话失效。
+	 */
+	skipAuthRedirect?: boolean;
+}
+
 export function resetLoginRedirect() {
 	redirectingToLogin = false;
 }
@@ -18,7 +26,11 @@ export function setLoginRedirecting() {
 	redirectingToLogin = true;
 }
 
-async function req<T = any>(url: string, options: RequestInit): Promise<Resp<T>> {
+async function req<T = any>(
+	url: string,
+	options: RequestInit,
+	config: RequestConfig = {}
+): Promise<Resp<T>> {
 	const result = await fetch(BASE_URL + url, {
 		...options,
 		credentials: 'include'
@@ -28,7 +40,7 @@ async function req<T = any>(url: string, options: RequestInit): Promise<Resp<T>>
 		console.error(`Request to ${url} failed with 5xx status ${result.status}`);
 	}
 
-	if (result.status && result.status === 401 && !redirectingToLogin) {
+	if (result.status && result.status === 401 && !config.skipAuthRedirect && !redirectingToLogin) {
 		const currentPath = currentLocationPath();
 		// 登录页自身的 401（如密码错误）交给表单提示，不触发跳转
 		if (!isLoginPath(currentPath)) {
@@ -91,14 +103,22 @@ export function get<T = any>(url: string, params?: Record<string, string | numbe
  * @param body
  * @returns 响应
  */
-export function post<T = any>(url: string, body: Record<string, any>) {
-	return req<T>(url, {
-		method: 'post',
-		headers: {
-			'Content-Type': 'application/json'
+export function post<T = any>(
+	url: string,
+	body: Record<string, any>,
+	config?: RequestConfig
+) {
+	return req<T>(
+		url,
+		{
+			method: 'post',
+			headers: {
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify(body)
 		},
-		body: JSON.stringify(body)
-	});
+		config
+	);
 }
 
 /**

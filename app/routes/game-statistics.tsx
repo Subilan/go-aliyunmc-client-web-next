@@ -226,26 +226,26 @@ export default function GameStatistics() {
 				</Card>
 
 				<Tabs selectedKey={tab} onSelectionChange={key => setTab(String(key))}>
-					<Tabs.ListContainer>
-						<Tabs.List aria-label="统计分类">
-							<Tabs.Tab id="achievements">
-								成就
-								<Tabs.Indicator />
-							</Tabs.Tab>
-							<Tabs.Tab id="game-data">
-								游戏数据
-								<Tabs.Indicator />
-							</Tabs.Tab>
-							<Tabs.Tab id="more-stats">
-								更多统计
-								<Tabs.Indicator />
-							</Tabs.Tab>
-						</Tabs.List>
-					</Tabs.ListContainer>
+					<Card className="overflow-visible">
+						<Tabs.ListContainer>
+							<Tabs.List aria-label="统计分类">
+								<Tabs.Tab id="achievements">
+									成就
+									<Tabs.Indicator />
+								</Tabs.Tab>
+								<Tabs.Tab id="game-data">
+									游戏数据
+									<Tabs.Indicator />
+								</Tabs.Tab>
+								<Tabs.Tab id="more-stats">
+									更多统计
+									<Tabs.Indicator />
+								</Tabs.Tab>
+							</Tabs.List>
+						</Tabs.ListContainer>
 
-					<Tabs.Panel id="achievements" className="pt-5">
-						<Card>
-							<Card.Content className="p-5 sm:p-6">
+						<Tabs.Panel id="achievements">
+							<div className="flex flex-col">
 								{advancements.length === 0 ? (
 									<p className="text-sm text-muted">暂无成就数据</p>
 								) : (
@@ -295,25 +295,23 @@ export default function GameStatistics() {
 										)}
 									</>
 								)}
-							</Card.Content>
-						</Card>
-					</Tabs.Panel>
+							</div>
+						</Tabs.Panel>
 
-					<Tabs.Panel id="game-data" className="pt-5">
-						<Card>
-							<SearchField
-								value={query}
-								onChange={setQuery}
-								aria-label="搜索统计项"
-								className="w-full"
-							>
-								<SearchField.Group>
-									<SearchField.SearchIcon />
-									<SearchField.Input placeholder="搜索统计项" />
-									<SearchField.ClearButton />
-								</SearchField.Group>
-							</SearchField>
-							<Card.Content>
+						<Tabs.Panel id="game-data">
+							<div className="flex flex-col gap-3">
+								<SearchField
+									value={query}
+									onChange={setQuery}
+									aria-label="搜索统计项"
+									className="w-full"
+								>
+									<SearchField.Group>
+										<SearchField.SearchIcon />
+										<SearchField.Input placeholder="搜索统计项" />
+										<SearchField.ClearButton />
+									</SearchField.Group>
+								</SearchField>
 								{isSearching ? (
 									<SearchResults gameStats={gameStats} searchQuery={query} />
 								) : (
@@ -362,17 +360,13 @@ export default function GameStatistics() {
 										/>
 									</div>
 								)}
-							</Card.Content>
-						</Card>
-					</Tabs.Panel>
+							</div>
+						</Tabs.Panel>
 
-					<Tabs.Panel id="more-stats" className="pt-5">
-						<Card>
-							<Card.Content>
-								<MiscStatsBento stats={gameStats} playerUuid={uuid} />
-							</Card.Content>
-						</Card>
-					</Tabs.Panel>
+						<Tabs.Panel id="more-stats">
+							<MiscStatsBento stats={gameStats} playerUuid={uuid} />
+						</Tabs.Panel>
+					</Card>
 				</Tabs>
 			</div>
 		</>

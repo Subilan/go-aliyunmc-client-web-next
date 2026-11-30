@@ -194,7 +194,7 @@ export default function Leaderboard() {
 
 			{loading ? (
 				<div className="space-y-4">
-					<div className="grid gap-3 sm:grid-cols-3">
+					<div className="grid gap-5 sm:grid-cols-3">
 						{Array.from({ length: 3 }).map((_, i) => (
 							<Skeleton key={i} className="h-28 rounded-2xl" />
 						))}
@@ -210,7 +210,7 @@ export default function Leaderboard() {
 				/>
 			) : (
 				<div className="space-y-5">
-					<div className="grid gap-3 sm:grid-cols-3">
+					<div className="grid gap-5 sm:grid-cols-3">
 						{top.map((entry, i) => (
 							<div key={entry.uuid} className={i === 0 ? 'sm:order-2' : i === 1 ? 'sm:order-1' : 'sm:order-3'}>
 								<PodiumCard

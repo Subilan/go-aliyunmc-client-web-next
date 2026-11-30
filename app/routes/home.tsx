@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import {
@@ -13,11 +13,8 @@ import {
 import {
 	AlertTriangleIcon,
 	ArrowRightIcon,
-	CopyIcon,
 	PlayIcon,
-	RefreshCwIcon,
-	UsersIcon,
-	WifiOffIcon
+	UsersIcon
 } from 'lucide-react';
 import { Analytics } from 'pixelarticons/react/Analytics.js';
 import { Megaphone } from 'pixelarticons/react/Megaphone.js';
@@ -35,10 +32,12 @@ import { getGameStats, getLeaderboard } from '~/utils/requests/game';
 import { getChangelogs, categoryText, type ChangelogItem } from '~/utils/requests/changelog';
 import { useStateSSE } from '~/hooks/useStateSSE';
 import { useTaskSSE } from '~/hooks/useTaskSSE';
+import { useMediaQuery } from '~/hooks/useMediaQuery';
 import { Times } from '~/utils/times';
-import PlayerCountChart, { type PlayerListChartPoint } from '~/components/player-count-chart';
+import type { PlayerListChartPoint } from '~/components/player-count-chart';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
 import RunningStatusDialog from '~/components/home/running-status-dialog';
+import ServerStatusPanel from '~/components/home/server-status-panel';
 
 export function meta({}: MetaArgs) {
 	return [
@@ -61,14 +60,6 @@ function statusLabel(props: {
 	if (props.instanceStatus === 'Running') return { text: '服务器离线', tone: 'default' as const };
 	return { text: '状态未知', tone: 'default' as const };
 }
-
-const toneDot: Record<string, string> = {
-	success: 'bg-success',
-	accent: 'bg-accent',
-	warning: 'bg-warning',
-	danger: 'bg-danger',
-	default: 'bg-muted'
-};
 
 function MiniStat(props: { label: string; value: string; hint?: string }) {
 	return (
@@ -143,6 +134,17 @@ export default function Home() {
 	const [launchTriggering, setLaunchTriggering] = useState(false);
 	const [runningDialogOpen, setRunningDialogOpen] = useState(false);
 
+	// 状态卡片「飞出欢迎卡片」动画：仅在桌面宽度下生效。
+	const isDesktop = useMediaQuery('(min-width: 1024px)');
+	const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+	const [layoutAnimated, setLayoutAnimated] = useState(false);
+	const cardContentRef = useRef<HTMLDivElement>(null);
+	const [cardHeight, setCardHeight] = useState(0);
+
+	// 启动会话期间保持卡片在外；任务结束后短暂保留，等待服务器状态同步。
+	const [launchSession, setLaunchSession] = useState(false);
+	const launchTimerRef = useRef<number | null>(null);
+
 	const launchTask = useTaskSSE(launchTaskId);
 	const doneStateRef = useRef<{ id: number | null; done: boolean }>({ id: null, done: false });
 	const shortcutHandledRef = useRef(false);
@@ -176,7 +178,10 @@ export default function Home() {
 			setServerOnline(srvRes.data!.Value.online);
 			setPlayerCount(srvRes.data!.Value.playerCount);
 		}
-		if (chartRes.error === null) setChartData(chartRes.data!);
+		if (chartRes.error === null) {
+			const cutoff = Date.now() - 3 * 60 * 60 * 1000;
+			setChartData(chartRes.data!.filter(p => new Date(p.time).getTime() >= cutoff));
+		}
 		if (instRes.error === null) {
 			setInstance(instRes.data);
 		} else {
@@ -187,6 +192,78 @@ export default function Home() {
 		setInitialLoading(false);
 		if (!silent) setRefreshing(false);
 	}, []);
+
+	const clearLaunchTimer = useCallback(() => {
+		if (launchTimerRef.current !== null) {
+			window.clearTimeout(launchTimerRef.current);
+			launchTimerRef.current = null;
+		}
+	}, []);
+
+	// 一次启动会话从任务创建持续到任务结束；结束后再留一小段时间等服务器状态同步。
+	const beginLaunchSession = useCallback(() => {
+		clearLaunchTimer();
+		setLaunchSession(true);
+	}, [clearLaunchTimer]);
+
+	const endLaunchSession = useCallback(() => {
+		clearLaunchTimer();
+		setLaunchSession(false);
+	}, [clearLaunchTimer]);
+
+	const endLaunchSessionSoon = useCallback(
+		(ms = 3000) => {
+			clearLaunchTimer();
+			launchTimerRef.current = window.setTimeout(() => {
+				launchTimerRef.current = null;
+				setLaunchSession(false);
+			}, ms);
+		},
+		[clearLaunchTimer]
+	);
+
+	useEffect(() => {
+		return () => {
+			if (launchTimerRef.current !== null) window.clearTimeout(launchTimerRef.current);
+		};
+	}, []);
+
+	useEffect(() => {
+		// 服务器已在线时卡片本来就在外，清掉启动后的临时保持。
+		if (serverOnline) endLaunchSession();
+	}, [serverOnline, endLaunchSession]);
+
+	useEffect(() => {
+		// 首次加载的数据决定了卡片的初始位置：这一帧直接落位，之后的状态变化才做动画。
+		if (initialLoading || layoutAnimated) return;
+		const raf = requestAnimationFrame(() => setLayoutAnimated(true));
+		return () => cancelAnimationFrame(raf);
+	}, [initialLoading, layoutAnimated]);
+
+	useLayoutEffect(() => {
+		if (!isDesktop) return;
+		const el = cardContentRef.current;
+		if (!el) return;
+
+		// 侧栏卡片在并排状态下会被拉伸到欢迎卡片的高度，所以这里测量内容本身，
+		// 再加上卡片内边距和边框，得到卡片的自然高度。
+		const measure = () => {
+			const panel = el.parentElement;
+			const style = panel ? getComputedStyle(panel) : null;
+			const chrome = style
+				? parseFloat(style.borderTopWidth) +
+					parseFloat(style.borderBottomWidth) +
+					parseFloat(style.paddingTop) +
+					parseFloat(style.paddingBottom)
+				: 0;
+			setCardHeight(el.getBoundingClientRect().height + chrome);
+		};
+		measure();
+
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [isDesktop]);
 
 	useEffect(() => {
 		refreshAll();
@@ -269,6 +346,7 @@ export default function Home() {
 
 		if (launchTask.error) {
 			toast.danger('启动失败：' + launchTask.error);
+			endLaunchSession();
 			refreshAll(true);
 			return;
 		}
@@ -278,19 +356,31 @@ export default function Home() {
 			triggerTask('start_server', {}).then(res => {
 				if (res.error !== null || !res.data) {
 					toast.danger('启动服务器失败：' + (res.error ?? '未知错误'));
+					endLaunchSession();
 					refreshAll(true);
 					return;
 				}
 				setLaunchMode('start_server');
 				setLaunchTaskId(res.data.ID);
+				beginLaunchSession();
 				refreshAll(true);
 			});
 			return;
 		}
 
 		toast.success(launchMode === 'oneclick' ? '游戏已就绪，快进入服务器吧' : '服务器已启动');
+		endLaunchSessionSoon();
 		refreshAll(true);
-	}, [launchTask.done, launchTask.error, launchTaskId, launchMode, refreshAll]);
+	}, [
+		launchTask.done,
+		launchTask.error,
+		launchTaskId,
+		launchMode,
+		refreshAll,
+		beginLaunchSession,
+		endLaunchSession,
+		endLaunchSessionSoon
+	]);
 
 	useEffect(() => {
 		if (!serverOnline || !launchTask.done) return;
@@ -315,6 +405,26 @@ export default function Home() {
 		spotSSE.value && !spotSSE.value.Error ? spotSSE.value.Value : spotSnapshot;
 	const status = statusLabel({ online: serverOnline, launching, instance, instanceStatus });
 	const address = instance?.ip ?? null;
+
+	// 卡片位置由服务器状态直接推导：在线、启动中或启动后的短暂保持期间位于外部。
+	const cardOutside = isDesktop && (serverOnline || launching || launchSession);
+	const heroMinHeight =
+		isDesktop && cardHeight > 0 ? cardHeight + (cardOutside ? 0 : 80) : undefined;
+	// 减掉 1px 边框：让内部容器占满欢迎卡片，从而在卡片被状态卡片撑高时垂直居中内容。
+	const heroInnerMinHeight =
+		heroMinHeight !== undefined ? heroMinHeight - 2 : undefined;
+	const layoutTransition = layoutAnimated
+		? 'transition-[width,min-height] duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none'
+		: '';
+	const cardTransition = layoutAnimated && !reduceMotion
+		? 'top 560ms cubic-bezier(0.16,1,0.3,1), bottom 560ms cubic-bezier(0.16,1,0.3,1), right 560ms cubic-bezier(0.34,1.5,0.64,1), width 560ms cubic-bezier(0.16,1,0.3,1)'
+		: undefined;
+	const contentTransition = layoutAnimated
+		? 'transition-[max-width] duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none'
+		: '';
+	const innerTransition = layoutAnimated
+		? 'transition-[min-height] duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none'
+		: '';
 
 	async function copyAddress() {
 		if (!address) return;
@@ -377,7 +487,10 @@ export default function Home() {
 		}
 
 		setLaunchTaskId(res.data.ID);
-		setLaunchDialogOpen(true);
+		// 启动已开始，默认收起进度弹窗，让首页可以看到状态卡片飞出；启动中按钮可重新打开进度。
+		setLaunchDialogOpen(false);
+		// 启动任务已真正开始，让状态卡片从欢迎卡片中移出。
+		beginLaunchSession();
 		refreshAll(true);
 	}
 
@@ -420,28 +533,40 @@ export default function Home() {
 				</Alert>
 			)}
 
-			<section className="hero-surface relative overflow-hidden rounded-3xl border border-border shadow-sm">
-				<div className="hero-grid pointer-events-none absolute inset-0" />
-				<div className="relative grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
-					<div>
-						<h1 className="max-w-xl text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
-							欢迎回来，{user?.username}
-						</h1>
+			<div className={isDesktop ? 'relative' : undefined}>
+				<section
+					className={
+						'hero-surface relative overflow-hidden rounded-2xl border border-border shadow-sm ' +
+						(isDesktop ? layoutTransition : '')
+					}
+					style={
+						isDesktop
+							? {
+									width: cardOutside ? 'calc(50% - 1rem)' : '100%',
+									minHeight: heroMinHeight
+								}
+							: undefined
+					}
+				>
+					<div className="hero-grid pointer-events-none absolute inset-0" />
+					<div
+						className={
+							isDesktop
+								? 'relative flex flex-col justify-center p-6 sm:p-10 ' + innerTransition
+								: 'relative grid gap-8 p-6 sm:p-10'
+						}
+						style={isDesktop ? { minHeight: heroInnerMinHeight } : undefined}
+					>
+						<div
+							className={isDesktop ? contentTransition : undefined}
+							style={isDesktop ? { maxWidth: cardOutside ? '100%' : '56%' } : undefined}
+						>
+							<h1 className="max-w-xl text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
+								欢迎回来，{user?.username}
+							</h1>
 
-						<div className="mt-7 flex flex-wrap items-center gap-2.5">
-							{serverOnline ? (
-								<>
-									<Button size="lg" onPress={copyAddress} isDisabled={!address}>
-										<CopyIcon className="size-4" />
-										复制服务器地址
-									</Button>
-									<Button size="lg" variant="secondary" onPress={() => setRunningDialogOpen(true)}>
-										<UsersIcon className="size-4" />
-										查看运行状态
-									</Button>
-								</>
-							) : (
-								<>
+							{!serverOnline && (
+								<div className="mt-7 flex flex-wrap items-center gap-2.5">
 									<Button
 										size="lg"
 										onPress={launching ? () => setLaunchDialogOpen(true) : openLaunchDialog}
@@ -460,143 +585,86 @@ export default function Home() {
 											</>
 										)}
 									</Button>
-									<Button
-										size="lg"
-										variant="secondary"
-										isDisabled={refreshing}
-										onPress={() => refreshAll()}
-										aria-label="刷新状态，重新获取服务器与实例状态"
-									>
-										<RefreshCwIcon className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
-										刷新状态
-									</Button>
-								</>
+								</div>
 							)}
-						</div>
 
-						{!user?.whitelist_uuid && (
-							<div className="mt-5 flex flex-col gap-3 rounded-2xl border border-warning/30 bg-warning-soft p-4 text-sm text-warning-soft-foreground sm:flex-row sm:items-center sm:justify-between">
-								<div className="flex items-start gap-2">
-									<AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
-									<span>绑定游戏账号后，才能启动游戏、查看统计和使用聊天室。</span>
-								</div>
-								<div className="flex shrink-0 gap-2">
-									<Button size="sm" variant="secondary" onPress={() => navigate('/profile')}>
-										立即绑定
-									</Button>
-									<Button
-										size="sm"
-										variant="tertiary"
-										onPress={() =>
-											window.open(
-												'https://v.wjx.cn/vm/m93QvcR.aspx#',
-												'_blank',
-												'noopener,noreferrer'
-											)
-										}
-									>
-										申请白名单
-									</Button>
-								</div>
-							</div>
-						)}
-					</div>
-
-					<div className="rounded-2xl border border-border/70 bg-surface/80 p-5 shadow-xl backdrop-blur-md">
-						<div className="flex items-center justify-between gap-3">
-							<div className="flex items-center gap-2">
-								<span className={`size-2.5 rounded-full ${toneDot[status.tone]}`} />
-								<span className="text-sm font-medium">{status.text}</span>
-							</div>
-							{serverOnline && (
-								<Chip size="sm" color="success" variant="soft">
-									{playerCount} 人在线
-								</Chip>
-							)}
-						</div>
-
-						{initialLoading ? (
-							<div className="mt-4 space-y-3">
-								<Skeleton className="h-8 w-24 rounded-lg" />
-								<Skeleton className="h-[150px] rounded-xl" />
-							</div>
-						) : serverOnline ? (
-							<>
-								<div className="mt-4 flex items-end gap-1.5">
-									<span className="text-4xl font-semibold leading-none tabular-nums">
-										{playerCount}
-									</span>
-									<span className="pb-1 text-sm text-muted">名玩家正在冒险</span>
-								</div>
-								<div className="mt-3 flex items-center justify-between">
-									<span className="text-[11px] uppercase tracking-wider text-muted">
-										近期玩家动态
-									</span>
-									<span className="text-[11px] text-muted">过去 24 小时</span>
-								</div>
-								<div>
-									<PlayerCountChart data={chartData} height={140} />
-								</div>
-								<div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-surface-secondary/80 px-3.5 py-3">
-									<div className="min-w-0">
-										<div className="text-[11px] uppercase tracking-wider text-muted">
-											服务器地址
-										</div>
-										<div className="mt-0.5 truncate font-mono text-sm">{address ?? '—'}</div>
+							{!user?.whitelist_uuid && (
+								<div className="mt-5 flex flex-col gap-3 rounded-2xl border border-warning/30 bg-warning-soft p-4 text-sm text-warning-soft-foreground sm:flex-row sm:items-center sm:justify-between">
+									<div className="flex items-start gap-2">
+										<AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
+										<span>绑定游戏账号后，才能启动游戏、查看统计和使用聊天室。</span>
 									</div>
-									<Button
-										size="sm"
-										variant="tertiary"
-										isIconOnly
-										aria-label="复制服务器地址"
-										onPress={copyAddress}
-										isDisabled={!address}
-									>
-										<CopyIcon className="size-4" />
-									</Button>
-								</div>
-							</>
-						) : (
-							<div className="mt-4">
-								<div className="flex items-start gap-3 rounded-xl bg-surface-secondary/80 p-4">
-									<WifiOffIcon className="mt-0.5 size-5 shrink-0 text-muted" />
-									<div>
-										<div className="text-sm font-medium">服务器当前不在线</div>
-										<p className="mt-1 text-xs leading-relaxed text-muted">
-											{!instance
-												? '还没有活跃实例。点击「启动游戏」，我们会自动创建并部署服务器。'
-												: instanceStatus === 'Stopped'
-													? '实例当前已关闭。点击「启动游戏」会先开启云服务器实例，就绪后再次点击即可启动游戏。'
-													: !instance.isDeployed
-														? '实例已存在，但服务端环境尚未部署。点击「启动游戏」会自动部署并启动。'
-														: '实例已经就绪，但 Minecraft 服务端尚未运行。点击「启动游戏」即可启动。'}
-										</p>
-									</div>
-								</div>
-								{address && (
-									<div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-surface-secondary/80 px-3.5 py-3">
-										<div className="min-w-0">
-											<div className="text-[11px] uppercase tracking-wider text-muted">
-												上次分配地址
-											</div>
-											<div className="mt-0.5 truncate font-mono text-sm">{address}</div>
-										</div>
+									<div className="flex shrink-0 gap-2">
+										<Button size="sm" variant="secondary" onPress={() => navigate('/profile')}>
+											立即绑定
+										</Button>
 										<Button
 											size="sm"
 											variant="tertiary"
-											isIconOnly
-											aria-label="复制服务器地址"
-											onPress={copyAddress}
+											onPress={() =>
+												window.open(
+													'https://v.wjx.cn/vm/m93QvcR.aspx#',
+													'_blank',
+													'noopener,noreferrer'
+												)
+											}
 										>
-											<CopyIcon className="size-4" />
+											申请白名单
 										</Button>
 									</div>
-								)}
-							</div>
+								</div>
+							)}
+						</div>
+
+						{!isDesktop && (
+							<ServerStatusPanel
+								status={status}
+								online={serverOnline}
+								playerCount={playerCount}
+								chartData={chartData}
+								loading={initialLoading}
+								instance={instance}
+								instanceStatus={instanceStatus}
+								onCopy={copyAddress}
+								onOpenRunning={() => setRunningDialogOpen(true)}
+								copyDisabled={!address}
+								onRefresh={() => refreshAll()}
+								refreshing={refreshing}
+							/>
 						)}
 					</div>
-				</div>
-			</section>
+				</section>
+
+				{isDesktop && (
+					<div
+						className={`absolute z-10 ${cardOutside ? 'w-[50%]' : 'w-[38%]'}`}
+						style={{
+							top: cardOutside ? 0 : 40,
+							right: cardOutside ? 0 : 40,
+							bottom: cardOutside ? 0 : 40,
+							transition: cardTransition
+						}}
+					>
+						<ServerStatusPanel
+							status={status}
+							online={serverOnline}
+							playerCount={playerCount}
+							chartData={chartData}
+							loading={initialLoading}
+							instance={instance}
+							instanceStatus={instanceStatus}
+							onCopy={copyAddress}
+							onOpenRunning={() => setRunningDialogOpen(true)}
+							copyDisabled={!address}
+							onRefresh={() => refreshAll()}
+							refreshing={refreshing}
+							fill
+							floating={cardOutside}
+							contentRef={cardContentRef}
+						/>
+					</div>
+				)}
+			</div>
 
 			<div className="grid gap-4 md:grid-cols-3">
 				<QuickCard

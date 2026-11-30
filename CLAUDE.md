@@ -49,7 +49,9 @@ There is no sidebar; player navigation is a sticky top header (`components/site-
 - instance not deployed → `deploy`, then automatically `start_server`
 - deployed and stopped ECS instance → `POST /instance/start`
 - deployed and running → `start_server`
-Progress is streamed with `useTaskSSE` and shown in the dialog; the dialog can be closed without interrupting the task.
+Progress is streamed with `useTaskSSE` and shown in the dialog. Confirming a launch closes the dialog by default so the home status-card animation is visible; the hero's "启动中…" button reopens the progress view, and closing it never interrupts the task.
+
+On desktop (`≥1024px`), the server status card is rendered in an absolutely positioned layer over the hero, so it can slide out to sit beside the welcome card whenever the server is online or a launch session is running, and slide back in once the server goes offline. Its initial position is derived from the first status fetch, and transitions are suppressed for that first placement so refreshing does not replay the animation. Below `lg` the card stays nested in the hero.
 
 **SSE**: `app/utils/sse.ts` provides `connectTaskSSE` and `connectStateSSE` using `@microsoft/fetch-event-source`. Hooks: `useTaskSSE(taskId)` for launch progress, `useStateSSE(path, snapshotEvent, updateEvent)` for server status, instance status, and spot-interruption protection state. Both reconnect on visibility changes and clean up on unmount.
 

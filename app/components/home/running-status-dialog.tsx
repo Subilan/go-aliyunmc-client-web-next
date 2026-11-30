@@ -60,7 +60,7 @@ function QueryDetails({ query, playerCount }: { query: ServerQuery; playerCount:
 
 function CardStatus(props: { hostname: string; playerCount: number; maxPlayers: number }) {
 	return (
-		<div className="overflow-hidden rounded-2xl border border-border bg-surface-secondary">
+		<div className="overflow-hidden rounded-2xl bg-surface-secondary">
 			<div className="flex items-start justify-between gap-4 p-4">
 				<div className="min-w-0">
 					<div className="flex items-center gap-2 text-sm font-medium text-success">

@@ -33,6 +33,13 @@ export default function PlayerCountChart({
 	const gridLine = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)';
 	const accent = isDark ? '#67c6c9' : '#13868b';
 
+	const formatClock = (t: string, withSeconds = false) => {
+		const d = new Date(t);
+		if (Number.isNaN(d.getTime())) return t;
+		const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+		return withSeconds ? `${hhmm}:${String(d.getSeconds()).padStart(2, '0')}` : hhmm;
+	};
+
 	const option: EChartsOption = {
 		animation: true,
 		tooltip: {
@@ -43,7 +50,7 @@ export default function PlayerCountChart({
 			textStyle: { color: isDark ? '#e8eef5' : '#233245', fontSize: 12 },
 			formatter: (params: unknown) => {
 				const p = (params as { data: number; axisValue: string }[])[0];
-				return `${p.axisValue}<br/>在线玩家: <b>${p.data}</b>`;
+				return `${formatClock(p.axisValue, true)}<br/>在线玩家: <b>${p.data}</b>`;
 			}
 		},
 		grid: { top: 10, right: 12, bottom: data.length > 50 ? 40 : 24, left: 36 },
@@ -53,7 +60,8 @@ export default function PlayerCountChart({
 			axisLabel: {
 				fontSize: 10,
 				color: axis,
-				interval: Math.max(0, Math.ceil(data.length / 6) - 1)
+				interval: Math.max(0, Math.ceil(data.length / 6) - 1),
+				formatter: (value: string) => formatClock(value)
 			},
 			axisTick: { show: false },
 			axisLine: { lineStyle: { color: gridLine } }

@@ -11,10 +11,10 @@ import {
 } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
-	AlertTriangleIcon,
 	ArrowRightIcon,
 	CopyIcon,
 	ListChecksIcon,
+	MessageSquareWarningIcon,
 	PlayIcon,
 	UsersIcon
 } from 'lucide-react';
@@ -42,6 +42,7 @@ import type { PlayerListChartPoint } from '~/components/player-count-chart';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
 import RunningStatusDialog from '~/components/home/running-status-dialog';
 import ServerStatusPanel from '~/components/home/server-status-panel';
+import TypewriterText from '~/components/typewriter-text';
 
 export function meta({}: MetaArgs) {
 	return [
@@ -63,6 +64,25 @@ function statusLabel(props: {
 	if (props.instanceStatus === 'Stopped') return { text: '实例已关闭', tone: 'danger' as const };
 	if (props.instanceStatus === 'Running') return { text: '服务器离线', tone: 'default' as const };
 	return { text: '状态未知', tone: 'default' as const };
+}
+
+// 首页主卡片的标题随服务器阶段变化，打字机组件会在切换时先回删再敲出新句子。
+// 只保留四个粗粒度阶段，文案保持在一行内，避免打字过程中标题换行。
+type HeroStage = 'unbound' | 'online' | 'launching' | 'undeployed' | 'problem';
+
+function heroStage(props: {
+	unbound: boolean;
+	online: boolean;
+	launching: boolean;
+	instance: Instance | null;
+}): HeroStage {
+	// 未绑定游戏账号时其他操作都不可用，优先引导绑定。
+	if (props.unbound) return 'unbound';
+	if (props.online) return 'online';
+	if (props.launching) return 'launching';
+	if (!props.instance || !props.instance.isDeployed) return 'undeployed';
+	// 实例已部署、也没有进行中的启动任务，但服务器仍不可用。
+	return 'problem';
 }
 
 // 状态卡片「飞出 / 收回」的几何与时序：卡片在欢迎卡片内部时整体缩小并向内收，
@@ -562,6 +582,23 @@ export default function Home() {
 		instanceStatus === 'Stopping';
 
 	const status = statusLabel({ online: serverOnline, launching, instance, instanceStatus });
+	const stage = heroStage({
+		unbound: !user?.whitelist_uuid,
+		online: serverOnline,
+		launching,
+		instance
+	});
+	const name = user?.username || '冒险者';
+	const title =
+		stage === 'unbound'
+			? `还剩最后一步，${name}`
+			: stage === 'online'
+				? `欢迎回来，${name}`
+				: stage === 'launching'
+					? `稍后见，${name}`
+					: stage === 'undeployed'
+						? `随时准备开始，${name}`
+						: '似乎出了些问题';
 	const address = instance?.ip ?? null;
 
 	// 卡片位置由服务器状态直接推导：在线、启动中或启动后的短暂保持期间位于外部。
@@ -760,71 +797,83 @@ export default function Home() {
 									: undefined
 							}
 						>
-							<h1 className="max-w-xl text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
-								欢迎回来，{user?.username}
-							</h1>
-
-							{serverOnline ? (
-								// 实例被外部删除时，实例状态会比服务器在线状态提前一个轮询周期失效；
-								// 这段没有地址的窗口里不渲染禁用的复制按钮，等在线状态结束再统一回到启动前状态。
-								address && (
-									<div className="mt-7 flex flex-wrap items-center gap-2.5">
-										<Button size="lg" onPress={copyAddress}>
-											<CopyIcon className="size-4" />
-											复制 IP 地址
-										</Button>
-										<Button size="lg" variant="secondary" onPress={() => setRunningDialogOpen(true)}>
-											<UsersIcon className="size-4" />
-											运行状态
-										</Button>
-									</div>
-								)
-							) : launching ? (
-								<div className="mt-7 flex flex-wrap items-center gap-2.5">
-									<Button size="lg" variant="secondary" onPress={() => setLaunchDialogOpen(true)}>
-										<ListChecksIcon className="size-4" />
-										启动进度
-									</Button>
+							{initialLoading ? (
+								// 状态数据未就绪时不展示标题与操作按钮，用骨架屏占住它们的位置。
+								<div className="space-y-7">
+									<Skeleton className="h-10 w-2/3 rounded-lg sm:h-[3.375rem]" />
+									<Skeleton className="h-12 w-36 rounded-xl" />
 								</div>
 							) : (
-								<div className="mt-7 flex flex-wrap items-center gap-2.5">
-									<Button
-										size="lg"
-										onPress={openLaunchDialog}
-										isDisabled={primaryDisabled}
-										isPending={launchTriggering}
-									>
-										<PlayIcon className="size-4" />
-										启动游戏
-									</Button>
-								</div>
-							)}
+								<>
+									<h1 className="max-w-xl text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
+										<TypewriterText text={title} />
+									</h1>
 
-							{!user?.whitelist_uuid && (
-								<div className="mt-5 flex flex-col gap-3 rounded-2xl border border-warning/30 bg-warning-soft p-4 text-sm text-warning-soft-foreground sm:flex-row sm:items-center sm:justify-between">
-									<div className="flex items-start gap-2">
-										<AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
-										<span>绑定游戏账号后，才能启动游戏、查看统计和使用聊天室。</span>
-									</div>
-									<div className="flex shrink-0 gap-2">
-										<Button size="sm" variant="secondary" onPress={() => navigate('/profile')}>
-											立即绑定
-										</Button>
-										<Button
-											size="sm"
-											variant="tertiary"
-											onPress={() =>
-												window.open(
-													'https://v.wjx.cn/vm/m93QvcR.aspx#',
-													'_blank',
-													'noopener,noreferrer'
-												)
-											}
-										>
-											申请白名单
-										</Button>
-									</div>
-								</div>
+									{stage === 'problem' && (
+										// 反馈入口暂未接入，先占位。
+										<div className="mt-4">
+											<Button size="sm" variant="secondary">
+												<MessageSquareWarningIcon className="size-4" />
+												反馈问题
+											</Button>
+										</div>
+									)}
+
+									{stage === 'unbound' ? (
+										<div className="mt-7 flex flex-wrap items-center gap-2.5">
+											<Button size="lg" onPress={() => navigate('/profile')}>
+												立即绑定
+											</Button>
+											<Button
+												size="lg"
+												variant="secondary"
+												onPress={() =>
+													window.open(
+														'https://v.wjx.cn/vm/m93QvcR.aspx#',
+														'_blank',
+														'noopener,noreferrer'
+													)
+												}
+											>
+												申请白名单
+											</Button>
+										</div>
+									) : serverOnline ? (
+										// 实例被外部删除时，实例状态会比服务器在线状态提前一个轮询周期失效；
+										// 这段没有地址的窗口里不渲染禁用的复制按钮，等在线状态结束再统一回到启动前状态。
+										address && (
+											<div className="mt-7 flex flex-wrap items-center gap-2.5">
+												<Button size="lg" onPress={copyAddress}>
+													<CopyIcon className="size-4" />
+													复制 IP 地址
+												</Button>
+												<Button size="lg" variant="secondary" onPress={() => setRunningDialogOpen(true)}>
+													<UsersIcon className="size-4" />
+													运行状态
+												</Button>
+											</div>
+										)
+									) : launching ? (
+										<div className="mt-7 flex flex-wrap items-center gap-2.5">
+											<Button size="lg" variant="secondary" onPress={() => setLaunchDialogOpen(true)}>
+												<ListChecksIcon className="size-4" />
+												启动进度
+											</Button>
+										</div>
+									) : (
+										<div className="mt-7 flex flex-wrap items-center gap-2.5">
+											<Button
+												size="lg"
+												onPress={openLaunchDialog}
+												isDisabled={primaryDisabled}
+												isPending={launchTriggering}
+											>
+												<PlayIcon className="size-4" />
+												启动游戏
+											</Button>
+										</div>
+									)}
+								</>
 							)}
 						</div>
 

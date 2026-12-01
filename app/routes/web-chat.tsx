@@ -7,11 +7,11 @@ import {
 	SendIcon,
 	SettingsIcon,
 	Trash2Icon,
-	TriangleAlertIcon,
 	WifiOffIcon
 } from 'lucide-react';
 import { MessageText } from 'pixelarticons/react/MessageText.js';
 import PageHeader from '~/components/page-header';
+import BindAccountEmptyState from '~/components/bind-account-empty-state';
 import Dialog from '~/components/dialog';
 import PreferenceSwitch from '~/components/preference-switch';
 import EmptyState from '~/components/empty-state';
@@ -337,14 +337,7 @@ export default function WebChat() {
 			/>
 
 			{!uuid ? (
-				<EmptyState
-					icon={TriangleAlertIcon}
-					iconClassName="text-warning bg-warning-soft"
-					title="需要绑定游戏账号"
-					description="绑定白名单后，才能使用 Web 聊天室。"
-					action={<Button onPress={() => navigate('/profile')}>立即绑定</Button>}
-					className="py-20"
-				/>
+				<BindAccountEmptyState />
 			) : (
 				<Card className="flex h-[min(68dvh,720px)] min-h-[420px] flex-col overflow-hidden p-0">
 					<Card.Content className="flex min-h-0 flex-1 flex-col p-0">

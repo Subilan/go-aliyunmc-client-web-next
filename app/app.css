@@ -208,6 +208,19 @@
 }
 
 /*
+ * Typewriter caret for the hero greeting. It is only rendered while characters
+ * are being typed, so it stays solid and disappears once the sentence is done.
+ */
+.typewriter-caret {
+	display: inline-block;
+	width: 2px;
+	height: 0.9em;
+	margin-left: 0.08em;
+	vertical-align: -0.06em;
+	background: var(--accent);
+}
+
+/*
  * Clickable card feedback: the surface darkens on hover, darkens further on
  * active, and the card gives a slight springy press. A black overlay is used
  * instead of changing background-color so tinted cards (accent/warning) keep

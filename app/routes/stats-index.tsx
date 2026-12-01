@@ -1,11 +1,10 @@
 import { useContext, useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { Button } from '@heroui/react';
-import { IdCardIcon } from 'lucide-react';
 import { Analytics } from 'pixelarticons/react/Analytics.js';
 import { UserContext } from '~/contexts/user';
 import PageHeader from '~/components/page-header';
-import EmptyState, { LoadingEmptyState } from '~/components/empty-state';
+import { LoadingEmptyState } from '~/components/empty-state';
+import BindAccountEmptyState from '~/components/bind-account-empty-state';
 
 export default function StatsIndex() {
 	const user = useContext(UserContext);
@@ -24,16 +23,7 @@ export default function StatsIndex() {
 				icon={<Analytics shapeRendering="crispEdges" />}
 				title="统计"
 			/>
-			<EmptyState
-				icon={IdCardIcon}
-				iconClassName="text-warning bg-warning-soft"
-				title="还没有绑定游戏账号"
-				description="前往个人资料绑定你的 Minecraft 游戏名，即可查看个人统计。"
-				action={
-					<Button onPress={() => navigate('/profile')}>前往绑定</Button>
-				}
-				className="py-20"
-			/>
+			<BindAccountEmptyState />
 		</>
 	);
 }

@@ -138,6 +138,52 @@ function PodiumCard(props: {
 	);
 }
 
+function LeaderboardSkeleton() {
+	return (
+		<div className="space-y-5" aria-hidden="true">
+			<div className="grid gap-5 sm:grid-cols-3">
+				{/* Mirrors PodiumCard: outline-modifier order keeps the visual
+				    placement (1st center, 2nd left, 3rd right) in sync with the real cards */}
+				{[2, 1, 3].map((rank, i) => (
+					<Card
+						key={rank}
+						className={`overflow-hidden ${['bg-accent/20', 'bg-surface-tertiary', 'bg-warning/25'][rank - 1]} ${['sm:order-1', 'sm:order-2', 'sm:order-3'][i]}`}
+					>
+						<Card.Content className="relative flex items-center gap-3 p-4 sm:flex-col sm:p-5 sm:text-center">
+							<Skeleton className="size-10 shrink-0 rounded-full sm:size-12" />
+							<div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:w-full sm:items-center">
+								<Skeleton className="h-4 w-24 rounded-md sm:h-[17px]" />
+							</div>
+							<div className="flex shrink-0 flex-col items-end gap-1.5 sm:items-center">
+								<Skeleton className="h-6 w-16 rounded-md" />
+								<Skeleton className="h-3 w-8 rounded-md" />
+							</div>
+						</Card.Content>
+					</Card>
+				))}
+			</div>
+
+			<Card className="overflow-hidden p-0">
+				<Card.Content className="divide-y divide-separator gap-0 p-0">
+					{Array.from({ length: 8 }).map((_, i) => (
+						<div key={i} className="flex items-center gap-3 px-4 py-3">
+							<Skeleton className="h-4 w-7 shrink-0 rounded-md" />
+							<Skeleton className="size-6 shrink-0 rounded-full" />
+							<div className="min-w-0 flex-1">
+								<Skeleton className="h-4 w-2/5 max-w-40 rounded-md" />
+							</div>
+							<div className="flex shrink-0 items-baseline gap-1">
+								<Skeleton className="h-4 w-12 rounded-md" />
+								<Skeleton className="h-3 w-6 rounded-md" />
+							</div>
+						</div>
+					))}
+				</Card.Content>
+			</Card>
+		</div>
+	);
+}
+
 export default function Leaderboard() {
 	const [metric, setMetric] = useState('minecraft_playtime');
 	const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
@@ -194,14 +240,7 @@ export default function Leaderboard() {
 			</div>
 
 			{loading ? (
-				<div className="space-y-4">
-					<div className="grid gap-5 sm:grid-cols-3">
-						{Array.from({ length: 3 }).map((_, i) => (
-							<Skeleton key={i} className="h-28 rounded-2xl" />
-						))}
-					</div>
-					<Skeleton className="h-80 rounded-2xl" />
-				</div>
+				<LeaderboardSkeleton />
 			) : entries.length === 0 ? (
 				<EmptyState
 					icon={TrophyIcon}

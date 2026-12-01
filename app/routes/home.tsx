@@ -747,7 +747,7 @@ export default function Home() {
 				<QuickCard
 					to={user?.whitelist_uuid ? `/stats/${user.whitelist_uuid}` : '/stats'}
 					icon={Analytics}
-					title="游戏统计"
+					title="统计"
 					description="游戏时长、成就、探索距离和更多冒险记录。"
 					accentClass="bg-accent-soft text-accent-soft-foreground"
 					footer="查看完整统计"

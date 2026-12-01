@@ -22,7 +22,7 @@ export default function StatsIndex() {
 		<>
 			<PageHeader
 				icon={<Analytics shapeRendering="crispEdges" />}
-				title="游戏统计"
+				title="统计"
 			/>
 			<EmptyState
 				icon={IdCardIcon}

@@ -31,7 +31,7 @@ import { Times } from '~/utils/times';
 
 export function meta({}: MetaArgs) {
 	return [
-		{ title: '游戏统计 - Seatide' },
+		{ title: '统计 - Seatide' },
 		{ name: 'description', content: '查看玩家在游戏中的冒险数据与成就进度。' }
 	];
 }
@@ -120,7 +120,7 @@ export default function GameStatistics() {
 			<>
 				<PageHeader
 					icon={<Analytics shapeRendering="crispEdges" />}
-					title="游戏统计"
+					title="统计"
 					info={<Info />}
 				/>
 				<div className="space-y-4">
@@ -150,7 +150,7 @@ export default function GameStatistics() {
 			<>
 				<PageHeader
 					icon={<Analytics shapeRendering="crispEdges" />}
-					title="游戏统计"
+					title="统计"
 					info={<Info />}
 				/>
 				<EmptyState
@@ -177,7 +177,7 @@ export default function GameStatistics() {
 		<>
 			<PageHeader
 				icon={<Analytics shapeRendering="crispEdges" />}
-				title="游戏统计"
+				title="统计"
 				info={<Info />}
 				actions={
 					<Button variant="secondary" onPress={() => navigate('/leaderboard')}>

@@ -175,7 +175,7 @@ export default function AdminChangelogsPage() {
 				info={
 					<>
 						<p>
-							发布平台与服务器的更新公告。发布后会立即出现在玩家端的「更新日志」页面，
+							发布玩家中心与服务器的更新公告。发布后会立即出现在玩家端的「更新日志」页面，
 							玩家可以查看并点赞。
 						</p>
 						<p>正文支持简单的标题（#）、列表（-）与段落写法，空行分隔段落。</p>
@@ -226,8 +226,8 @@ export default function AdminChangelogsPage() {
 									全部
 									<ListBox.ItemIndicator />
 								</ListBox.Item>
-								<ListBox.Item id="platform" textValue="平台">
-									平台
+								<ListBox.Item id="platform" textValue="玩家中心">
+									玩家中心
 									<ListBox.ItemIndicator />
 								</ListBox.Item>
 								<ListBox.Item id="server" textValue="服务器">
@@ -376,8 +376,8 @@ export default function AdminChangelogsPage() {
 						</Select.Trigger>
 						<Select.Popover>
 							<ListBox>
-								<ListBox.Item id="platform" textValue="平台">
-									平台
+								<ListBox.Item id="platform" textValue="玩家中心">
+									玩家中心
 									<ListBox.ItemIndicator />
 								</ListBox.Item>
 								<ListBox.Item id="server" textValue="服务器">

@@ -17,7 +17,7 @@ import { Times } from '~/utils/times';
 export function meta({}: MetaArgs) {
 	return [
 		{ title: '更新日志 - Seatide' },
-		{ name: 'description', content: '查看 Seatide 平台与服务器的最新更新记录。' }
+		{ name: 'description', content: '查看 Seatide 玩家中心与服务器的最新更新记录。' }
 	];
 }
 
@@ -188,7 +188,7 @@ export default function Updates() {
 				title="更新日志"
 				info={
 					<>
-						<p>这里记录了 Seatide 平台与服务器的更新内容，点击任意条目查看完整说明。</p>
+						<p>这里记录了 Seatide 玩家中心与服务器的更新内容，点击任意条目查看完整说明。</p>
 						<p>喜欢某次更新，可以点个赞告诉我们。</p>
 					</>
 				}
@@ -242,7 +242,7 @@ export default function Updates() {
 										className="card-interactive cursor-pointer border border-border/70 bg-surface"
 									>
 										<Card.Content
-											className="p-5"
+											className="p-2"
 											onClick={() => setSelected(update)}
 										>
 											<div className="flex items-start justify-between gap-3">

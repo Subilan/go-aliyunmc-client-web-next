@@ -60,7 +60,7 @@ export function deleteChangelog(id: number) {
 export function categoryText(category: ChangelogItem['category']) {
 	switch (category) {
 		case 'platform':
-			return '平台';
+			return '玩家中心';
 		case 'server':
 			return '服务器';
 		default:

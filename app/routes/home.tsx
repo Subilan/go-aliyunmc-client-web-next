@@ -748,7 +748,7 @@ export default function Home() {
 					to={user?.whitelist_uuid ? `/stats/${user.whitelist_uuid}` : '/stats'}
 					icon={Analytics}
 					title="统计"
-					description="游戏时长、成就、探索距离和更多冒险记录。"
+					description="游戏时长与冒险旅程"
 					accentClass="bg-accent-soft text-accent-soft-foreground"
 					footer="查看完整统计"
 				>
@@ -785,7 +785,7 @@ export default function Home() {
 					to="/leaderboard"
 					icon={Trophy}
 					title="排行榜"
-					description="看看谁是最活跃的冒险家，也把你的名字留在榜单上。"
+					description="综合游戏统计数据"
 					accentClass="bg-warning-soft text-warning-soft-foreground"
 					footer="查看排行榜"
 				>
@@ -819,7 +819,7 @@ export default function Home() {
 					to="/updates"
 					icon={Megaphone}
 					title="更新日志"
-					description="了解平台与服务器最近都发生了什么。"
+					description="玩家中心与服务器的最新动态"
 					accentClass="bg-success-soft text-success-soft-foreground"
 					footer="查看更新日志"
 				>

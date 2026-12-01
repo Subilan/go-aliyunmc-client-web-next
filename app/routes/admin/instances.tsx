@@ -11,7 +11,6 @@ import { toast } from '~/utils/toast';
 import {
 	AlertTriangleIcon,
 	ArchiveIcon,
-	CopyIcon,
 	DatabaseBackupIcon,
 	Loader2Icon,
 	PlayIcon,
@@ -79,9 +78,9 @@ function formatCountdown(totalSeconds: number) {
 
 function InfoRow(props: { label: string; children: ReactNode }) {
 	return (
-		<div className="flex items-start justify-between gap-4 py-1.5">
-			<span className="shrink-0 text-sm text-muted">{props.label}</span>
-			<span className="min-w-0 text-right text-sm font-medium">{props.children}</span>
+		<div className="grid min-h-9 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 py-1">
+			<span className="text-sm text-muted">{props.label}</span>
+			<span className="min-w-0 text-sm font-medium">{props.children}</span>
 		</div>
 	);
 }
@@ -521,11 +520,6 @@ export default function AdminInstancesPage() {
 					<SectionCard
 						className="lg:col-span-2"
 						title="当前实例"
-						description={
-							instance
-								? '实例生命周期操作会立即生效，请确认当前没有玩家在线。'
-								: '当前没有活跃实例。'
-						}
 						actions={
 							instance && (
 								<>
@@ -596,62 +590,55 @@ export default function AdminInstancesPage() {
 								<Loader2Icon className="size-6 animate-spin text-muted" />
 							</div>
 						) : instance ? (
-							<div className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
-								<div>
-									<InfoRow label="实例 ID">
-										<span className="font-mono text-xs">{instance.instanceId}</span>
-									</InfoRow>
-									<InfoRow label="实例规格">{instance.instanceType || '—'}</InfoRow>
-									<InfoRow label="地域 / 可用区">
-										{instance.regionId} / {instance.zoneId}
-									</InfoRow>
-									<InfoRow label="交换机">
-										<span className="font-mono text-xs">{instance.vSwitchId || '—'}</span>
-									</InfoRow>
-								</div>
-								<div>
-									<InfoRow label="公网 IP">
-										{instance.ip ? (
-											<span className="inline-flex items-center gap-1.5 font-mono text-xs">
-												{instance.ip}
-												<Button
-													isIconOnly
-													size="sm"
-													variant="ghost"
-													aria-label="复制 IP"
-													onPress={copyIp}
-												>
-													<CopyIcon className="size-3.5" />
-												</Button>
-											</span>
-										) : (
-											'—'
-										)}
-									</InfoRow>
-									<InfoRow label="ECS 状态">
-										<Chip size="sm" variant="soft" color={statusMeta.color}>
-											{statusMeta.text}
-										</Chip>
-									</InfoRow>
-									<InfoRow label="部署状态">
-										<Chip
-											size="sm"
-											variant="soft"
-											color={instance.isDeployed ? 'success' : 'warning'}
+							<div className="grid gap-x-10 gap-y-1 sm:grid-cols-2">
+								<InfoRow label="实例 ID">
+									<span className="font-mono text-xs">{instance.instanceId}</span>
+								</InfoRow>
+								<InfoRow label="公网 IP">
+									{instance.ip ? (
+										<button
+											type="button"
+											onClick={copyIp}
+											title="点击复制"
+											aria-label={`复制 IP ${instance.ip}`}
+											className="cursor-pointer font-mono text-xs underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
 										>
-											{instance.isDeployed ? '已部署' : '未部署'}
-										</Chip>
-									</InfoRow>
-									<InfoRow label="服务器状态">
-										<Chip
-											size="sm"
-											variant="soft"
-											color={serverOnline ? 'success' : 'default'}
-										>
-											{serverOnline ? `在线 · ${playerCount} 人` : '离线'}
-										</Chip>
-									</InfoRow>
-								</div>
+											{instance.ip}
+										</button>
+									) : (
+										'—'
+									)}
+								</InfoRow>
+								<InfoRow label="实例规格">{instance.instanceType || '—'}</InfoRow>
+								<InfoRow label="ECS 状态">
+									<Chip size="sm" variant="soft" color={statusMeta.color}>
+										{statusMeta.text}
+									</Chip>
+								</InfoRow>
+								<InfoRow label="地域 / 可用区">
+									{instance.regionId} / {instance.zoneId}
+								</InfoRow>
+								<InfoRow label="部署状态">
+									<Chip
+										size="sm"
+										variant="soft"
+										color={instance.isDeployed ? 'success' : 'warning'}
+									>
+										{instance.isDeployed ? '已部署' : '未部署'}
+									</Chip>
+								</InfoRow>
+								<InfoRow label="交换机">
+									<span className="font-mono text-xs">{instance.vSwitchId || '—'}</span>
+								</InfoRow>
+								<InfoRow label="服务器状态">
+									<Chip
+										size="sm"
+										variant="soft"
+										color={serverOnline ? 'success' : 'default'}
+									>
+										{serverOnline ? `在线 · ${playerCount} 人` : '离线'}
+									</Chip>
+								</InfoRow>
 							</div>
 						) : (
 							<div className="flex min-h-40 flex-col items-center justify-center gap-3 text-center">
@@ -672,7 +659,6 @@ export default function AdminInstancesPage() {
 
 					<SectionCard
 						title="关服倒计时"
-						description="服务器空置到设定时间后自动备份并释放实例。设置与重置要求服务器在线且无玩家。"
 					>
 						<div className="flex flex-col gap-4">
 							<div className="flex items-end justify-between gap-3">
@@ -796,7 +782,6 @@ export default function AdminInstancesPage() {
 
 				<SectionCard
 					title="维护操作"
-					description="这些操作会创建异步任务，可在「任务」页查看进度与输出。"
 				>
 					<div className="flex flex-wrap gap-2">
 						<Button
@@ -854,7 +839,6 @@ export default function AdminInstancesPage() {
 
 				<SectionCard
 					title="可用实例规格"
-					description="按价格排序的候选规格，创建实例时默认使用最优规格。"
 				>
 					{candidates === null ? (
 						<div className="flex min-h-24 items-center justify-center">

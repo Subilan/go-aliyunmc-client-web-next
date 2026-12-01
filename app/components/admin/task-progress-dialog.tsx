@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Button } from '@heroui/react';
-import { CheckCircle2Icon, Loader2Icon, XCircleIcon } from 'lucide-react';
+import { Button, Spinner } from '@heroui/react';
+import { CheckCircle2Icon, XCircleIcon } from 'lucide-react';
 import Dialog from '~/components/dialog';
 import { useTaskSSE } from '~/hooks/useTaskSSE';
 
@@ -36,7 +36,7 @@ function StatusLine(props: {
 	}
 	return (
 		<span className="flex items-center gap-2 text-sm font-medium">
-			<Loader2Icon className="size-4 animate-spin text-accent" />
+			<Spinner size="sm" color="accent" aria-label="任务执行中" />
 			{props.status === 'created' ? '排队中…' : '执行中…'}
 		</span>
 	);

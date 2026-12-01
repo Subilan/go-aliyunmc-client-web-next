@@ -6,13 +6,13 @@ import {
 	Label,
 	ListBox,
 	Select,
+	Spinner,
 	TextArea,
 	TextField
 } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
 	HeartIcon,
-	Loader2Icon,
 	MegaphoneIcon,
 	PencilIcon,
 	PlusIcon,
@@ -243,7 +243,7 @@ export default function AdminChangelogsPage() {
 				{loading ? (
 					<SectionCard title="加载中">
 						<div className="flex min-h-32 items-center justify-center">
-							<Loader2Icon className="size-5 animate-spin text-muted" />
+							<Spinner size="md" color="current" className="text-muted" aria-label="加载中" />
 						</div>
 					</SectionCard>
 				) : items.length === 0 ? (

@@ -13,10 +13,7 @@ import { toast } from '~/utils/toast';
 import {
 	ArrowRightIcon,
 	CopyIcon,
-	ListChecksIcon,
-	MessageSquareWarningIcon,
-	PlayIcon,
-	UsersIcon
+	PlayIcon
 } from 'lucide-react';
 import { Analytics } from 'pixelarticons/react/Analytics.js';
 import { Megaphone } from 'pixelarticons/react/Megaphone.js';
@@ -68,21 +65,23 @@ function statusLabel(props: {
 
 // 首页主卡片的标题随服务器阶段变化，打字机组件会在切换时先回删再敲出新句子。
 // 只保留四个粗粒度阶段，文案保持在一行内，避免打字过程中标题换行。
-type HeroStage = 'unbound' | 'online' | 'launching' | 'undeployed' | 'problem';
+type HeroStage = 'unbound' | 'online' | 'launching' | 'ready' | 'problem';
 
 function heroStage(props: {
 	unbound: boolean;
 	online: boolean;
 	launching: boolean;
 	instance: Instance | null;
+	instanceStatus: string;
 }): HeroStage {
 	// 未绑定游戏账号时其他操作都不可用，优先引导绑定。
 	if (props.unbound) return 'unbound';
 	if (props.online) return 'online';
 	if (props.launching) return 'launching';
-	if (!props.instance || !props.instance.isDeployed) return 'undeployed';
-	// 实例已部署、也没有进行中的启动任务，但服务器仍不可用。
-	return 'problem';
+	// 实例在线、服务器却不在线：启动流程无法自愈，视为问题并只引导玩家反馈。
+	// 实例已关闭（Stopped）时仍可正常启动，不算问题。
+	if (props.instance?.isDeployed && props.instanceStatus === 'Running') return 'problem';
+	return 'ready';
 }
 
 // 状态卡片「飞出 / 收回」的几何与时序：卡片在欢迎卡片内部时整体缩小并向内收，
@@ -586,7 +585,8 @@ export default function Home() {
 		unbound: !user?.whitelist_uuid,
 		online: serverOnline,
 		launching,
-		instance
+		instance,
+		instanceStatus
 	});
 	const name = user?.username || '冒险者';
 	const title =
@@ -596,7 +596,7 @@ export default function Home() {
 				? `欢迎回来，${name}`
 				: stage === 'launching'
 					? `稍后见，${name}`
-					: stage === 'undeployed'
+					: stage === 'ready'
 						? `随时准备开始，${name}`
 						: '似乎出了些问题';
 	const address = instance?.ip ?? null;
@@ -809,17 +809,12 @@ export default function Home() {
 										<TypewriterText text={title} />
 									</h1>
 
-									{stage === 'problem' && (
-										// 反馈入口暂未接入，先占位。
-										<div className="mt-4">
-											<Button size="sm" variant="secondary">
-												<MessageSquareWarningIcon className="size-4" />
-												反馈问题
-											</Button>
+									{stage === 'problem' ? (
+										// 问题状态下启动流程无法自愈，只保留反馈入口作为主操作。
+										<div className="mt-7 flex flex-wrap items-center gap-2.5">
+											<Button size="lg">反馈问题</Button>
 										</div>
-									)}
-
-									{stage === 'unbound' ? (
+									) : stage === 'unbound' ? (
 										<div className="mt-7 flex flex-wrap items-center gap-2.5">
 											<Button size="lg" onPress={() => navigate('/profile')}>
 												立即绑定
@@ -848,15 +843,13 @@ export default function Home() {
 													复制 IP 地址
 												</Button>
 												<Button size="lg" variant="secondary" onPress={() => setRunningDialogOpen(true)}>
-													<UsersIcon className="size-4" />
 													运行状态
 												</Button>
 											</div>
 										)
 									) : launching ? (
 										<div className="mt-7 flex flex-wrap items-center gap-2.5">
-											<Button size="lg" variant="secondary" onPress={() => setLaunchDialogOpen(true)}>
-												<ListChecksIcon className="size-4" />
+											<Button size="lg" onPress={() => setLaunchDialogOpen(true)}>
 												启动进度
 											</Button>
 										</div>

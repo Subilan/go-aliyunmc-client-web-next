@@ -5,6 +5,7 @@ import {
 	Label,
 	ListBox,
 	Select,
+	Spinner,
 	Table,
 	type SortDescriptor
 } from '@heroui/react';
@@ -13,7 +14,6 @@ import {
 	CheckCircle2Icon,
 	ClockIcon,
 	EyeIcon,
-	Loader2Icon,
 	RefreshCwIcon,
 	SquareIcon,
 	TimerIcon
@@ -292,7 +292,7 @@ export default function AdminTasksPage() {
 									className="flex flex-wrap items-center gap-3 rounded-xl border border-border/70 bg-surface-secondary/60 px-3 py-2.5"
 								>
 									<span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-soft-foreground">
-										<Loader2Icon className="size-4 animate-spin" />
+										<Spinner size="sm" color="current" aria-label="任务执行中" />
 									</span>
 									<div className="min-w-0 flex-1">
 										<div className="flex items-center gap-2">
@@ -509,7 +509,7 @@ export default function AdminTasksPage() {
 			>
 				{outputLoading ? (
 					<div className="flex min-h-32 items-center justify-center">
-						<Loader2Icon className="size-5 animate-spin text-muted" />
+						<Spinner size="md" color="current" className="text-muted" aria-label="加载中" />
 					</div>
 				) : outputError ? (
 					<pre className="whitespace-pre-wrap break-all text-sm text-danger">

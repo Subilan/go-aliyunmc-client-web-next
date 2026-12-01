@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Button, Chip, Skeleton } from '@heroui/react';
+import { Button, Chip, Skeleton, Spinner } from '@heroui/react';
 import {
 	AlertTriangleIcon,
 	ArrowRightIcon,
 	LayoutDashboardIcon,
 	ListChecksIcon,
-	Loader2Icon,
 	RefreshCwIcon,
 	ServerIcon,
 	TimerIcon,
@@ -389,7 +388,7 @@ export default function AdminOverviewPage() {
 						) : runningTasks.length > 0 ? (
 							<div className="space-y-1">
 								<div className="mb-2 flex items-center gap-2 text-xs text-muted">
-									<Loader2Icon className="size-3.5 animate-spin text-accent" />
+									<Spinner size="sm" color="accent" aria-label="正在执行任务" />
 									正在执行 {runningTasks.length} 个任务
 								</div>
 								{runningTasks.map(task => (

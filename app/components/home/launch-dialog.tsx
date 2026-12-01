@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Button } from '@heroui/react';
+import { Button, Spinner } from '@heroui/react';
 import {
 	CheckCircle2Icon,
-	Loader2Icon,
 	PlayIcon,
 	XCircleIcon
 } from 'lucide-react';
@@ -61,7 +60,7 @@ function StatusIndicator(props: {
 	if (props.handoff) {
 		return (
 			<span className="flex items-center gap-2 text-sm font-medium">
-				<Loader2Icon className="size-4 animate-spin text-accent" />
+				<Spinner size="sm" color="accent" aria-label="正在启动服务器" />
 				正在启动服务器…
 			</span>
 		);
@@ -76,7 +75,7 @@ function StatusIndicator(props: {
 	}
 	return (
 		<span className="flex items-center gap-2 text-sm font-medium">
-			<Loader2Icon className="size-4 animate-spin text-accent" />
+			<Spinner size="sm" color="accent" aria-label="正在启动" />
 			{currentStepTitle(props.outputs) ??
 				(props.status === 'created' ? '排队中' : '准备中')}
 		</span>

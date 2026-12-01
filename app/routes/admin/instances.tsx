@@ -5,6 +5,7 @@ import {
 	Chip,
 	Input,
 	Label,
+	Spinner,
 	TextField
 } from '@heroui/react';
 import { toast } from '~/utils/toast';
@@ -12,7 +13,6 @@ import {
 	AlertTriangleIcon,
 	ArchiveIcon,
 	DatabaseBackupIcon,
-	Loader2Icon,
 	PlayIcon,
 	PowerIcon,
 	RefreshCwIcon,
@@ -587,7 +587,7 @@ export default function AdminInstancesPage() {
 					>
 						{initialLoading ? (
 							<div className="flex min-h-40 items-center justify-center">
-								<Loader2Icon className="size-6 animate-spin text-muted" />
+								<Spinner size="md" color="current" className="text-muted" aria-label="加载中" />
 							</div>
 						) : instance ? (
 							<div className="grid gap-x-10 gap-y-1 sm:grid-cols-2">
@@ -842,7 +842,7 @@ export default function AdminInstancesPage() {
 				>
 					{candidates === null ? (
 						<div className="flex min-h-24 items-center justify-center">
-							<Loader2Icon className="size-5 animate-spin text-muted" />
+							<Spinner size="md" color="current" className="text-muted" aria-label="加载中" />
 						</div>
 					) : candidates.length === 0 ? (
 						<p className="py-6 text-center text-sm text-muted">暂无可用实例规格</p>

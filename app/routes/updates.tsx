@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { MetaArgs } from 'react-router';
-import { Button, Card, Chip, Skeleton, toast } from '@heroui/react';
+import { Button, Card, Chip, Skeleton } from '@heroui/react';
+import { toast } from '~/utils/toast';
 import { HeartIcon, RefreshCwIcon } from 'lucide-react';
 import { Megaphone } from 'pixelarticons/react/Megaphone.js';
 import PageHeader from '~/components/page-header';

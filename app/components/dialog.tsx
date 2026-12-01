@@ -49,6 +49,10 @@ export default function Dialog({
 }: DialogProps) {
 	const panelRef = useRef<HTMLDivElement>(null);
 	const titleId = useId();
+	const onOpenChangeRef = useRef(onOpenChange);
+	const dismissibleRef = useRef(dismissible);
+	onOpenChangeRef.current = onOpenChange;
+	dismissibleRef.current = dismissible;
 
 	useEffect(() => {
 		if (!open) return;
@@ -58,7 +62,7 @@ export default function Dialog({
 
 		const timer = window.setTimeout(() => panelRef.current?.focus(), 0);
 		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key === 'Escape' && dismissible) onOpenChange(false);
+			if (event.key === 'Escape' && dismissibleRef.current) onOpenChangeRef.current(false);
 		};
 		document.addEventListener('keydown', onKeyDown);
 
@@ -68,7 +72,9 @@ export default function Dialog({
 			document.body.style.overflow = previousOverflow;
 			previousFocus?.focus?.();
 		};
-	}, [open, dismissible, onOpenChange]);
+		// 只依赖 open：父组件每次渲染都会传入新的 onOpenChange / dismissible，
+		// 若写进依赖会导致 effect 每次重跑，弹窗内的输入框每输入一个字符就失焦一次。
+	}, [open]);
 
 	if (!open) return null;
 

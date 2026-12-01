@@ -5,9 +5,9 @@ import {
 	Button,
 	Card,
 	Checkbox,
-	Chip,
-	toast
+	Chip
 } from '@heroui/react';
+import { toast } from '~/utils/toast';
 import {
 	BarChart3Icon,
 	MessagesSquareIcon,

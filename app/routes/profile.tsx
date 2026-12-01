@@ -11,10 +11,9 @@ import {
 	Label,
 	Switch,
 	TextField,
-	toast
-} from '@heroui/react';
+	} from '@heroui/react';
+import { toast } from '~/utils/toast';
 import {
-	AlertTriangleIcon,
 	IdCardIcon,
 	KeyRoundIcon,
 	ShieldCheckIcon,
@@ -23,6 +22,7 @@ import {
 } from 'lucide-react';
 import { User } from 'pixelarticons/react/User.js';
 import PageHeader from '~/components/page-header';
+import SettingsCard from '~/components/settings-card';
 import { UserContext } from '~/contexts/user';
 import type { Preferences } from '~/types/Preferences';
 import { useForm, type FieldErrors } from 'react-hook-form';
@@ -98,6 +98,7 @@ export default function Profile() {
 	const [loading, setLoading] = useState(false);
 	const [deleteLoading, setDeleteLoading] = useState(false);
 	const [whitelistName, setWhitelistName] = useState('');
+	const [bindOpen, setBindOpen] = useState(false);
 	const [bindLoading, setBindLoading] = useState(false);
 	const [unbindLoading, setUnbindLoading] = useState(false);
 	const [unbindOpen, setUnbindOpen] = useState(false);
@@ -117,12 +118,24 @@ export default function Profile() {
 		if (!prefs) return;
 		const next = { ...prefs, [key]: !prefs[key] };
 		setPrefsSaving(true);
+		// 请求超过 1 秒仍未返回时才显示 loading toast，快速完成时保持原来的结束提示。
+		let loadingToastId: string | null = null;
+		const loadingTimer = window.setTimeout(() => {
+			loadingToastId = toast('正在保存偏好设置…', { isLoading: true, timeout: 0 });
+		}, 1000);
 		const ok = await Req.updatePreferences(next);
+		window.clearTimeout(loadingTimer);
 		setPrefsSaving(false);
 		if (ok) {
 			setPrefs(next);
-			toast.success('偏好设置已更新');
-		} else toast.danger('保存失败');
+			if (loadingToastId)
+				toast.update(loadingToastId, '偏好设置已更新', { variant: 'success' });
+			else toast.success('偏好设置已更新');
+		} else {
+			if (loadingToastId)
+				toast.update(loadingToastId, '保存失败', { variant: 'danger' });
+			else toast.danger('保存失败');
+		}
 	}
 
 	function onPasswordOpenChange(open: boolean) {
@@ -174,6 +187,7 @@ export default function Profile() {
 		if (error === null) {
 			toast.success('白名单绑定成功');
 			setWhitelistName('');
+			setBindOpen(false);
 			Auth.clearCache();
 			revalidator.revalidate();
 		} else {
@@ -201,7 +215,7 @@ export default function Profile() {
 
 	return (
 		<>
-			<div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+			<div className="flex w-full flex-col gap-5">
 				<PageHeader icon={<User shapeRendering="crispEdges" />} title="个人资料" />
 
 				<Card className="p-5 sm:p-6">
@@ -253,143 +267,97 @@ export default function Profile() {
 					</Card.Content>
 				</Card>
 
-				<Card className="p-5 sm:p-6">
-					<Card.Header>
-						<div className="flex items-center gap-2">
-							<IdCardIcon className="size-4 text-accent" />
-							<Card.Title>游戏账号</Card.Title>
+				<SettingsCard icon={IdCardIcon} title="游戏账号">
+					{user.whitelist_uuid ? (
+						<div className="flex items-center justify-between gap-3">
+							<div className="min-w-0">
+								<div className="text-sm font-medium">已绑定白名单</div>
+								<div className="mt-0.5 break-all font-mono text-xs text-muted">
+									{user.whitelist_uuid}
+								</div>
+							</div>
+							<Button
+								variant="danger-soft"
+								className="shrink-0"
+								onPress={() => setUnbindOpen(true)}
+							>
+								解绑
+							</Button>
 						</div>
-											</Card.Header>
-					<Card.Content>
-						{user.whitelist_uuid ? (
-							<div>
-								<div className="flex items-start gap-3 rounded-2xl border border-success/20 bg-success-soft px-4 py-3.5">
-									<ShieldCheckIcon className="mt-0.5 size-5 shrink-0 text-success-soft-foreground" />
-									<div className="min-w-0">
-										<div className="text-sm font-medium text-success-soft-foreground">
-											已绑定白名单
-										</div>
-										<div className="mt-0.5 break-all font-mono text-xs text-muted">
-											{user.whitelist_uuid}
-										</div>
-									</div>
-								</div>
-								<div className="mt-4 flex justify-end">
-									<Button variant="danger-soft" onPress={() => setUnbindOpen(true)}>
-										解绑游戏账号
-									</Button>
-								</div>
+					) : (
+						<div className="flex items-center justify-between gap-3">
+							<div className="min-w-0">
+								<div className="text-sm font-medium">绑定白名单</div>
+								<p className="mt-0.5 text-xs leading-relaxed text-muted">
+									绑定你自己的 Minecraft 游戏名后才能启动游戏。
+								</p>
 							</div>
-						) : (
-							<div className="space-y-3">
-								<div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-3 text-sm text-warning-soft-foreground">
-									<AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
-									<span>请务必填写你自己的游戏账号，否则可能导致账号被封禁。</span>
-								</div>
-								<TextField
-									value={whitelistName}
-									onChange={setWhitelistName}
-									fullWidth
-									isRequired
-								>
-									<Label>Minecraft 游戏名</Label>
-									<Input
-										placeholder="区分大小写"
-										onKeyDown={e => {
-											if (e.key === 'Enter') onBindWhitelist();
-										}}
-									/>
-									<FieldError />
-								</TextField>
-								<div className="flex justify-end">
-									<Button
-										onPress={onBindWhitelist}
-										isPending={bindLoading}
-										isDisabled={!whitelistName.trim()}
-									>
-										绑定白名单
-									</Button>
-								</div>
-							</div>
-						)}
-					</Card.Content>
-				</Card>
+							<Button className="shrink-0" onPress={() => setBindOpen(true)}>
+								绑定
+							</Button>
+						</div>
+					)}
+				</SettingsCard>
 
-				<Card className="p-5 sm:p-6">
-					<Card.Header>
-						<div className="flex items-center gap-2">
-							<SlidersHorizontalIcon className="size-4 text-accent" />
-							<Card.Title>偏好设置</Card.Title>
+				<SettingsCard icon={SlidersHorizontalIcon} title="偏好设置">
+					<div className="flex flex-col divide-y divide-separator">
+						<div className="pb-4">
+							<PreferenceSwitch
+								title="参与排行榜"
+								description="允许自己的游戏名出现在服务器排行榜中。"
+								selected={prefs?.leaderboard_opt_in ?? false}
+								onChange={() => togglePreference('leaderboard_opt_in')}
+								disabled={prefs === null || prefsSaving}
+							/>
 						</div>
-											</Card.Header>
-					<Card.Content>
-						<div className="flex flex-col divide-y divide-separator">
-							<div className="pb-4">
-								<PreferenceSwitch
-									title="参与排行榜"
-									description="允许自己的游戏名出现在服务器排行榜中。"
-									selected={prefs?.leaderboard_opt_in ?? false}
-									onChange={() => togglePreference('leaderboard_opt_in')}
-									disabled={prefs === null || prefsSaving}
-								/>
-							</div>
-							<div className="pt-4">
-								<PreferenceSwitch
-									title="统计页面保持私密"
-									description="关闭后，其他玩家无法访问你的游戏统计页面。"
-									selected={prefs?.disallow_public_game_stats ?? false}
-									onChange={() => togglePreference('disallow_public_game_stats')}
-									disabled={prefs === null || prefsSaving}
-								/>
-							</div>
+						<div className="pt-4">
+							<PreferenceSwitch
+								title="统计页面保持私密"
+								description="关闭后，其他玩家无法访问你的游戏统计页面。"
+								selected={prefs?.disallow_public_game_stats ?? false}
+								onChange={() => togglePreference('disallow_public_game_stats')}
+								disabled={prefs === null || prefsSaving}
+							/>
 						</div>
-					</Card.Content>
-				</Card>
+					</div>
+				</SettingsCard>
 
-				<Card className="p-5 sm:p-6">
-					<Card.Header>
-						<div className="flex items-center gap-2">
-							<ShieldCheckIcon className="size-4 text-accent" />
-							<Card.Title>账号安全</Card.Title>
-						</div>
-											</Card.Header>
-					<Card.Content>
-						<div className="flex flex-col divide-y divide-separator">
-							<div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
-								<div className="min-w-0">
-									<div className="text-sm font-medium">登录密码</div>
-									<p className="mt-0.5 text-xs leading-relaxed text-muted">
-										定期更换密码可以更好地保护你的账号安全。
-									</p>
-								</div>
-								<Button
-									variant="secondary"
-									className="shrink-0"
-									onPress={() => setPasswordOpen(true)}
-								>
-									<KeyRoundIcon className="size-4" />
-									修改密码
-								</Button>
+				<SettingsCard icon={ShieldCheckIcon} title="账号安全">
+					<div className="flex flex-col divide-y divide-separator">
+						<div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
+							<div className="min-w-0">
+								<div className="text-sm font-medium">登录密码</div>
+								<p className="mt-0.5 text-xs leading-relaxed text-muted">
+									定期更换密码可以更好地保护你的账号安全。
+								</p>
 							</div>
-							<div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
-								<div className="min-w-0">
-									<div className="text-sm font-medium text-danger">删除账户</div>
-									<p className="mt-0.5 text-xs leading-relaxed text-muted">
-										删除后账号数据将被移除，用户名无法再次使用。
-									</p>
-								</div>
-								<Button
-									variant="danger-soft"
-									className="shrink-0"
-									onPress={() => setDeleteOpen(true)}
-								>
-									<Trash2Icon className="size-4" />
-									删除账户
-								</Button>
-							</div>
+							<Button
+								variant="secondary"
+								className="shrink-0"
+								onPress={() => setPasswordOpen(true)}
+							>
+								<KeyRoundIcon className="size-4" />
+								修改密码
+							</Button>
 						</div>
-					</Card.Content>
-				</Card>
+						<div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
+							<div className="min-w-0">
+								<div className="text-sm font-medium text-danger">删除账户</div>
+								<p className="mt-0.5 text-xs leading-relaxed text-muted">
+									删除后账号数据将被移除，用户名无法再次使用。
+								</p>
+							</div>
+							<Button
+								variant="danger-soft"
+								className="shrink-0"
+								onPress={() => setDeleteOpen(true)}
+							>
+								<Trash2Icon className="size-4" />
+								删除账户
+							</Button>
+						</div>
+					</div>
+				</SettingsCard>
 			</div>
 
 			<Dialog
@@ -481,6 +449,50 @@ export default function Profile() {
 				<p className="text-sm leading-relaxed text-muted">
 					确定要删除账户吗？此操作不可撤销，你的账号数据将被删除，且用户名无法重复使用。
 				</p>
+			</Dialog>
+
+			<Dialog
+				open={bindOpen}
+				onOpenChange={open => {
+					if (!open && bindLoading) return;
+					setBindOpen(open);
+					if (!open) setWhitelistName('');
+				}}
+				title="绑定白名单"
+				description="请务必填写你自己的游戏账号，否则可能导致账号被封禁。"
+				size="sm"
+				footer={
+					<>
+						<Button
+							variant="tertiary"
+							onPress={() => {
+								setBindOpen(false);
+								setWhitelistName('');
+							}}
+							isDisabled={bindLoading}
+						>
+							取消
+						</Button>
+						<Button
+							onPress={onBindWhitelist}
+							isPending={bindLoading}
+							isDisabled={bindLoading || !whitelistName.trim()}
+						>
+							确认绑定
+						</Button>
+					</>
+				}
+			>
+				<TextField value={whitelistName} onChange={setWhitelistName} fullWidth isRequired>
+					<Label>Minecraft 游戏名</Label>
+					<Input
+						placeholder="区分大小写"
+						onKeyDown={e => {
+							if (e.key === 'Enter') onBindWhitelist();
+						}}
+					/>
+					<FieldError />
+				</TextField>
 			</Dialog>
 
 			<Dialog

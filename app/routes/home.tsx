@@ -7,9 +7,9 @@ import {
 	Button,
 	Card,
 	Chip,
-	Skeleton,
-	toast
+	Skeleton
 } from '@heroui/react';
+import { toast } from '~/utils/toast';
 import {
 	AlertTriangleIcon,
 	ArrowRightIcon,

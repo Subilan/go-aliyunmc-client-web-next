@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { MetaArgs } from 'react-router';
-import { Avatar, Button, Card, Skeleton, toast } from '@heroui/react';
+import { Avatar, Button, Card, Skeleton } from '@heroui/react';
+import { toast } from '~/utils/toast';
 import { TrophyIcon } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 import { Blocks } from 'pixelarticons/react/Blocks.js';

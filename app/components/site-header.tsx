@@ -6,9 +6,9 @@ import {
 	Drawer,
 	Dropdown,
 	Label,
-	Switch,
-	toast
+	Switch
 } from '@heroui/react';
+import { toast } from '~/utils/toast';
 import {
 	LogOutIcon,
 	MenuIcon,

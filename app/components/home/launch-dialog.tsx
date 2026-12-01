@@ -20,6 +20,8 @@ interface LaunchDialogProps {
 	outputs: { step: number; output: string }[];
 	status: string | null;
 	done: boolean;
+	/** 部署完成、启动服务器任务尚未创建的交接期：仍属于启动流程。 */
+	handoff: boolean;
 	error: string | null;
 	launching: boolean;
 	onConfirm: () => void;
@@ -43,6 +45,7 @@ function isStepAnnouncement(line: string) {
 function StatusIndicator(props: {
 	outputs: { output: string }[];
 	done: boolean;
+	handoff: boolean;
 	error: string | null;
 	status: string | null;
 }) {
@@ -51,6 +54,15 @@ function StatusIndicator(props: {
 			<span className="flex items-center gap-2 text-sm font-medium text-danger">
 				<XCircleIcon className="size-4" />
 				启动失败
+			</span>
+		);
+	}
+	// 上一个任务（部署）已完成，但整段启动还没结束，不能显示「启动完成」。
+	if (props.handoff) {
+		return (
+			<span className="flex items-center gap-2 text-sm font-medium">
+				<Loader2Icon className="size-4 animate-spin text-accent" />
+				正在启动服务器…
 			</span>
 		);
 	}
@@ -157,7 +169,7 @@ export default function LaunchDialog(props: LaunchDialogProps) {
 					</>
 				) : (
 					<Button variant="secondary" onPress={() => props.onOpenChange(false)}>
-						{props.done ? '完成' : '在后台继续'}
+						{props.done && !props.handoff ? '完成' : '在后台继续'}
 					</Button>
 				)
 			}
@@ -189,17 +201,13 @@ export default function LaunchDialog(props: LaunchDialogProps) {
 					</>
 				) : (
 					<>
-						<div className="flex items-center justify-between gap-3">
-							<StatusIndicator
-								outputs={props.outputs}
-								done={props.done}
-								error={props.error}
-								status={props.status}
-							/>
-							{!props.done && (
-								<span className="text-xs text-muted">关闭窗口不会中断启动</span>
-							)}
-						</div>
+						<StatusIndicator
+							outputs={props.outputs}
+							done={props.done}
+							handoff={props.handoff}
+							error={props.error}
+							status={props.status}
+						/>
 						<OutputPanel outputs={props.outputs} />
 						{props.error && (
 							<pre className="max-h-36 overflow-y-auto whitespace-pre-wrap break-all rounded-xl border border-danger/20 bg-danger-soft px-3 py-2 text-xs text-danger-soft-foreground">

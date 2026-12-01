@@ -14,6 +14,7 @@ import {
 	AlertTriangleIcon,
 	ArrowRightIcon,
 	CopyIcon,
+	ListChecksIcon,
 	PlayIcon,
 	UsersIcon
 } from 'lucide-react';
@@ -74,6 +75,11 @@ const HERO_OUT_MS = 560;
 const HERO_IN_MS = 500;
 const STAGGER_MS = 70;
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+// 启动任务成功时服务器已经可以连接，但首页的「在线」状态来自后端监控
+// （默认每 5 秒轮询一次），任务完成与状态推送之间还有一段空档。
+// 这段时间继续显示「正在启动」而不是退回未启动，超时后才放弃等待。
+const SERVER_ONLINE_SYNC_MS = 20_000;
 
 // 曲线展示最近 3 小时的采样：采样器每 5 秒一个点、内存最多 100 个点，
 // 这个窗口主要用于过滤后端重启时从数据库载入的旧数据。
@@ -160,6 +166,9 @@ export default function Home() {
 	const [launchDialogOpen, setLaunchDialogOpen] = useState(false);
 	const [launchTriggering, setLaunchTriggering] = useState(false);
 	const [runningDialogOpen, setRunningDialogOpen] = useState(false);
+	// deploy 任务完成到 start_server 任务创建之间没有运行中的任务，
+	// 但启动流程尚未结束：用这个标记让状态卡片保持「正在启动」。
+	const [launchHandoff, setLaunchHandoff] = useState(false);
 
 	// 状态卡片「飞出欢迎卡片」动画：仅在桌面宽度下生效。
 	const isDesktop = useMediaQuery('(min-width: 1024px)');
@@ -258,7 +267,7 @@ export default function Home() {
 		}
 	}, []);
 
-	// 一次启动会话从任务创建持续到任务结束；结束后再留一小段时间等服务器状态同步。
+	// 一次启动会话从任务创建持续到任务结束；结束后再等后端监控确认服务器在线。
 	const beginLaunchSession = useCallback(() => {
 		clearLaunchTimer();
 		setLaunchSession(true);
@@ -267,6 +276,7 @@ export default function Home() {
 	const endLaunchSession = useCallback(() => {
 		clearLaunchTimer();
 		setLaunchSession(false);
+		setLaunchHandoff(false);
 	}, [clearLaunchTimer]);
 
 	const endLaunchSessionSoon = useCallback(
@@ -296,6 +306,8 @@ export default function Home() {
 		if (!stored) return;
 		setLaunchTaskId(stored.taskId);
 		setLaunchMode(stored.mode);
+		// 启动会话也要一并恢复：任务切换到下一步或结束时，卡片仍需留在外部。
+		setLaunchSession(true);
 	}, []);
 
 	useEffect(() => {
@@ -462,9 +474,8 @@ export default function Home() {
 		if (!launchTaskId) return;
 		const state = doneStateRef.current;
 
-		// A new task id may still carry the previous task's `done` value for one
-		// render (useTaskSSE resets in its own effect). Only react to a transition
-		// on the same id after that reset.
+		// 记录已经处理过完成状态的任务，保证每个任务只推进一次下一步。
+		// 切换任务时 useTaskSSE 会同步返回空快照，新任务不会带着上一个任务的 done。
 		if (state.id !== launchTaskId) {
 			doneStateRef.current = { id: launchTaskId, done: launchTask.done };
 			return;
@@ -486,6 +497,9 @@ export default function Home() {
 
 		if (launchMode === 'deploy') {
 			toast.info('环境部署完成，正在启动服务器…');
+			// 部署任务已经结束、启动服务器任务尚未创建，这段空档里没有运行中的任务。
+			// 标记交接期，让状态卡片继续显示「正在启动」，而不是退回未启动状态。
+			setLaunchHandoff(true);
 			// 先清掉已完成的部署任务：若刷新发生在下一步请求途中，宁可暂时不跟踪，
 			// 也不要让刷新后的页面把 start_server 再触发一次。
 			clearLaunchState();
@@ -497,6 +511,7 @@ export default function Home() {
 					return;
 				}
 				saveLaunchState(res.data.ID, 'start_server');
+				setLaunchHandoff(false);
 				setLaunchMode('start_server');
 				setLaunchTaskId(res.data.ID);
 				beginLaunchSession();
@@ -506,8 +521,10 @@ export default function Home() {
 		}
 
 		toast.success(launchMode === 'oneclick' ? '游戏已就绪，快进入服务器吧' : '服务器已启动');
+		setLaunchHandoff(false);
 		clearLaunchState();
-		endLaunchSessionSoon();
+		// 任务成功只代表服务端已经可以连接；等后端监控把「在线」推送到首页后再收回卡片。
+		endLaunchSessionSoon(SERVER_ONLINE_SYNC_MS);
 		refreshAll(true);
 	}, [
 		launchTask.done,
@@ -525,7 +542,12 @@ export default function Home() {
 		refreshAll(true);
 	}, [serverOnline]);
 
-	const launching = launchTaskId !== null && !launchTask.done;
+	// 启动流程会跨越多次任务切换（deploy → start_server），任务之间没有运行中的任务；
+// 任务结束后也还要等后端监控确认在线。整段启动会话都算「正在启动」，
+// 状态卡片才不会在任务边界退回未启动状态。
+	const taskRunning = launchTaskId !== null && !launchTask.done;
+	const launching =
+		taskRunning || launchHandoff || (launchSession && launchTaskId !== null);
 
 	const derivedMode: LaunchMode = !instance
 		? 'oneclick'
@@ -608,6 +630,7 @@ export default function Home() {
 			return;
 		}
 		clearLaunchState();
+		setLaunchHandoff(false);
 		setLaunchTaskId(null);
 		setLaunchMode(derivedMode);
 		setLaunchDialogOpen(true);
@@ -641,6 +664,7 @@ export default function Home() {
 				: {};
 
 		clearLaunchState();
+		setLaunchHandoff(false);
 		const res = await triggerTask(
 			launchMode === 'oneclick' ? 'oneclick_start_game' : launchMode,
 			args
@@ -758,6 +782,7 @@ export default function Home() {
 							) : launching ? (
 								<div className="mt-7 flex flex-wrap items-center gap-2.5">
 									<Button size="lg" variant="secondary" onPress={() => setLaunchDialogOpen(true)}>
+										<ListChecksIcon className="size-4" />
 										启动进度
 									</Button>
 								</div>
@@ -969,6 +994,7 @@ export default function Home() {
 				outputs={launchTask.outputs}
 				status={launchTask.status}
 				done={launchTask.done}
+				handoff={launchHandoff}
 				error={launchTask.error}
 				launching={launchTriggering}
 				onConfirm={handleConfirmLaunch}

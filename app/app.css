@@ -66,6 +66,8 @@
 	--field-background: oklch(1 0 0);
 	--field-foreground: var(--foreground);
 	--field-placeholder: var(--muted);
+	--field-border: var(--border);
+	--field-border-width: var(--border-width);
 
 	--default: oklch(0.945 0.01 220);
 	--default-foreground: var(--foreground);
@@ -110,6 +112,8 @@
 	--field-background: oklch(0.215 0.02 243);
 	--field-foreground: var(--foreground);
 	--field-placeholder: var(--muted);
+	--field-border: var(--border);
+	--field-border-width: var(--border-width);
 
 	--default: oklch(0.29 0.02 243);
 	--default-foreground: var(--foreground);

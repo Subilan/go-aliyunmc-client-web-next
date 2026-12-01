@@ -6,7 +6,6 @@ import {
 	Avatar,
 	Button,
 	Card,
-	Chip,
 	Skeleton
 } from '@heroui/react';
 import { toast } from '~/utils/toast';
@@ -28,8 +27,8 @@ import { getInstanceStatus, getServerStatus } from '~/utils/requests/state';
 import { getPlayerListHistory } from '~/utils/requests/home';
 import { triggerTask } from '~/utils/requests/task';
 import { getGameStats, getLeaderboard } from '~/utils/requests/game';
-import { formatMoveDistance, formatPlaytime } from '~/utils/game-stats';
-import { getChangelogs, categoryText, type ChangelogItem } from '~/utils/requests/changelog';
+import { formatPlaytime } from '~/utils/game-stats';
+import { getChangelogs, type ChangelogItem } from '~/utils/requests/changelog';
 import { useStateSSE } from '~/hooks/useStateSSE';
 import { useTaskSSE } from '~/hooks/useTaskSSE';
 import { useMediaQuery } from '~/hooks/useMediaQuery';
@@ -124,7 +123,6 @@ function QuickCard(props: {
 	to: string;
 	icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 	title: string;
-	description: string;
 	accentClass: string;
 	children?: React.ReactNode;
 	footer: string;
@@ -144,12 +142,9 @@ function QuickCard(props: {
 						</span>
 						<Card.Title className="text-xl">{props.title}</Card.Title>
 					</div>
-					<Card.Description className="text-sm leading-relaxed">
-						{props.description}
-					</Card.Description>
 				</Card.Header>
 				{props.children && (
-					<Card.Content className="rounded-xl bg-surface-secondary p-3 transition-colors group-hover:bg-transparent">
+					<Card.Content className="flex-none">
 						{props.children}
 					</Card.Content>
 				)}
@@ -915,13 +910,12 @@ export default function Home() {
 					to={user?.whitelist_uuid ? `/stats/${user.whitelist_uuid}` : '/stats'}
 					icon={Analytics}
 					title="统计"
-					description="游戏时长与冒险旅程"
 					accentClass="bg-accent-soft text-accent-soft-foreground"
 					footer="查看完整统计"
 				>
 					{ownStatsLoading ? (
 						<div className="grid grid-cols-3 gap-3">
-							{Array.from({ length: 6 }, (_, i) => (
+							{Array.from({ length: 3 }, (_, i) => (
 								<Skeleton key={i} className="h-12 rounded-lg" />
 							))}
 						</div>
@@ -933,14 +927,6 @@ export default function Home() {
 								value={`${ownStats.advancement_progress.completed}/${ownStats.advancement_progress.total}`}
 							/>
 							<MiniStat label="连续登录" value={`${ownStats.join_streak} 天`} />
-							<MiniStat
-								label="最近在线"
-								value={
-									ownStats.last_seen ? Times.formatFromNow(ownStats.last_seen) : '—'
-								}
-							/>
-							<MiniStat label="在线天数" value={`${ownStats.online_dates.length} 天`} />
-							<MiniStat label="移动距离" value={formatMoveDistance(ownStats.stats)} />
 						</div>
 					) : (
 						<p className="text-sm text-muted">
@@ -953,7 +939,6 @@ export default function Home() {
 					to="/leaderboard"
 					icon={Trophy}
 					title="排行榜"
-					description="综合游戏统计数据"
 					accentClass="bg-warning-soft text-warning-soft-foreground"
 					footer="查看排行榜"
 				>
@@ -987,7 +972,6 @@ export default function Home() {
 					to="/updates"
 					icon={Megaphone}
 					title="更新日志"
-					description="玩家中心与服务器的最新动态"
 					accentClass="bg-success-soft text-success-soft-foreground"
 					footer="查看更新日志"
 				>
@@ -995,9 +979,6 @@ export default function Home() {
 						<div className="space-y-2">
 							{latestUpdates.map(update => (
 								<div key={update.id} className="flex items-center gap-2 text-sm">
-									<Chip size="sm" variant="soft" className="shrink-0">
-										{categoryText(update.category)}
-									</Chip>
 									<span className="min-w-0 flex-1 truncate">{update.title}</span>
 									<span className="shrink-0 text-xs text-muted">
 										{Times.formatDate(update.created_at, 'M/D')}

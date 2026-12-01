@@ -520,11 +520,6 @@ export default function AdminInstancesPage() {
 					<SectionCard
 						className="lg:col-span-2"
 						title="当前实例"
-						description={
-							instance
-								? '实例生命周期操作会立即生效，请确认当前没有玩家在线。'
-								: '当前没有活跃实例。'
-						}
 						actions={
 							instance && (
 								<>
@@ -664,7 +659,6 @@ export default function AdminInstancesPage() {
 
 					<SectionCard
 						title="关服倒计时"
-						description="服务器空置到设定时间后自动备份并释放实例。设置与重置要求服务器在线且无玩家。"
 					>
 						<div className="flex flex-col gap-4">
 							<div className="flex items-end justify-between gap-3">
@@ -788,7 +782,6 @@ export default function AdminInstancesPage() {
 
 				<SectionCard
 					title="维护操作"
-					description="这些操作会创建异步任务，可在「任务」页查看进度与输出。"
 				>
 					<div className="flex flex-wrap gap-2">
 						<Button
@@ -846,7 +839,6 @@ export default function AdminInstancesPage() {
 
 				<SectionCard
 					title="可用实例规格"
-					description="按价格排序的候选规格，创建实例时默认使用最优规格。"
 				>
 					{candidates === null ? (
 						<div className="flex min-h-24 items-center justify-center">

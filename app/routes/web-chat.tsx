@@ -29,7 +29,7 @@ type ConnectionStatus = 'connecting' | 'connected' | 'disconnected';
 
 export function meta({}: MetaArgs) {
 	return [
-		{ title: '聊天室 - Seatide' },
+		{ title: '聊天 - Seatide' },
 		{ name: 'description', content: '在网页端与服务器内的玩家实时聊天。' }
 	];
 }
@@ -245,8 +245,19 @@ export default function WebChat() {
 		<>
 			<PageHeader
 				icon={<MessageText shapeRendering="crispEdges" />}
-				title="聊天室"
+				title="聊天"
 				info={<ChatInfo />}
+				actions={
+					uuid ? (
+						<Chip
+							size="sm"
+							variant="soft"
+							color={connected ? 'success' : connecting ? 'warning' : 'danger'}
+						>
+							{connected ? '已连接' : connecting ? '连接中' : '未连接'}
+						</Chip>
+					) : undefined
+				}
 			/>
 
 			{!uuid ? (
@@ -260,27 +271,6 @@ export default function WebChat() {
 				/>
 			) : (
 				<Card className="flex h-[min(68dvh,720px)] min-h-[420px] flex-col overflow-hidden">
-					<Card.Header className="flex-row items-center justify-between gap-3 border-b border-separator px-4 py-3">
-						<div className="flex items-center gap-2">
-							<MessageCircleIcon className="size-4 text-accent" />
-							<span className="text-sm font-semibold">服务器聊天</span>
-						</div>
-						<div className="flex items-center gap-2">
-							<Chip
-								size="sm"
-								variant="soft"
-								color={connected ? 'success' : connecting ? 'warning' : 'danger'}
-							>
-								{connected ? '已连接' : connecting ? '连接中' : '未连接'}
-							</Chip>
-							{!connected && !connecting && (
-								<Button size="sm" variant="tertiary" onPress={connect}>
-									重新连接
-								</Button>
-							)}
-						</div>
-					</Card.Header>
-
 					<Card.Content className="flex min-h-0 flex-1 flex-col p-0">
 						<div ref={logRef} className="flex-1 overflow-y-auto px-4 py-4">
 							{connecting && messages.length === 0 ? (
@@ -320,37 +310,32 @@ export default function WebChat() {
 							)}
 						</div>
 
-						<div className="flex items-center gap-2 border-t border-separator p-3">
-							<Input
-								ref={inputRef}
-								aria-label="聊天消息"
-								placeholder={
-									connected
-										? '输入消息，按 Enter 发送'
-										: connecting
-											? '正在连接服务器…'
-											: '未连接服务器'
-								}
-								value={text}
-								onChange={e => setText(e.target.value)}
-								onKeyDown={e => {
-									if (e.key === 'Enter' && !e.shiftKey) {
-										e.preventDefault();
-										sendMessage();
-									}
-								}}
-								disabled={!connected}
-								className="flex-1"
-							/>
-							<Button
-								isIconOnly
-								aria-label="发送"
-								onPress={sendMessage}
-								isDisabled={!connected || !text.trim()}
-							>
-								<SendIcon className="size-4" />
-							</Button>
-						</div>
+						{connected && (
+							<div className="flex items-center gap-2 p-3">
+								<Input
+									ref={inputRef}
+									aria-label="聊天消息"
+									placeholder="输入消息，按 Enter 发送"
+									value={text}
+									onChange={e => setText(e.target.value)}
+									onKeyDown={e => {
+										if (e.key === 'Enter' && !e.shiftKey) {
+											e.preventDefault();
+											sendMessage();
+										}
+									}}
+									className="flex-1"
+								/>
+								<Button
+									isIconOnly
+									aria-label="发送"
+									onPress={sendMessage}
+									isDisabled={!text.trim()}
+								>
+									<SendIcon className="size-4" />
+								</Button>
+							</div>
+						)}
 					</Card.Content>
 				</Card>
 			)}

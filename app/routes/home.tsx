@@ -37,7 +37,6 @@ import { Times } from '~/utils/times';
 import { clearLaunchState, loadLaunchState, saveLaunchState } from '~/utils/launch-storage';
 import type { PlayerListChartPoint } from '~/components/player-count-chart';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
-import RunningStatusDialog from '~/components/home/running-status-dialog';
 import ServerStatusPanel from '~/components/home/server-status-panel';
 import TypewriterText from '~/components/typewriter-text';
 
@@ -184,7 +183,6 @@ export default function Home() {
 	const [launchMode, setLaunchMode] = useState<LaunchMode>('oneclick');
 	const [launchDialogOpen, setLaunchDialogOpen] = useState(false);
 	const [launchTriggering, setLaunchTriggering] = useState(false);
-	const [runningDialogOpen, setRunningDialogOpen] = useState(false);
 	// deploy 任务完成到 start_server 任务创建之间没有运行中的任务，
 	// 但启动流程尚未结束：用这个标记让状态卡片保持「正在启动」。
 	const [launchHandoff, setLaunchHandoff] = useState(false);
@@ -588,16 +586,15 @@ export default function Home() {
 		instance,
 		instanceStatus
 	});
-	const name = user?.username || '冒险者';
 	const title =
 		stage === 'unbound'
-			? `还剩最后一步，${name}`
+			? '还剩最后一步'
 			: stage === 'online'
-				? `欢迎回来，${name}`
+				? '欢迎回来'
 				: stage === 'launching'
-					? `稍后见，${name}`
+					? '稍后见'
 					: stage === 'ready'
-						? `随时准备开始，${name}`
+						? '随时准备开始'
 						: '似乎出了些问题';
 	const address = instance?.ip ?? null;
 
@@ -842,8 +839,8 @@ export default function Home() {
 													<CopyIcon className="size-4" />
 													复制 IP 地址
 												</Button>
-												<Button size="lg" variant="secondary" onPress={() => setRunningDialogOpen(true)}>
-													运行状态
+												<Button size="lg" variant="secondary" onPress={() => navigate('/chat')}>
+													去聊天
 												</Button>
 											</div>
 										)
@@ -1040,13 +1037,6 @@ export default function Home() {
 				error={launchTask.error}
 				launching={launchTriggering}
 				onConfirm={handleConfirmLaunch}
-			/>
-
-			<RunningStatusDialog
-				open={runningDialogOpen}
-				onOpenChange={setRunningDialogOpen}
-				online={serverOnline}
-				playerCount={playerCount}
 			/>
 		</div>
 	);

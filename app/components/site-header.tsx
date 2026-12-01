@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
 	Avatar,
 	Button,
@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { UserContext } from '~/contexts/user';
 import { useTheme } from '~/contexts/theme';
-import { NAV_ITEMS } from '~/consts/nav';
 import { Auth } from '~/utils/auth';
 import Dialog from '~/components/dialog';
 
@@ -75,7 +74,6 @@ function ThemeToggle() {
 export default function SiteHeader() {
 	const user = useContext(UserContext);
 	const { isDark, toggle } = useTheme();
-	const { pathname } = useLocation();
 	const navigate = useNavigate();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [logoutOpen, setLogoutOpen] = useState(false);
@@ -101,26 +99,6 @@ export default function SiteHeader() {
 			<header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
 				<div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
 					<Logo />
-
-					<nav className="ml-6 hidden items-center gap-1 md:flex">
-						{NAV_ITEMS.map(item => {
-							const active = item.match(pathname);
-							return (
-								<Link
-									key={item.to}
-									to={item.to}
-									className={
-										'rounded-full px-3.5 py-2 text-sm font-medium transition-colors ' +
-										(active
-											? 'bg-accent-soft text-accent-soft-foreground'
-											: 'text-muted hover:bg-surface-secondary hover:text-foreground')
-									}
-								>
-									{item.label}
-								</Link>
-							);
-						})}
-					</nav>
 
 					<div className="ml-auto flex items-center gap-1">
 						<ThemeToggle />
@@ -194,26 +172,6 @@ export default function SiteHeader() {
 									</div>
 								</div>
 							</div>
-
-							<nav className="flex flex-col gap-1">
-								{NAV_ITEMS.map(item => {
-									const active = item.match(pathname);
-									return (
-										<button
-											key={item.to}
-											onClick={() => go(item.to)}
-											className={
-												'rounded-xl px-4 py-3 text-left text-base font-medium transition-colors ' +
-												(active
-													? 'bg-accent-soft text-accent-soft-foreground'
-													: 'hover:bg-surface-secondary')
-											}
-										>
-											{item.label}
-										</button>
-									);
-								})}
-							</nav>
 
 							<div className="h-px bg-separator" />
 

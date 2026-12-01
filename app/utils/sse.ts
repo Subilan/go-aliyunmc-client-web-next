@@ -44,10 +44,15 @@ export function connectTaskSSE(
 				return;
 			}
 
-			if (!response.ok) {
-				handlers.onError(new Error(`SSE connection failed: ${response.status}`));
+			if (response.ok) return;
+			const error = new Error(`SSE connection failed: ${response.status}`);
+			// 4xx（如任务不存在）重试无意义；5xx/网关错误交给库自动重试。
+			if (response.status >= 400 && response.status < 500) {
+				handlers.onError(error);
 				controller.abort();
+				return;
 			}
+			throw error;
 		},
 		onmessage(event) {
 			try {
@@ -88,10 +93,17 @@ export function connectStateSSE<T>(
 		signal: controller.signal,
 		credentials: 'include',
 		async onopen(response) {
-			if (!response.ok) {
-				handlers.onError(new Error(`SSE connection failed: ${response.status}`));
+			if (response.ok) return;
+			const error = new Error(`SSE connection failed: ${response.status}`);
+			// 未登录/无权限等 4xx 重试也无济于事，直接关闭；
+			// 其他错误（后端重启时的 5xx、网关错误）交给库自动重试，
+			// 否则一次失败的建连会让卡片数据在本次页面生命周期内永远不再更新。
+			if (response.status >= 400 && response.status < 500) {
+				handlers.onError(error);
 				controller.abort();
+				return;
 			}
+			throw error;
 		},
 		onmessage(event) {
 			try {

@@ -36,6 +36,7 @@ import { useStateSSE } from '~/hooks/useStateSSE';
 import { useTaskSSE } from '~/hooks/useTaskSSE';
 import { useMediaQuery } from '~/hooks/useMediaQuery';
 import { Times } from '~/utils/times';
+import { clearLaunchState, loadLaunchState, saveLaunchState } from '~/utils/launch-storage';
 import type { PlayerListChartPoint } from '~/components/player-count-chart';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
 import RunningStatusDialog from '~/components/home/running-status-dialog';
@@ -146,9 +147,6 @@ export default function Home() {
 	const isStartShortcut = location.pathname === '/start';
 
 	const [instance, setInstance] = useState<Instance | null>(null);
-	const [instanceStatus, setInstanceStatus] = useState('...');
-	const [serverOnline, setServerOnline] = useState(false);
-	const [playerCount, setPlayerCount] = useState(0);
 	const [chartData, setChartData] = useState<PlayerListChartPoint[]>([]);
 	const [initialLoading, setInitialLoading] = useState(true);
 	const [refreshing, setRefreshing] = useState(false);
@@ -156,7 +154,6 @@ export default function Home() {
 	const [ownStatsLoading, setOwnStatsLoading] = useState(false);
 	const [topPlayers, setTopPlayers] = useState<LeaderboardEntry[]>([]);
 	const [latestUpdates, setLatestUpdates] = useState<ChangelogItem[]>([]);
-	const [spotSnapshot, setSpotSnapshot] = useState<SpotInterruptionState | null>(null);
 
 	const [launchTaskId, setLaunchTaskId] = useState<number | null>(null);
 	const [launchMode, setLaunchMode] = useState<LaunchMode>('oneclick');
@@ -198,32 +195,61 @@ export default function Home() {
 		'spot_interruption_update'
 	);
 
+	// 状态卡片的数据全部从同一份快照推导，而不是 REST 与 SSE 各自维护一份 state：
+	// 刷新时两者并发更新，后到的旧值不会把较新的状态覆盖回去，渲染也不需要额外一帧。
+	const serverSnapshot = srvSSE.value;
+	const serverOnline = serverSnapshot
+		? !serverSnapshot.Error && serverSnapshot.Value.online
+		: false;
+	const playerCount =
+		serverSnapshot && !serverSnapshot.Error ? serverSnapshot.Value.playerCount : 0;
+	// 实例状态在快照出错时仍保留后端最后一次成功获取的值：
+	// 该值用于展示「运行中/已关闭」，与实例本身是否存在是两回事。
+	const instanceStatus = instSSE.value ? instSSE.value.Value : '...';
+	const spotState = spotSSE.value && !spotSSE.value.Error ? spotSSE.value.Value : null;
+
+	const applyServerSnapshot = srvSSE.applySnapshot;
+	const applyInstanceSnapshot = instSSE.applySnapshot;
+	const applySpotSnapshot = spotSSE.applySnapshot;
+
+	// 曲线数据没有 SSE 推送，刷新时的快照请求与在线期间的轮询可能乱序返回；
+	// 记录请求序号，只让较新的请求结果写入，避免旧响应把新采样覆盖回去。
+	const chartSeqRef = useRef(0);
+	const chartAppliedSeqRef = useRef(0);
+	const applyChartData = useCallback((seq: number, points: PlayerListChartPoint[]) => {
+		if (seq < chartAppliedSeqRef.current) return;
+		chartAppliedSeqRef.current = seq;
+		setChartData(recentChartPoints(points));
+	}, []);
+
 	const refreshAll = useCallback(async (silent = false) => {
 		if (!silent) setRefreshing(true);
-		const [srvRes, chartRes, instRes, instStatusRes, spotRes] = await Promise.all([
-			getServerStatus(),
-			getPlayerListHistory(),
-			getActiveInstance(),
-			getInstanceStatus(),
-			getSpotInterruption()
-		]);
-		if (srvRes.error === null) {
-			setServerOnline(srvRes.data!.Value.online);
-			setPlayerCount(srvRes.data!.Value.playerCount);
+		const chartSeq = ++chartSeqRef.current;
+		try {
+			const [srvRes, chartRes, instRes, instStatusRes, spotRes] = await Promise.all([
+				getServerStatus(),
+				getPlayerListHistory(),
+				getActiveInstance(),
+				getInstanceStatus(),
+				getSpotInterruption()
+			]);
+			// REST 快照和 SSE 推送走同一个入口，由 UpdatedAt 决定是否采纳，
+			// 刷新时两者并发返回也不会让旧状态覆盖新状态。
+			if (srvRes.error === null) applyServerSnapshot(srvRes.data!);
+			if (chartRes.error === null) applyChartData(chartSeq, chartRes.data!);
+			if (instRes.error === null) {
+				setInstance(instRes.data);
+			} else if (instRes.status === 404) {
+				// 只有确定「没有活跃实例」时才清空；网络/服务端瞬时错误保留已有信息。
+				setInstance(null);
+			}
+			if (instStatusRes.error === null) applyInstanceSnapshot(instStatusRes.data!);
+			if (spotRes.error === null) applySpotSnapshot(spotRes.data!);
+		} finally {
+			setInitialLoading(false);
+			if (!silent) setRefreshing(false);
 		}
-		if (chartRes.error === null) {
-			setChartData(recentChartPoints(chartRes.data!));
-		}
-		if (instRes.error === null) {
-			setInstance(instRes.data);
-		} else {
-			setInstance(null);
-		}
-		if (instStatusRes.error === null) setInstanceStatus(instStatusRes.data!.Value);
-		if (spotRes.error === null) setSpotSnapshot(spotRes.data!.Value);
-		setInitialLoading(false);
-		if (!silent) setRefreshing(false);
-	}, []);
+	}, [applyServerSnapshot, applyInstanceSnapshot, applySpotSnapshot, applyChartData]);
 
 	const clearLaunchTimer = useCallback(() => {
 		if (launchTimerRef.current !== null) {
@@ -258,6 +284,18 @@ export default function Home() {
 		return () => {
 			if (launchTimerRef.current !== null) window.clearTimeout(launchTimerRef.current);
 		};
+	}, []);
+
+	// 页面刷新会丢失组件内状态；启动任务仍在后台运行时，从会话存储恢复跟踪，
+// 状态卡片会因 launching 继续留在欢迎卡片外，进度弹窗也仍可重新打开。
+	const restoredLaunchRef = useRef(false);
+	useEffect(() => {
+		if (restoredLaunchRef.current) return;
+		restoredLaunchRef.current = true;
+		const stored = loadLaunchState();
+		if (!stored) return;
+		setLaunchTaskId(stored.taskId);
+		setLaunchMode(stored.mode);
 	}, []);
 
 	useEffect(() => {
@@ -339,11 +377,15 @@ export default function Home() {
 		const poll = async () => {
 			if (inFlight) return;
 			inFlight = true;
-			const res = await getPlayerListHistory();
-			inFlight = false;
-			if (cancelled) return;
-			if (res.error === null) setChartData(recentChartPoints(res.data));
-			timer = window.setTimeout(poll, CHART_POLL_MS);
+			const seq = ++chartSeqRef.current;
+			try {
+				const res = await getPlayerListHistory();
+				if (!cancelled && res.error === null) applyChartData(seq, res.data);
+			} finally {
+				inFlight = false;
+				// 请求失败（网络中断等）也要继续轮询，而不是让曲线永久停在旧数据。
+				if (!cancelled) timer = window.setTimeout(poll, CHART_POLL_MS);
+			}
 		};
 
 		const onVisibilityChange = () => {
@@ -362,7 +404,7 @@ export default function Home() {
 			if (timer !== null) window.clearTimeout(timer);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 		};
-	}, [serverOnline]);
+	}, [serverOnline, applyChartData]);
 
 	useEffect(() => {
 		if (!user?.whitelist_uuid) {
@@ -402,23 +444,18 @@ export default function Home() {
 	}, []);
 
 	useEffect(() => {
-		if (!srvSSE.value) return;
-		if (srvSSE.value.Error) {
-			setServerOnline(false);
-			setPlayerCount(0);
-		} else {
-			setServerOnline(srvSSE.value.Value.online);
-			setPlayerCount(srvSSE.value.Value.playerCount);
-		}
-	}, [srvSSE.value]);
-
-	useEffect(() => {
-		if (!instSSE.value) return;
-		if (instSSE.value.Error) {
-			getActiveInstance().then(res => setInstance(res.error === null ? res.data : null));
-		} else {
-			setInstanceStatus(instSSE.value.Value);
-		}
+		const snapshot = instSSE.value;
+		if (!snapshot?.Error) return;
+		// 实例状态快照失败时，确认活跃实例是否仍然存在；瞬时错误不要清掉实例信息。
+		let cancelled = false;
+		getActiveInstance().then(res => {
+			if (cancelled) return;
+			if (res.error === null) setInstance(res.data);
+			else if (res.status === 404) setInstance(null);
+		});
+		return () => {
+			cancelled = true;
+		};
 	}, [instSSE.value]);
 
 	useEffect(() => {
@@ -441,6 +478,7 @@ export default function Home() {
 
 		if (launchTask.error) {
 			toast.danger('启动失败：' + launchTask.error);
+			clearLaunchState();
 			endLaunchSession();
 			refreshAll(true);
 			return;
@@ -448,6 +486,9 @@ export default function Home() {
 
 		if (launchMode === 'deploy') {
 			toast.info('环境部署完成，正在启动服务器…');
+			// 先清掉已完成的部署任务：若刷新发生在下一步请求途中，宁可暂时不跟踪，
+			// 也不要让刷新后的页面把 start_server 再触发一次。
+			clearLaunchState();
 			triggerTask('start_server', {}).then(res => {
 				if (res.error !== null || !res.data) {
 					toast.danger('启动服务器失败：' + (res.error ?? '未知错误'));
@@ -455,6 +496,7 @@ export default function Home() {
 					refreshAll(true);
 					return;
 				}
+				saveLaunchState(res.data.ID, 'start_server');
 				setLaunchMode('start_server');
 				setLaunchTaskId(res.data.ID);
 				beginLaunchSession();
@@ -464,6 +506,7 @@ export default function Home() {
 		}
 
 		toast.success(launchMode === 'oneclick' ? '游戏已就绪，快进入服务器吧' : '服务器已启动');
+		clearLaunchState();
 		endLaunchSessionSoon();
 		refreshAll(true);
 	}, [
@@ -496,8 +539,6 @@ export default function Home() {
 		instanceStatus === 'Pending' ||
 		instanceStatus === 'Stopping';
 
-	const spotState =
-		spotSSE.value && !spotSSE.value.Error ? spotSSE.value.Value : spotSnapshot;
 	const status = statusLabel({ online: serverOnline, launching, instance, instanceStatus });
 	const address = instance?.ip ?? null;
 
@@ -566,6 +607,7 @@ export default function Home() {
 			setLaunchDialogOpen(true);
 			return;
 		}
+		clearLaunchState();
 		setLaunchTaskId(null);
 		setLaunchMode(derivedMode);
 		setLaunchDialogOpen(true);
@@ -598,6 +640,7 @@ export default function Home() {
 				? { useDefaultVSwitch: true, startWhenCreated: true }
 				: {};
 
+		clearLaunchState();
 		const res = await triggerTask(
 			launchMode === 'oneclick' ? 'oneclick_start_game' : launchMode,
 			args
@@ -611,6 +654,7 @@ export default function Home() {
 			return;
 		}
 
+		saveLaunchState(res.data.ID, launchMode);
 		setLaunchTaskId(res.data.ID);
 		// 启动已开始，默认收起进度弹窗，让首页可以看到状态卡片飞出；状态卡片右上角的「启动进度」可重新打开。
 		setLaunchDialogOpen(false);

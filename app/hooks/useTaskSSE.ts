@@ -26,8 +26,15 @@ export function useTaskSSE(taskId: number | null) {
 		let mounted = true;
 
 		async function loadAndConnect() {
-			const { data: task } = await getTask(taskId!);
-			if (!task || !mounted) return;
+			const res = await getTask(taskId!);
+			if (!mounted) return;
+			// 任务已不存在或取数失败时也要给出结束状态，否则界面会一直停在“执行中”。
+			if (res.error !== null || !res.data) {
+				setError(res.error ?? '无法获取任务状态');
+				setDone(true);
+				return;
+			}
+			const task = res.data;
 
 			setStatus(task.status);
 

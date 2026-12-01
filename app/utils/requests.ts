@@ -36,10 +36,18 @@ async function req<T = any>(
 	options: RequestInit,
 	config: RequestConfig = {}
 ): Promise<Resp<T>> {
-	const result = await fetch(BASE_URL + url, {
-		...options,
-		credentials: 'include'
-	});
+	// fetch 在网络中断/代理不可用时会直接 reject。请求层统一以 {data, error} 元组
+	// 表达失败，避免 Promise.all 内的单个请求 reject 让整批数据（以及 loading 状态）
+	// 永远停在半途。
+	let result: Response;
+	try {
+		result = await fetch(BASE_URL + url, {
+			...options,
+			credentials: 'include'
+		});
+	} catch {
+		return { data: null, error: '网络连接失败，请稍后重试', status: 0 };
+	}
 
 	if (result?.status && result.status >= 500) {
 		console.error(`Request to ${url} failed with 5xx status ${result.status}`);

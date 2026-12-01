@@ -158,6 +158,16 @@
 	--avatar-radius: 20%;
 }
 
+/*
+ * HeroUI tints the toast title for every variant, but only success/warning/
+ * danger also tint the indicator icon. The accent (info) toast therefore drew
+ * a foreground-colored icon next to accent-colored text. Match the icon to
+ * the title, the same way the other variants do.
+ */
+.toast--accent .toast__indicator {
+	color: var(--accent-soft-foreground);
+}
+
 .no-scrollbar {
 	scrollbar-width: none;
 }

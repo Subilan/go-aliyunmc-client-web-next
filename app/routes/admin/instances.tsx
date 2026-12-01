@@ -11,7 +11,6 @@ import { toast } from '~/utils/toast';
 import {
 	AlertTriangleIcon,
 	ArchiveIcon,
-	CopyIcon,
 	DatabaseBackupIcon,
 	Loader2Icon,
 	PlayIcon,
@@ -602,18 +601,15 @@ export default function AdminInstancesPage() {
 								</InfoRow>
 								<InfoRow label="公网 IP">
 									{instance.ip ? (
-										<span className="inline-flex items-center gap-1.5 font-mono text-xs">
+										<button
+											type="button"
+											onClick={copyIp}
+											title="点击复制"
+											aria-label={`复制 IP ${instance.ip}`}
+											className="cursor-pointer font-mono text-xs underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+										>
 											{instance.ip}
-											<Button
-												isIconOnly
-												size="sm"
-												variant="ghost"
-												aria-label="复制 IP"
-												onPress={copyIp}
-											>
-												<CopyIcon className="size-3.5" />
-											</Button>
-										</span>
+										</button>
 									) : (
 										'—'
 									)}

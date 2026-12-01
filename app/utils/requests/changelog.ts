@@ -1,4 +1,4 @@
-import { get, post } from '~/utils/requests';
+import { get, post, patch, delResp } from '~/utils/requests';
 
 export interface ChangelogItem {
 	id: number;
@@ -34,6 +34,27 @@ export function getChangelogs(params?: {
 
 export function toggleLike(id: number) {
 	return post<{ liked: boolean; like_count: number }>(`/changelog/${id}/like`, {});
+}
+
+export interface ChangelogInput {
+	title: string;
+	body: string;
+	category: ChangelogItem['category'];
+}
+
+/** 创建一条更新日志（管理端）。 */
+export function createChangelog(input: ChangelogInput) {
+	return post<ChangelogItem>('/changelog', input);
+}
+
+/** 更新一条更新日志。后端只会写入非空字段。 */
+export function updateChangelog(id: number, input: Partial<ChangelogInput>) {
+	return patch<null>(`/changelog/${id}`, input);
+}
+
+/** 删除一条更新日志。 */
+export function deleteChangelog(id: number) {
+	return delResp<null>(`/changelog/${id}`);
 }
 
 export function categoryText(category: ChangelogItem['category']) {

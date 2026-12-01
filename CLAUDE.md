@@ -12,7 +12,9 @@ npm run typecheck    # Run tsc (no emit)
 
 ## Product scope
 
-This is the **player-facing** Seatide web app. It intentionally keeps only features that matter to players:
+This app has two surfaces: the **player-facing** Seatide experience and a dedicated **admin console** at `/admin` (rendered under the hash router as `#/admin`).
+
+Player features:
 
 - 一键启动游戏（首页）
 - 玩家个人统计（`/stats`, `/stats/:uuid`）
@@ -21,13 +23,23 @@ This is the **player-facing** Seatide web app. It intentionally keeps only featu
 - 更新日志（`/updates`，只读展示与点赞）
 - 个人资料（`/profile`）
 
-Admin/operator surfaces (tasks, ECS candidates, user management, server countdown, changelog management, economy) were removed from this app. The backend API is unchanged; those features are expected to move to a dedicated admin console. Do not re-introduce their front-end routes or request modules here without being asked.
+Admin console (`/admin`, operators and superusers only):
+
+- 管理概览（`/admin`）
+- 实例管理（`/admin/instances`）：创建/部署/启停实例、启动/关闭服务器、备份、归档、删除实例、关服倒计时、抢占式回收保护
+- 任务管理（`/admin/tasks`）：任务统计、运行中任务、输出查看、中止
+- 用户管理（`/admin/users`）：列表、搜索、封禁/解封、创建用户、角色变更
+- 更新日志管理（`/admin/changelogs`）：发布、编辑、删除
+
+Admin request modules live in `app/utils/requests/` (`ban.ts`, `bss.ts`, `permissions.ts`, `server-countdown.ts`) alongside the existing task/instance/server/changelog modules. Player routes must stay player-facing; put new operator tooling under `/admin` rather than adding it back to the player layout.
 
 ## Architecture
 
 This is a React Router 7 SPA (SSR disabled via `react-router.config.ts`). The backend API is at `http://localhost:45678`; development requests go through the Vite `/api` proxy to `/api/lab-v1`.
 
-**Routing** (`app/routes.ts`): `layout/app.tsx` wraps all authenticated routes and renders the top navigation + footer:
+The router is created with `createHashRouter`, so all product paths appear after `#/` in the address bar (for example `/#/admin/instances`).
+
+**Routing** (`app/routes.ts`): `layout/app.tsx` wraps all authenticated player routes and renders the top navigation + footer:
 - `/` → `routes/home.tsx` (player hub / one-click launch)
 - `/start` → reuses `home.tsx` as a shareable shortcut: once data loads it opens the launch flow and replaces the URL with `/`
 - `/stats` → `routes/stats-index.tsx` (redirects to the player's own stats or prompts for a whitelist binding)
@@ -38,11 +50,21 @@ This is a React Router 7 SPA (SSR disabled via `react-router.config.ts`). The ba
 - `/profile` → `routes/profile.tsx`
 - `/lor` → `routes/lor.tsx`, the standalone login/register page outside the app layout
 
-There is no sidebar; player navigation is a sticky top header (`components/site-header.tsx`) with a mobile drawer and a light/dark theme toggle.
+The admin console is a sibling route tree under `layout/admin.tsx`, outside the player layout:
+
+- `/admin` → `routes/admin/overview.tsx`
+- `/admin/instances` → `routes/admin/instances.tsx`
+- `/admin/tasks` → `routes/admin/tasks.tsx`
+- `/admin/users` → `routes/admin/users.tsx`
+- `/admin/changelogs` → `routes/admin/changelogs.tsx`
+
+`adminLoader` reuses `Auth.getUser()`, redirects unauthenticated users to the login page, redirects basic users to `/`, and loads `UserPermissions` for button-level gating. The admin layout provides `UserContext` + `PermissionsContext` and renders its own sticky header (`components/admin/admin-header.tsx`).
+
+There is no sidebar; player navigation is a sticky top header (`components/site-header.tsx`) with a mobile drawer and a light/dark theme toggle. Operators and superusers also get a「管理控制台」entry in the account dropdown and mobile drawer.
 
 **Auth flow** (`app/utils/auth.ts`): The `Auth` object caches the user in memory and deduplicates concurrent `getUser()` calls. The layout route's `clientLoader` calls `Auth.isLoggedIn()` and redirects to `/lor` (mapped as `/login` by the server), preserving the target path as `?redirect=` via `app/utils/login-redirect.ts`. The login page does the inverse for already-authenticated users.
 
-**Request layer**: `app/utils/requests.ts` provides `get`, `post`, `put`, `patch`, `del` helpers wrapping `fetch` with `credentials: 'include'`. Results are `{data, error}` tuples where exactly one is non-null. Individual API calls live in `app/utils/requests/`, aggregated in `Req.ts`.
+**Request layer**: `app/utils/requests.ts` provides `get`, `post`, `put`, `patch`, `del` and `delResp` helpers wrapping `fetch` with `credentials: 'include'`. Results are `{data, error}` tuples where exactly one is non-null. Pass `allowEmpty` for endpoints that return a successful body-less response (the task interrupt endpoint returns `202` with no JSON); use `delResp` when a delete's error message needs to be shown. Individual API calls live in `app/utils/requests/`, aggregated in `Req.ts`.
 
 **Launch flow** (`routes/home.tsx` + `components/home/launch-dialog.tsx`): The home page derives the launch mode from the active instance and server state:
 - no instance → `oneclick_start_game`
@@ -55,7 +77,7 @@ On desktop (`≥1024px`), the server status card is rendered in an absolutely po
 
 **SSE**: `app/utils/sse.ts` provides `connectTaskSSE` and `connectStateSSE` using `@microsoft/fetch-event-source`. Hooks: `useTaskSSE(taskId)` for launch progress, `useStateSSE(path, snapshotEvent, updateEvent)` for server status, instance status, and spot-interruption protection state. Both reconnect on visibility changes and clean up on unmount.
 
-**State & context**: `UserContext` holds the current `User | null`; `McTranslationContext` holds Minecraft translation data for stat names; `ThemeContext` (`contexts/theme.tsx`) owns light/dark mode, applies `data-theme`/`.dark` to `<html>`, and persists the choice in `localStorage` under `seatide-theme`. The inline script in `index.html` applies the stored theme before React mounts to avoid a flash. `useStateNamed` returns `{current, set}` and is used in a few legacy components.
+**State & context**: `UserContext` holds the current `User | null`; `McTranslationContext` holds Minecraft translation data for stat names; `PermissionsContext` (`contexts/permissions.ts`) holds the admin console's `UserPermissions`; `ThemeContext` (`contexts/theme.tsx`) owns light/dark mode, applies `data-theme`/`.dark` to `<html>`, and persists the choice in `localStorage` under `seatide-theme`. The inline script in `index.html` applies the stored theme before React mounts to avoid a flash. `useStateNamed` returns `{current, set}` and is used in a few legacy components.
 
 **UI stack**: HeroUI v3 (`@heroui/react` + `@heroui/styles`) on Tailwind CSS v4, plus lucide-react icons. HeroUI v3 uses compound components (`Card.Header`, `Tabs.Tab`, …) and no provider for components. Theme tokens are overridden in `app/app.css` (a sea-toned accent, `--background`, `--surface`, etc.) on top of HeroUI's default theme.
 
@@ -71,7 +93,7 @@ Dialogs use the local `components/dialog.tsx` portal wrapper built from HeroUI p
 
 **Empty states**: Use `components/empty-state.tsx` (`EmptyState` and `LoadingEmptyState`). For loading, prefer HeroUI `Skeleton` blocks that mirror the eventual layout over a spinner, especially on the home hero and stats page.
 
-**Table loading**: There are no tables in the current player UI; leaderboard rows use skeleton blocks while loading.
+**Table loading**: The player UI has no tables; leaderboard rows use skeleton blocks while loading. Admin list pages use HeroUI `Table` with `TableSkeletonRows` (`components/admin/admin-ui.tsx`) while fetching, and `PaginationBar` for 0-indexed pagination.
 
 **Card refresh**: The home page owns its refresh state and exposes a refresh button; leaf components do not manage independent refresh spinners.
 

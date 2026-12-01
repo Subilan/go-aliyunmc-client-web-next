@@ -1,7 +1,13 @@
 import { createHashRouter } from 'react-router';
 import AppLayout, { appLoader } from '~/layout/app';
+import AdminLayout, { adminLoader } from '~/layout/admin';
 import RootLayout from '~/layout/root';
 import { ErrorBoundary } from '~/root';
+import AdminChangelogs from '~/routes/admin/changelogs';
+import AdminInstances from '~/routes/admin/instances';
+import AdminOverview from '~/routes/admin/overview';
+import AdminTasks from '~/routes/admin/tasks';
+import AdminUsers from '~/routes/admin/users';
 import GameStatistics from '~/routes/game-statistics';
 import Home from '~/routes/home';
 import Leaderboard from '~/routes/leaderboard';
@@ -21,6 +27,19 @@ export const router = createHashRouter([
 				path: 'lor',
 				Component: Lor,
 				loader: lorLoader.itself
+			},
+			{
+				// 独立的管理控制台，使用自己的导航与权限守卫。
+				path: 'admin',
+				Component: AdminLayout,
+				loader: adminLoader.itself,
+				children: [
+					{ index: true, Component: AdminOverview },
+					{ path: 'instances', Component: AdminInstances },
+					{ path: 'tasks', Component: AdminTasks },
+					{ path: 'users', Component: AdminUsers },
+					{ path: 'changelogs', Component: AdminChangelogs }
+				]
 			},
 			{
 				Component: AppLayout,

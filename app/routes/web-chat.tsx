@@ -1,29 +1,39 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { MetaArgs } from 'react-router';
-import { Avatar, Button, Card, Chip, Input } from '@heroui/react';
+import { Avatar, Button, Card, Chip, Input, ListBox, Select } from '@heroui/react';
 import {
 	MessageCircleIcon,
 	SendIcon,
+	SettingsIcon,
+	Trash2Icon,
 	TriangleAlertIcon,
 	WifiOffIcon
 } from 'lucide-react';
 import { MessageText } from 'pixelarticons/react/MessageText.js';
 import PageHeader from '~/components/page-header';
-import EmptyState, { LoadingEmptyState } from '~/components/empty-state';
+import Dialog from '~/components/dialog';
+import PreferenceSwitch from '~/components/preference-switch';
+import EmptyState from '~/components/empty-state';
 import { UserContext } from '~/contexts/user';
 import getChatToken from '~/utils/requests/chat-token';
+import {
+	clearChatHistory,
+	getChatHistoryStats,
+	loadChatHistory,
+	loadChatPlayerName,
+	loadChatSettings,
+	saveChatHistory,
+	saveChatPlayerName,
+	saveChatSettings,
+	type ChatAlignment,
+	type ChatHistoryStats,
+	type ChatMessage,
+	type ChatSettings
+} from '~/utils/chat-storage';
 
 const WS_HOST = 'play.seatide.net';
 const WS_PORT = '33795';
-
-interface ChatMessage {
-	type: string;
-	source: string;
-	player: string;
-	content: string;
-	timestamp: number;
-}
 
 type ConnectionStatus = 'connecting' | 'connected' | 'disconnected';
 
@@ -54,7 +64,21 @@ function formatTime(ts: number) {
 	});
 }
 
-function MessageBubble({ msg, selfName }: { msg: ChatMessage; selfName: string }) {
+function formatBytes(bytes: number) {
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+	return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+function MessageBubble({
+	msg,
+	selfName,
+	selfAlign
+}: {
+	msg: ChatMessage;
+	selfName: string;
+	selfAlign: ChatAlignment;
+}) {
 	const time = formatTime(msg.timestamp);
 
 	if (msg.type === 'error') {
@@ -79,9 +103,10 @@ function MessageBubble({ msg, selfName }: { msg: ChatMessage; selfName: string }
 
 	const isWeb = msg.source === 'web';
 	const isSelf = isWeb && !!selfName && msg.player === selfName;
+	const reverse = isSelf && selfAlign === 'right';
 
 	return (
-		<div className={`flex items-end gap-2 ${isSelf ? 'flex-row-reverse' : ''}`}>
+		<div className={`flex items-end gap-2 ${reverse ? 'flex-row-reverse' : ''}`}>
 			<Avatar size="sm" className="shrink-0">
 				<Avatar.Image
 					alt={msg.player}
@@ -91,10 +116,12 @@ function MessageBubble({ msg, selfName }: { msg: ChatMessage; selfName: string }
 					{msg.player.slice(0, 2).toUpperCase()}
 				</Avatar.Fallback>
 			</Avatar>
-			<div className={`max-w-[78%] ${isSelf ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
+			<div
+				className={`max-w-[78%] ${reverse ? 'items-end' : 'items-start'} flex flex-col gap-1`}
+			>
 				<div
 					className={`flex items-center gap-1.5 text-[11px] text-muted ${
-						isSelf ? 'flex-row-reverse' : ''
+						reverse ? 'flex-row-reverse' : ''
 					}`}
 				>
 					<span className="font-medium text-foreground">{msg.player}</span>
@@ -111,9 +138,9 @@ function MessageBubble({ msg, selfName }: { msg: ChatMessage; selfName: string }
 				<div
 					className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
 						isSelf
-							? 'rounded-br-md bg-accent text-accent-foreground'
-							: 'rounded-bl-md bg-surface-secondary text-foreground'
-					}`}
+							? 'bg-accent text-accent-foreground'
+							: 'bg-surface-secondary text-foreground'
+					} ${reverse ? 'rounded-br-md' : 'rounded-bl-md'}`}
 				>
 					{msg.content}
 				</div>
@@ -126,10 +153,14 @@ export default function WebChat() {
 	const user = useContext(UserContext);
 	const navigate = useNavigate();
 	const uuid = user?.whitelist_uuid;
-	const [playername, setPlayername] = useState('');
+	const [playername, setPlayername] = useState(loadChatPlayerName);
 	const [text, setText] = useState('');
 	const [status, setStatus] = useState<ConnectionStatus>('connecting');
-	const [messages, setMessages] = useState<ChatMessage[]>([]);
+	const [messages, setMessages] = useState<ChatMessage[]>(loadChatHistory);
+	const [settings, setSettings] = useState<ChatSettings>(loadChatSettings);
+	const [historyStats, setHistoryStats] = useState<ChatHistoryStats>(getChatHistoryStats);
+	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [confirmClear, setConfirmClear] = useState(false);
 	const wsRef = useRef<WebSocket | null>(null);
 	const logRef = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -154,6 +185,7 @@ export default function WebChat() {
 		}
 
 		setPlayername(data.playername);
+		saveChatPlayerName(data.playername);
 
 		const ws = new WebSocket(`wss://${WS_HOST}:${WS_PORT}/?token=${data.token}`);
 		wsRef.current = ws;
@@ -219,9 +251,34 @@ export default function WebChat() {
 		scrollToBottom();
 	}, [messages.length, scrollToBottom]);
 
+	useEffect(() => {
+		if (!settings.persist) return;
+		saveChatHistory(messages);
+		setHistoryStats(getChatHistoryStats());
+	}, [messages, settings.persist]);
+
+	useEffect(() => {
+		if (settingsOpen) setHistoryStats(getChatHistoryStats());
+	}, [settingsOpen]);
+
+	function updateSettings(patch: Partial<ChatSettings>) {
+		setSettings(prev => {
+			const next = { ...prev, ...patch };
+			saveChatSettings(next);
+			return next;
+		});
+	}
+
+	function removeLocalHistory() {
+		clearChatHistory();
+		setMessages([]);
+		setHistoryStats(getChatHistoryStats());
+		setConfirmClear(false);
+	}
+
 	function sendMessage() {
 		const value = text.trim();
-		if (!value || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN || !uuid) return;
+		if (!value || !uuid) return;
 
 		const msg: ChatMessage = {
 			type: 'chat',
@@ -230,6 +287,8 @@ export default function WebChat() {
 			content: value,
 			timestamp: Math.floor(Date.now() / 1000)
 		};
+
+		if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
 
 		wsRef.current.send(JSON.stringify({ player: uuid, content: value }));
 		setMessages(prev => [...prev, msg]);
@@ -249,13 +308,27 @@ export default function WebChat() {
 				info={<ChatInfo />}
 				actions={
 					uuid ? (
-						<Chip
-							size="sm"
-							variant="soft"
-							color={connected ? 'success' : connecting ? 'warning' : 'danger'}
-						>
-							{connected ? '已连接' : connecting ? '连接中' : '未连接'}
-						</Chip>
+						<>
+							{!connected && (
+								<Button
+									size="sm"
+									variant="tertiary"
+									onPress={connect}
+									isDisabled={connecting}
+								>
+									重连
+								</Button>
+							)}
+							<Button
+								isIconOnly
+								size="sm"
+								variant="ghost"
+								aria-label="聊天设置"
+								onPress={() => setSettingsOpen(true)}
+							>
+								<SettingsIcon className="size-4" />
+							</Button>
+						</>
 					) : undefined
 				}
 			/>
@@ -270,15 +343,10 @@ export default function WebChat() {
 					className="py-20"
 				/>
 			) : (
-				<Card className="flex h-[min(68dvh,720px)] min-h-[420px] flex-col overflow-hidden">
+				<Card className="flex h-[min(68dvh,720px)] min-h-[420px] flex-col overflow-hidden p-0">
 					<Card.Content className="flex min-h-0 flex-1 flex-col p-0">
 						<div ref={logRef} className="flex-1 overflow-y-auto px-4 py-4">
-							{connecting && messages.length === 0 ? (
-								<LoadingEmptyState
-									description="正在连接服务器…"
-									className="h-full py-0"
-								/>
-							) : status === 'disconnected' && messages.length === 0 ? (
+							{status === 'disconnected' && messages.length === 0 ? (
 								<EmptyState
 									icon={WifiOffIcon}
 									title="连接已断开"
@@ -304,13 +372,14 @@ export default function WebChat() {
 											key={`${msg.timestamp}-${msg.player}-${i}`}
 											msg={msg}
 											selfName={playername}
+											selfAlign={settings.alignment}
 										/>
 									))}
 								</div>
 							)}
 						</div>
 
-						{connected && (
+						{connected ? (
 							<div className="flex items-center gap-2 p-3">
 								<Input
 									ref={inputRef}
@@ -335,10 +404,108 @@ export default function WebChat() {
 									<SendIcon className="size-4" />
 								</Button>
 							</div>
+						) : (
+							<div className="relative flex h-16 shrink-0 items-center justify-center overflow-hidden">
+								<div
+									aria-hidden="true"
+									className="absolute inset-0 bg-gradient-to-t from-surface-secondary via-surface-secondary/50 to-transparent"
+								/>
+								<span className="relative text-xs font-medium text-muted">
+									{connecting ? '正在连接服务器…' : '未连接服务器'}
+								</span>
+							</div>
 						)}
 					</Card.Content>
 				</Card>
 			)}
+
+			<Dialog
+				open={settingsOpen}
+				onOpenChange={open => {
+					setSettingsOpen(open);
+					if (!open) setConfirmClear(false);
+				}}
+				title="聊天设置"
+				footer={
+					<Button variant="tertiary" onPress={() => setSettingsOpen(false)}>
+						完成
+					</Button>
+				}
+			>
+				<div className="flex flex-col divide-y divide-separator">
+					<div className="pb-4">
+						<PreferenceSwitch
+							title="持久存储聊天记录"
+							description="开启后，聊天记录会保存在当前浏览器，重新打开页面也能回看。"
+							selected={settings.persist}
+							onChange={value => updateSettings({ persist: value })}
+						/>
+					</div>
+
+					<div
+						className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
+							settings.persist ? 'py-4' : 'pt-4'
+						}`}
+					>
+						<div className="min-w-0">
+							<div className="text-sm font-medium">我的消息对齐方式</div>
+							<p className="mt-0.5 text-xs leading-relaxed text-muted">
+								决定你在聊天中发送的消息显示在左侧还是右侧。
+							</p>
+						</div>
+						<Select
+							aria-label="我的消息对齐方式"
+							selectedKey={settings.alignment}
+							onSelectionChange={key =>
+								updateSettings({ alignment: key as ChatAlignment })
+							}
+							className="w-full shrink-0 sm:w-40"
+						>
+							<Select.Trigger>
+								<Select.Value />
+								<Select.Indicator />
+							</Select.Trigger>
+							<Select.Popover>
+								<ListBox>
+									<ListBox.Item id="left" textValue="靠左">
+										靠左
+										<ListBox.ItemIndicator />
+									</ListBox.Item>
+									<ListBox.Item id="right" textValue="靠右">
+										靠右
+										<ListBox.ItemIndicator />
+									</ListBox.Item>
+								</ListBox>
+							</Select.Popover>
+						</Select>
+					</div>
+
+					{settings.persist && (
+						<div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
+							<div className="min-w-0">
+								<div className="text-sm font-medium">本地存储</div>
+								<p className="mt-0.5 text-xs leading-relaxed text-muted">
+									{historyStats.count > 0
+										? `已保存 ${historyStats.count} 条消息，占用 ${formatBytes(historyStats.bytes)}。`
+										: '当前没有保存的聊天记录。'}
+								</p>
+							</div>
+							<Button
+								variant={confirmClear ? 'danger' : 'danger-soft'}
+								className="shrink-0"
+								isDisabled={historyStats.count === 0}
+								onPress={() => {
+									if (confirmClear) removeLocalHistory();
+									else setConfirmClear(true);
+								}}
+							>
+								<Trash2Icon className="size-4" />
+								{confirmClear ? '确认清空？' : '清空'}
+							</Button>
+						</div>
+					)}
+				</div>
+			</Dialog>
 		</>
 	);
 }

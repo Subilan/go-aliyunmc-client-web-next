@@ -13,6 +13,7 @@ import {
 	LogOutIcon,
 	MenuIcon,
 	MoonIcon,
+	ShieldCheckIcon,
 	SunIcon,
 	UserRoundIcon
 } from 'lucide-react';
@@ -79,6 +80,7 @@ export default function SiteHeader() {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [logoutOpen, setLogoutOpen] = useState(false);
 	const [loggingOut, setLoggingOut] = useState(false);
+	const canAccessAdmin = user?.role === 'operator' || user?.role === 'superuser';
 
 	async function handleLogout() {
 		setLoggingOut(true);
@@ -139,9 +141,16 @@ export default function SiteHeader() {
 									<Dropdown.Menu
 										onAction={key => {
 											if (key === 'profile') navigate('/profile');
+											if (key === 'admin') navigate('/admin');
 											if (key === 'logout') setLogoutOpen(true);
 										}}
 									>
+										{canAccessAdmin && (
+											<Dropdown.Item id="admin" textValue="管理控制台">
+												<ShieldCheckIcon className="size-4 shrink-0 text-accent" />
+												<Label>管理控制台</Label>
+											</Dropdown.Item>
+										)}
 										<Dropdown.Item id="profile" textValue="个人资料">
 											<UserRoundIcon className="size-4 shrink-0 text-muted" />
 											<Label>个人资料</Label>
@@ -218,6 +227,16 @@ export default function SiteHeader() {
 							</Switch>
 
 							<div className="mt-auto flex flex-col gap-2">
+								{canAccessAdmin && (
+									<Button
+										variant="secondary"
+										className="w-full justify-start"
+										onPress={() => go('/admin')}
+									>
+										<ShieldCheckIcon className="size-4 text-accent" />
+										管理控制台
+									</Button>
+								)}
 								<Button
 									variant="secondary"
 									className="w-full justify-start"

@@ -16,6 +16,11 @@ export interface RequestConfig {
 	 * 用于校验当前密码这类请求：401 代表凭据错误，而不是会话失效。
 	 */
 	skipAuthRedirect?: boolean;
+	/**
+	 * 允许成功响应没有 JSON 响应体（例如返回 202 的任务中止接口）。
+	 * 默认情况下空响应体会被视为「未知返回结构」。
+	 */
+	allowEmpty?: boolean;
 }
 
 export function resetLoginRedirect() {
@@ -70,6 +75,9 @@ async function req<T = any>(
 	}
 
 	if (json === null) {
+		if (config.allowEmpty && text.trim() === '') {
+			return { data: null as unknown as T, error: null, status: result.status };
+		}
 		return { data: null, error: '未知返回结构', status: result.status };
 	}
 
@@ -145,6 +153,13 @@ export async function del(url: string) {
 	});
 
 	return result.error === null;
+}
+
+/** 与 del 相同，但返回完整响应，便于把后端错误信息展示给用户。 */
+export function delResp<T = any>(url: string) {
+	return req<T>(url, {
+		method: 'delete'
+	});
 }
 
 export async function put(url: string, body: Record<string, any>) {

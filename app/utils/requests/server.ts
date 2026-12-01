@@ -16,3 +16,8 @@ export async function queryServer() {
 		error: null
 	};
 }
+
+/** 通过 RCON 关闭 Minecraft 服务器。 */
+export function stopServer() {
+	return get<null>('/server/stop');
+}

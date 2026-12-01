@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import { Avatar, Button, Card, Chip, Input, ListBox, Select } from '@heroui/react';
@@ -157,6 +157,8 @@ export default function WebChat() {
 	const [text, setText] = useState('');
 	const [status, setStatus] = useState<ConnectionStatus>('connecting');
 	const [messages, setMessages] = useState<ChatMessage[]>(loadChatHistory);
+	// 页面打开时载入的本地记录条数，用于在其底部插入历史记录分隔线
+	const [historyCount, setHistoryCount] = useState(() => messages.length);
 	const [settings, setSettings] = useState<ChatSettings>(loadChatSettings);
 	const [historyStats, setHistoryStats] = useState<ChatHistoryStats>(getChatHistoryStats);
 	const [settingsOpen, setSettingsOpen] = useState(false);
@@ -272,6 +274,7 @@ export default function WebChat() {
 	function removeLocalHistory() {
 		clearChatHistory();
 		setMessages([]);
+		setHistoryCount(0);
 		setHistoryStats(getChatHistoryStats());
 		setConfirmClear(false);
 	}
@@ -368,12 +371,22 @@ export default function WebChat() {
 							) : (
 								<div className="space-y-4">
 									{messages.map((msg, i) => (
-										<MessageBubble
-											key={`${msg.timestamp}-${msg.player}-${i}`}
-											msg={msg}
-											selfName={playername}
-											selfAlign={settings.alignment}
-										/>
+										<Fragment key={`${msg.timestamp}-${msg.player}-${i}`}>
+											<MessageBubble
+												msg={msg}
+												selfName={playername}
+												selfAlign={settings.alignment}
+											/>
+											{i === historyCount - 1 && historyCount > 0 && (
+												<div className="flex items-center gap-3 py-1">
+													<div className="h-px flex-1 bg-separator" />
+													<span className="shrink-0 text-[11px] text-muted">
+														以上为过往聊天记录
+													</span>
+													<div className="h-px flex-1 bg-separator" />
+												</div>
+											)}
+										</Fragment>
 									))}
 								</div>
 							)}

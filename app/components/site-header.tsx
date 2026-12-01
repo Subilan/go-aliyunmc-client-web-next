@@ -147,16 +147,16 @@ export default function SiteHeader() {
 									>
 										{canAccessAdmin && (
 											<Dropdown.Item id="admin" textValue="管理控制台">
-												<ShieldCheckIcon className="size-4 shrink-0 text-accent" />
+												<ShieldCheckIcon className="size-4 shrink-0" />
 												<Label>管理控制台</Label>
 											</Dropdown.Item>
 										)}
 										<Dropdown.Item id="profile" textValue="个人资料">
-											<UserRoundIcon className="size-4 shrink-0 text-muted" />
+											<UserRoundIcon className="size-4 shrink-0" />
 											<Label>个人资料</Label>
 										</Dropdown.Item>
 										<Dropdown.Item id="logout" textValue="退出登录" variant="danger">
-											<LogOutIcon className="size-4 shrink-0" />
+											<LogOutIcon className="size-4 shrink-0 text-danger" />
 											<Label>退出登录</Label>
 										</Dropdown.Item>
 									</Dropdown.Menu>

@@ -1,6 +1,6 @@
 import { type Ref } from 'react';
-import { Button, Skeleton } from '@heroui/react';
-import { CopyIcon, LoaderCircleIcon, RefreshCwIcon, UsersIcon, WifiOffIcon } from 'lucide-react';
+import { Button, Skeleton, Spinner } from '@heroui/react';
+import { RefreshCwIcon, WifiOffIcon } from 'lucide-react';
 import PlayerCountChart, { type PlayerListChartPoint } from '~/components/player-count-chart';
 import type { Instance } from '~/types/Instance';
 
@@ -20,20 +20,10 @@ export interface ServerStatusPanelProps {
 	loading: boolean;
 	instance: Instance | null;
 	instanceStatus: string;
-	/** 复制服务器地址，仅在在线状态下展示该操作。 */
-	onCopy: () => void;
-	/** 打开运行状态弹窗。 */
-	onOpenRunning: () => void;
-	/** 无可用地址时禁用复制按钮。 */
-	copyDisabled?: boolean;
 	/** 刷新服务器与实例状态。 */
 	onRefresh: () => void;
 	/** 刷新进行中，按钮显示转圈并禁用。 */
 	refreshing?: boolean;
-	/** 启动任务进行中，在卡片右上角显示「启动进度」按钮。 */
-	launching?: boolean;
-	/** 打开启动进度弹窗。 */
-	onOpenLaunchProgress?: () => void;
 	/** 卡片已离开欢迎卡片、独立并排显示时使用更高的投影。 */
 	floating?: boolean;
 	/** 卡片由首页浮层约束高度时填满浮层；内容顶部对齐。 */
@@ -66,46 +56,16 @@ export default function ServerStatusPanel(props: ServerStatusPanelProps) {
 							<Skeleton className="h-5 w-24 rounded-md" />
 						) : (
 							<>
-								<span className={`size-2.5 shrink-0 rounded-full ${toneDot[status.tone]}`} />
+								{status.tone === 'accent' ? (
+									<Spinner size="sm" color="accent" aria-label="正在启动" className="shrink-0" />
+								) : (
+									<span className={`size-2.5 shrink-0 rounded-full ${toneDot[status.tone]}`} />
+								)}
 								<span className="truncate text-sm font-medium">{status.text}</span>
 							</>
 						)}
 					</div>
 					<div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-						{props.launching && (
-							<Button
-								size="sm"
-								variant="secondary"
-								onPress={props.onOpenLaunchProgress}
-								className="whitespace-nowrap"
-							>
-								<LoaderCircleIcon className="size-3.5 animate-spin" />
-								启动进度
-							</Button>
-						)}
-						{online && (
-							<>
-								<Button
-									size="sm"
-									variant="tertiary"
-									onPress={props.onCopy}
-									isDisabled={props.copyDisabled}
-									className="whitespace-nowrap"
-								>
-									<CopyIcon className="size-3.5" />
-									复制 IP 地址
-								</Button>
-								<Button
-									size="sm"
-									variant="tertiary"
-									onPress={props.onOpenRunning}
-									className="whitespace-nowrap"
-								>
-									<UsersIcon className="size-3.5" />
-									运行状态
-								</Button>
-							</>
-						)}
 						<Button
 							size="sm"
 							variant="tertiary"
@@ -121,7 +81,7 @@ export default function ServerStatusPanel(props: ServerStatusPanelProps) {
 
 				{loading ? (
 					<div className="mt-4">
-						<Skeleton className="h-[112px] rounded-xl" />
+						<Skeleton className="h-20 rounded-xl" />
 					</div>
 				) : online ? (
 					<>

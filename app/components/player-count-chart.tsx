@@ -21,14 +21,6 @@ export default function PlayerCountChart({
 }) {
 	const { isDark } = useTheme();
 
-	if (data.length === 0) {
-		return (
-			<div className="flex select-none items-center justify-center py-8 text-sm text-muted">
-				暂无服务器动态
-			</div>
-		);
-	}
-
 	const axis = isDark ? '#8b98a8' : '#7b8798';
 	const gridLine = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)';
 	const accent = isDark ? '#67c6c9' : '#13868b';

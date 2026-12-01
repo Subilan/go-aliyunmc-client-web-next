@@ -27,6 +27,7 @@ import { SearchResults } from '~/components/game-statistics/search-results';
 import { OnlineStatusSection } from '~/components/game-statistics/online-status-section';
 import { getGameStats, getSortedAdvancements } from '~/utils/requests/game';
 import type { AdvancementEntry, GameStats } from '~/utils/requests/game';
+import { formatMoveDistance, formatPlaytime } from '~/utils/game-stats';
 import { Times } from '~/utils/times';
 
 export function meta({}: MetaArgs) {
@@ -36,15 +37,6 @@ export function meta({}: MetaArgs) {
 	];
 }
 
-function getTotalMoveDistance(stats: GameStats['stats']): number {
-	const custom = stats?.['minecraft:custom'];
-	if (!custom) return 0;
-	let total = 0;
-	for (const key of Object.keys(custom)) {
-		if (key.endsWith('_cm')) total += custom[key];
-	}
-	return total;
-}
 
 function Info() {
 	return (
@@ -200,11 +192,7 @@ export default function GameStatistics() {
 								</h2>
 							</div>
 							<div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
-								<MetricItem title="游玩时长">
-									{gameStats.playtime > 0
-										? `${(gameStats.playtime / 20 / 3600).toFixed(1)}h`
-										: '—'}
-								</MetricItem>
+								<MetricItem title="游玩时长">{formatPlaytime(gameStats.playtime)}</MetricItem>
 								<MetricItem title="连续登录">{gameStats.join_streak} 天</MetricItem>
 								<MetricItem title="最近在线">
 									{gameStats.last_seen
@@ -214,9 +202,7 @@ export default function GameStatistics() {
 								<MetricItem title="成就进度">
 									{advProgress.completed}/{advProgress.total}
 								</MetricItem>
-								<MetricItem title="移动距离">
-									{`${(getTotalMoveDistance(gameStats.stats) / 100).toFixed(0)} 格`}
-								</MetricItem>
+								<MetricItem title="移动距离">{formatMoveDistance(gameStats.stats)}</MetricItem>
 							</div>
 							<div className="mt-6 border-t border-separator pt-4">
 								<OnlineStatusSection onlineDates={gameStats.online_dates} />

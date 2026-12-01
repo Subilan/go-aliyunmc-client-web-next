@@ -11,7 +11,6 @@ import {
 	MenuIcon,
 	MoonIcon,
 	ServerIcon,
-	ShieldCheckIcon,
 	SunIcon,
 	UsersIcon
 } from 'lucide-react';
@@ -41,10 +40,7 @@ function Logo() {
 			/>
 			<span className="font-minecraft text-lg leading-none tracking-tight">SEATiDE</span>
 			<span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-muted opacity-40" />
-			<span className="flex items-center gap-1 text-sm font-medium leading-none text-muted">
-				<ShieldCheckIcon className="size-3.5" />
-				管理端
-			</span>
+			<span className="text-sm font-medium leading-none text-muted">管理端</span>
 		</NavLink>
 	);
 }

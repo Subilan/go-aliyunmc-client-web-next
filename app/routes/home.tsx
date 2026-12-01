@@ -13,6 +13,7 @@ import { toast } from '~/utils/toast';
 import {
 	AlertTriangleIcon,
 	ArrowRightIcon,
+	CopyIcon,
 	PlayIcon,
 	UsersIcon
 } from 'lucide-react';
@@ -29,6 +30,7 @@ import { getInstanceStatus, getServerStatus } from '~/utils/requests/state';
 import { getPlayerListHistory } from '~/utils/requests/home';
 import { triggerTask } from '~/utils/requests/task';
 import { getGameStats, getLeaderboard } from '~/utils/requests/game';
+import { formatMoveDistance, formatPlaytime } from '~/utils/game-stats';
 import { getChangelogs, categoryText, type ChangelogItem } from '~/utils/requests/changelog';
 import { useStateSSE } from '~/hooks/useStateSSE';
 import { useTaskSSE } from '~/hooks/useTaskSSE';
@@ -71,6 +73,17 @@ const HERO_OUT_MS = 560;
 const HERO_IN_MS = 500;
 const STAGGER_MS = 70;
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+// 曲线展示最近 3 小时的采样：采样器每 5 秒一个点、内存最多 100 个点，
+// 这个窗口主要用于过滤后端重启时从数据库载入的旧数据。
+const CHART_WINDOW_MS = 3 * 60 * 60 * 1000;
+// 玩家列表采样没有 SSE 推送，服务器在线期间用轮询近似实时更新。
+const CHART_POLL_MS = 10_000;
+
+function recentChartPoints(points: PlayerListChartPoint[]): PlayerListChartPoint[] {
+	const cutoff = Date.now() - CHART_WINDOW_MS;
+	return points.filter(p => new Date(p.time).getTime() >= cutoff);
+}
 
 function MiniStat(props: { label: string; value: string; hint?: string }) {
 	return (
@@ -199,8 +212,7 @@ export default function Home() {
 			setPlayerCount(srvRes.data!.Value.playerCount);
 		}
 		if (chartRes.error === null) {
-			const cutoff = Date.now() - 3 * 60 * 60 * 1000;
-			setChartData(chartRes.data!.filter(p => new Date(p.time).getTime() >= cutoff));
+			setChartData(recentChartPoints(chartRes.data!));
 		}
 		if (instRes.error === null) {
 			setInstance(instRes.data);
@@ -315,6 +327,42 @@ export default function Home() {
 	useEffect(() => {
 		refreshAll();
 	}, [refreshAll]);
+
+	// 在线期间轮询采样历史，让曲线跟随服务器动态增长；页面重新可见时立即补拉一次。
+	// 用自调度的 setTimeout 串行请求，避免上一次还没返回就叠加新的轮询。
+	useEffect(() => {
+		if (!serverOnline) return;
+		let cancelled = false;
+		let inFlight = false;
+		let timer: number | null = null;
+
+		const poll = async () => {
+			if (inFlight) return;
+			inFlight = true;
+			const res = await getPlayerListHistory();
+			inFlight = false;
+			if (cancelled) return;
+			if (res.error === null) setChartData(recentChartPoints(res.data));
+			timer = window.setTimeout(poll, CHART_POLL_MS);
+		};
+
+		const onVisibilityChange = () => {
+			if (document.visibilityState !== 'visible' || cancelled) return;
+			if (timer !== null) {
+				window.clearTimeout(timer);
+				timer = null;
+			}
+			void poll();
+		};
+
+		void poll();
+		document.addEventListener('visibilitychange', onVisibilityChange);
+		return () => {
+			cancelled = true;
+			if (timer !== null) window.clearTimeout(timer);
+			document.removeEventListener('visibilitychange', onVisibilityChange);
+		};
+	}, [serverOnline]);
 
 	useEffect(() => {
 		if (!user?.whitelist_uuid) {
@@ -596,7 +644,7 @@ export default function Home() {
 		!launching && !serverOnline && (!canLaunch || instanceBusy);
 
 	return (
-		<div className="space-y-6">
+		<div className="space-y-4">
 			{spotState?.active && (
 				<Alert status="danger">
 					<Alert.Indicator />
@@ -648,7 +696,28 @@ export default function Home() {
 								欢迎回来，{user?.username}
 							</h1>
 
-							{!serverOnline && !launching && (
+							{serverOnline ? (
+								// 实例被外部删除时，实例状态会比服务器在线状态提前一个轮询周期失效；
+								// 这段没有地址的窗口里不渲染禁用的复制按钮，等在线状态结束再统一回到启动前状态。
+								address && (
+									<div className="mt-7 flex flex-wrap items-center gap-2.5">
+										<Button size="lg" onPress={copyAddress}>
+											<CopyIcon className="size-4" />
+											复制 IP 地址
+										</Button>
+										<Button size="lg" variant="secondary" onPress={() => setRunningDialogOpen(true)}>
+											<UsersIcon className="size-4" />
+											运行状态
+										</Button>
+									</div>
+								)
+							) : launching ? (
+								<div className="mt-7 flex flex-wrap items-center gap-2.5">
+									<Button size="lg" variant="secondary" onPress={() => setLaunchDialogOpen(true)}>
+										启动进度
+									</Button>
+								</div>
+							) : (
 								<div className="mt-7 flex flex-wrap items-center gap-2.5">
 									<Button
 										size="lg"
@@ -699,13 +768,8 @@ export default function Home() {
 								loading={initialLoading}
 								instance={instance}
 								instanceStatus={instanceStatus}
-								onCopy={copyAddress}
-								onOpenRunning={() => setRunningDialogOpen(true)}
-								onOpenLaunchProgress={() => setLaunchDialogOpen(true)}
-								copyDisabled={!address}
 								onRefresh={() => refreshAll()}
 								refreshing={refreshing}
-								launching={launching}
 							/>
 						)}
 					</div>
@@ -728,13 +792,8 @@ export default function Home() {
 							loading={initialLoading}
 							instance={instance}
 							instanceStatus={instanceStatus}
-							onCopy={copyAddress}
-							onOpenRunning={() => setRunningDialogOpen(true)}
-							onOpenLaunchProgress={() => setLaunchDialogOpen(true)}
-							copyDisabled={!address}
 							onRefresh={() => refreshAll()}
 							refreshing={refreshing}
-							launching={launching}
 							floating={cardOutside}
 							fill
 							contentRef={cardContentRef}
@@ -754,25 +813,26 @@ export default function Home() {
 				>
 					{ownStatsLoading ? (
 						<div className="grid grid-cols-3 gap-3">
-							<Skeleton className="h-12 rounded-lg" />
-							<Skeleton className="h-12 rounded-lg" />
-							<Skeleton className="h-12 rounded-lg" />
+							{Array.from({ length: 6 }, (_, i) => (
+								<Skeleton key={i} className="h-12 rounded-lg" />
+							))}
 						</div>
 					) : ownStats ? (
 						<div className="grid grid-cols-3 gap-3">
+							<MiniStat label="游玩时长" value={formatPlaytime(ownStats.playtime)} />
 							<MiniStat
-								label="游玩"
-								value={
-									ownStats.playtime > 0
-										? `${(ownStats.playtime / 20 / 3600).toFixed(1)}h`
-										: '—'
-								}
-							/>
-							<MiniStat
-								label="成就"
+								label="成就进度"
 								value={`${ownStats.advancement_progress.completed}/${ownStats.advancement_progress.total}`}
 							/>
 							<MiniStat label="连续登录" value={`${ownStats.join_streak} 天`} />
+							<MiniStat
+								label="最近在线"
+								value={
+									ownStats.last_seen ? Times.formatFromNow(ownStats.last_seen) : '—'
+								}
+							/>
+							<MiniStat label="在线天数" value={`${ownStats.online_dates.length} 天`} />
+							<MiniStat label="移动距离" value={formatMoveDistance(ownStats.stats)} />
 						</div>
 					) : (
 						<p className="text-sm text-muted">

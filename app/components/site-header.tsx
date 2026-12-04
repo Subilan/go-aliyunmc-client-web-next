@@ -25,7 +25,7 @@ import Dialog from '~/components/dialog';
 
 const EXTERNAL_LINKS = [
 	{ label: '官网', href: 'https://seatide.net' },
-	{ label: '论坛', href: 'https://moon.seatide.net' },
+	{ label: '月球', href: 'https://moon.seatide.net' },
 	{ label: '文档', href: 'https://seatide.net/wiki' }
 ];
 

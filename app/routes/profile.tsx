@@ -332,7 +332,7 @@ export default function Profile() {
 					)}
 				</SettingsCard>
 
-				<SettingsCard icon={MessagesSquareIcon} title="论坛账号">
+				<SettingsCard icon={MessagesSquareIcon} title="月球账号">
 					{forumLoading ? (
 						<div className="flex items-center justify-between gap-3">
 							<div className="flex-1 space-y-2">

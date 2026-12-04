@@ -11,3 +11,9 @@ export interface User extends Model {
 export function isBasicUser(user: User) {
 	return user.role === '';
 }
+
+export function roleLabel(role: User['role'] | undefined) {
+	if (role === 'operator') return '管理员';
+	if (role === 'superuser') return 'Admin';
+	return 'Seatide 玩家';
+}

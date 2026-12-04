@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
-import { Avatar, Button, Drawer, Dropdown, Label, Switch } from '@heroui/react';
+import { Avatar, Button, Drawer, Dropdown, Label } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
 	ArrowLeftIcon,
@@ -15,6 +15,7 @@ import {
 	UsersIcon
 } from 'lucide-react';
 import { UserContext } from '~/contexts/user';
+import { roleLabel } from '~/types/User';
 import { useTheme } from '~/contexts/theme';
 import { Auth } from '~/utils/auth';
 import Dialog from '~/components/dialog';
@@ -61,7 +62,6 @@ function ThemeToggle() {
 
 export default function AdminHeader() {
 	const user = useContext(UserContext);
-	const { isDark, toggle } = useTheme();
 	const navigate = useNavigate();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [logoutOpen, setLogoutOpen] = useState(false);
@@ -168,10 +168,6 @@ export default function AdminHeader() {
 			<Drawer.Backdrop isOpen={menuOpen} onOpenChange={setMenuOpen}>
 				<Drawer.Content placement="right">
 					<Drawer.Dialog>
-						<Drawer.CloseTrigger />
-						<Drawer.Header>
-							<Drawer.Heading>管理菜单</Drawer.Heading>
-						</Drawer.Header>
 						<Drawer.Body className="flex flex-col gap-6">
 							<div className="flex items-center gap-3 rounded-2xl bg-surface-secondary p-3">
 								<Avatar size="md" color="accent">
@@ -182,7 +178,7 @@ export default function AdminHeader() {
 								<div className="min-w-0">
 									<div className="truncate font-medium">{user?.username ?? '管理员'}</div>
 									<div className="text-xs text-muted">
-										{user?.role === 'superuser' ? '超级用户' : '操作员'}
+										{roleLabel(user?.role)}
 									</div>
 								</div>
 							</div>
@@ -210,38 +206,27 @@ export default function AdminHeader() {
 								})}
 							</nav>
 
-							<div className="h-px bg-separator" />
-
-							<Switch isSelected={isDark} onChange={toggle}>
-								<Switch.Content>
-									<Switch.Control>
-										<Switch.Thumb />
-									</Switch.Control>
-									深色模式
-								</Switch.Content>
-							</Switch>
-
-							<div className="mt-auto flex flex-col gap-2">
+							<div className="mt-auto flex flex-col gap-1">
 								<Button
-									variant="secondary"
-									className="w-full justify-start"
+									variant="ghost"
+									className="w-full justify-start gap-3 px-2 font-normal text-muted hover:text-foreground"
 									onPress={() => {
 										setMenuOpen(false);
 										navigate('/');
 									}}
 								>
-									<ArrowLeftIcon className="size-4" />
+									<ArrowLeftIcon className="size-4 shrink-0" />
 									返回玩家中心
 								</Button>
 								<Button
-									variant="danger-soft"
-									className="w-full justify-start"
+									variant="ghost"
+									className="w-full justify-start gap-3 px-2 font-normal text-danger"
 									onPress={() => {
 										setMenuOpen(false);
 										setLogoutOpen(true);
 									}}
 								>
-									<LogOutIcon className="size-4" />
+									<LogOutIcon className="size-4 shrink-0" />
 									退出登录
 								</Button>
 							</div>

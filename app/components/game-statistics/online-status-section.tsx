@@ -213,7 +213,7 @@ export function OnlineStatusSection({ onlineDates }: OnlineStatusSectionProps) {
 						查看近期
 					</Button>
 				</div>
-				<div className="flex flex-wrap justify-center gap-2 py-1 sm:justify-between">
+				<div className="grid grid-cols-7 gap-2 py-1 sm:flex sm:justify-between">
 					{dayElements}
 				</div>
 			</div>

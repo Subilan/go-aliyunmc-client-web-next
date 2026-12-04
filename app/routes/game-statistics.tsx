@@ -181,7 +181,7 @@ export default function GameStatistics() {
 
 			<div className="space-y-6">
 				<Card className="overflow-visible">
-					<Card.Content className="flex flex-col-reverse items-center gap-5 p-0 md:flex-row md:items-center">
+					<Card.Content className="flex flex-col items-center gap-5 p-0 md:flex-row md:items-center">
 						<div className="shrink-0">
 							<SkinModel uuid={uuid!} />
 						</div>

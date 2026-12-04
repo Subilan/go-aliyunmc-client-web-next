@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { AdvancementEntry } from '~/utils/requests/game';
 import { useMcTranslate } from '~/hooks/useMcTranslate';
 import { Times } from '~/utils/times';
-import Dialog from '~/components/dialog';
 
 export const gifAdvancements = new Set([
 	'minecraft:adventure/avoid_vibration',
@@ -33,7 +33,46 @@ export function AdvancementItem({ a, completed }: { a: AdvancementEntry; complet
 	const hasProgress = Object.keys(a.criteria).length > 0;
 	const translate = useMcTranslate();
 	const [dialogOpen, setDialogOpen] = useState(false);
+	const [detailMounted, setDetailMounted] = useState(false);
+	const closeTimerRef = useRef<number | null>(null);
 	const isMobile = useIsMobile();
+
+	const openDetail = () => {
+		if (closeTimerRef.current !== null) {
+			window.clearTimeout(closeTimerRef.current);
+			closeTimerRef.current = null;
+		}
+		setDetailMounted(true);
+		setDialogOpen(true);
+	};
+
+	const closeDetail = () => {
+		if (!detailMounted) return;
+		setDialogOpen(false);
+		if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+		closeTimerRef.current = window.setTimeout(() => {
+			setDetailMounted(false);
+			closeTimerRef.current = null;
+		}, 180);
+	};
+
+	useEffect(() => {
+		if (!dialogOpen) return;
+		const onKeyDown = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') closeDetail();
+		};
+		window.addEventListener('keydown', onKeyDown);
+		return () => window.removeEventListener('keydown', onKeyDown);
+		// closeDetail reads detailMounted from the render that opened the detail.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [dialogOpen]);
+
+	useEffect(
+		() => () => {
+			if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+		},
+		[]
+	);
 
 	let background = '/advancement_icons/advbg-progress';
 	if (a.isChallenge) background = '/advancement_icons/advbg-challenge';
@@ -123,7 +162,7 @@ export function AdvancementItem({ a, completed }: { a: AdvancementEntry; complet
 						aria-label={a.chineseName}
 						className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent"
 						onClick={() => {
-							if (isMobile) setDialogOpen(true);
+							if (isMobile) openDetail();
 						}}
 					>
 						{iconElement}
@@ -131,17 +170,40 @@ export function AdvancementItem({ a, completed }: { a: AdvancementEntry; complet
 				</div>
 			</div>
 
-			<Dialog
-				open={dialogOpen}
-				onOpenChange={setDialogOpen}
-				title={a.chineseName}
-				size="sm"
-			>
-				<div className="flex flex-col items-center gap-5">
-					<div className="scale-125">{iconElement}</div>
-					<div className="w-full">{details}</div>
-				</div>
-			</Dialog>
+			{isMobile &&
+				detailMounted &&
+				createPortal(
+					<div
+						role="dialog"
+						aria-modal="true"
+						aria-label={a.chineseName}
+						className="fixed inset-0 z-[100000] flex items-center justify-center p-4"
+						onClick={closeDetail}
+					>
+						<div
+							aria-hidden="true"
+							className="absolute inset-0 bg-black/50"
+							style={{
+								animation: dialogOpen
+									? 'FadeIn .16s ease-out'
+									: 'FadeOut .16s ease-out forwards'
+							}}
+						/>
+						<div
+							className="relative z-10 flex w-full max-w-xs flex-col items-center gap-8"
+							onClick={e => e.stopPropagation()}
+							style={{
+								animation: dialogOpen
+									? 'overlay-zoom-in .18s cubic-bezier(0.2, 0, 0, 1)'
+									: 'overlay-zoom-out .18s cubic-bezier(0.2, 0, 0, 1) forwards'
+							}}
+						>
+							<div className="scale-125">{iconElement}</div>
+							<div className="w-full">{details}</div>
+						</div>
+					</div>,
+					document.body
+				)}
 		</>
 	);
 }

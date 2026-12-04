@@ -5,8 +5,7 @@ import {
 	Button,
 	Drawer,
 	Dropdown,
-	Label,
-	Switch
+	Label
 } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
@@ -20,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ExternalLink } from 'pixelarticons/react/ExternalLink.js';
 import { UserContext } from '~/contexts/user';
+import { roleLabel } from '~/types/User';
 import { useTheme } from '~/contexts/theme';
 import { Auth } from '~/utils/auth';
 import Dialog from '~/components/dialog';
@@ -81,7 +81,6 @@ function ThemeToggle() {
 
 export default function SiteHeader() {
 	const user = useContext(UserContext);
-	const { isDark, toggle } = useTheme();
 	const navigate = useNavigate();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [logoutOpen, setLogoutOpen] = useState(false);
@@ -186,17 +185,13 @@ export default function SiteHeader() {
 			<Drawer.Backdrop isOpen={menuOpen} onOpenChange={setMenuOpen}>
 				<Drawer.Content placement="right">
 					<Drawer.Dialog>
-						<Drawer.CloseTrigger />
-						<Drawer.Header>
-							<Drawer.Heading>菜单</Drawer.Heading>
-						</Drawer.Header>
 						<Drawer.Body className="flex flex-col gap-6">
 							<div className="flex items-center gap-3 rounded-2xl bg-surface-secondary p-3">
 								<UserAvatar />
 								<div className="min-w-0">
 									<div className="truncate font-medium">{user?.username ?? '玩家'}</div>
 									<div className="text-xs text-muted">
-										{user?.whitelist_uuid ? '白名单已绑定' : '尚未绑定游戏账号'}
+										{roleLabel(user?.role)}
 									</div>
 								</div>
 							</div>
@@ -218,55 +213,44 @@ export default function SiteHeader() {
 								))}
 							</nav>
 
-							<div className="h-px bg-separator" />
-
-							<Switch isSelected={isDark} onChange={toggle}>
-								<Switch.Content>
-									<Switch.Control>
-										<Switch.Thumb />
-									</Switch.Control>
-									深色模式
-								</Switch.Content>
-							</Switch>
-
-							<div className="mt-auto flex flex-col gap-2">
+							<div className="mt-auto flex flex-col gap-1">
 								{canAccessAdmin && (
 									<Button
-										variant="secondary"
-										className="w-full justify-start"
+										variant="ghost"
+										className="w-full justify-start gap-3 px-2 font-normal text-muted hover:text-foreground"
 										onPress={() => go('/admin')}
 									>
-										<ShieldCheckIcon className="size-4 text-accent" />
+										<ShieldCheckIcon className="size-4 shrink-0" />
 										管理控制台
 									</Button>
 								)}
 								<Button
-									variant="secondary"
-									className="w-full justify-start"
+									variant="ghost"
+									className="w-full justify-start gap-3 px-2 font-normal text-muted hover:text-foreground"
 									onPress={() =>
 										go(user?.whitelist_uuid ? `/stats/${user.whitelist_uuid}` : '/stats')
 									}
 								>
-									<BarChart3Icon className="size-4" />
+									<BarChart3Icon className="size-4 shrink-0" />
 									我的统计
 								</Button>
 								<Button
-									variant="secondary"
-									className="w-full justify-start"
+									variant="ghost"
+									className="w-full justify-start gap-3 px-2 font-normal text-muted hover:text-foreground"
 									onPress={() => go('/profile')}
 								>
-									<UserRoundIcon className="size-4" />
+									<UserRoundIcon className="size-4 shrink-0" />
 									个人资料
 								</Button>
 								<Button
-									variant="danger-soft"
-									className="w-full justify-start"
+									variant="ghost"
+									className="w-full justify-start gap-3 px-2 font-normal text-danger"
 									onPress={() => {
 										setMenuOpen(false);
 										setLogoutOpen(true);
 									}}
 								>
-									<LogOutIcon className="size-4" />
+									<LogOutIcon className="size-4 shrink-0" />
 									退出登录
 								</Button>
 							</div>

@@ -93,11 +93,10 @@ export default function Dialog({
 				aria-labelledby={title ? titleId : undefined}
 				tabIndex={-1}
 				className={cn(
-					'relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-border bg-overlay text-foreground shadow-2xl outline-none sm:rounded-3xl',
+					'dialog-panel-in relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-border bg-overlay text-foreground shadow-2xl outline-none sm:rounded-3xl',
 					SIZE_CLASS[size],
 					className
 				)}
-				style={{ animation: 'overlay-zoom-in .18s cubic-bezier(0.2, 0, 0, 1)' }}
 			>
 				{(title || !hideClose) && (
 					<div className="flex items-start gap-4 px-5 pt-5 sm:px-6 sm:pt-6">

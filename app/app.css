@@ -424,3 +424,25 @@
 		transform: scale(1.12);
 	}
 }
+
+/* Mobile dialogs are bottom sheets: slide up from the bottom edge instead of
+ * zooming, which reads as the panel rising from out of frame. */
+@keyframes overlay-sheet-in {
+	0% {
+		transform: translateY(100%);
+	}
+
+	100% {
+		transform: translateY(0);
+	}
+}
+
+.dialog-panel-in {
+	animation: overlay-sheet-in 0.24s cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (min-width: 40rem) {
+	.dialog-panel-in {
+		animation: overlay-zoom-in 0.18s cubic-bezier(0.2, 0, 0, 1);
+	}
+}

@@ -13,12 +13,14 @@ interface TaskSnapshot {
 	status: string | null;
 	done: boolean;
 	error: string | null;
+	/** 当前任务输出到的 step，配合触发时拿到的静态总步数计算进度。 */
+	step: number;
 }
 
 const EMPTY_OUTPUTS: TaskOutput[] = [];
 
 function emptySnapshot(id: number | null): TaskSnapshot {
-	return { id, outputs: EMPTY_OUTPUTS, status: null, done: false, error: null };
+	return { id, outputs: EMPTY_OUTPUTS, status: null, done: false, error: null, step: 0 };
 }
 
 export function useTaskSSE(taskId: number | null) {
@@ -61,6 +63,7 @@ export function useTaskSSE(taskId: number | null) {
 											.map(line => ({ step: task.step, output: line }))
 									: [],
 								done: true,
+								step: task.step,
 								error: task.status === 'failed' ? task.error : null
 							}
 						: prev
@@ -68,7 +71,11 @@ export function useTaskSSE(taskId: number | null) {
 				return;
 			}
 
-			setState(prev => (prev.id === id ? { ...prev, status: task.status } : prev));
+			setState(prev =>
+				prev.id === id
+					? { ...prev, status: task.status, step: Math.max(prev.step, task.step) }
+					: prev
+			);
 
 			// 带 Last-Event-ID: 0 连接，服务端会先回放已持久化输出再接实时事件。
 			abortSSE = connectTaskSSE(
@@ -78,7 +85,12 @@ export function useTaskSSE(taskId: number | null) {
 						if (!mounted) return;
 						setState(prev =>
 							prev.id === id
-								? { ...prev, outputs: [...prev.outputs, { step, output }] }
+								? {
+										...prev,
+										// 取最大值：回放行与实时行可能乱序或重复。
+										step: Math.max(prev.step, step),
+										outputs: [...prev.outputs, { step, output }]
+									}
 								: prev
 						);
 					},
@@ -113,7 +125,7 @@ export function useTaskSSE(taskId: number | null) {
 	// id 刚切换、重置 effect 还没执行时，也同步返回空快照，
 	// 调用方不会在任务边界看到上一个任务的「已完成」。
 	if (state.id !== taskId) {
-		return { outputs: EMPTY_OUTPUTS, status: null, done: false, error: null };
+		return { outputs: EMPTY_OUTPUTS, status: null, done: false, error: null, step: 0 };
 	}
 	return state;
 }

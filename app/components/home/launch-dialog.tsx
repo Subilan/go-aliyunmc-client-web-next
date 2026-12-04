@@ -19,6 +19,8 @@ interface LaunchDialogProps {
 	outputs: { step: number; output: string }[];
 	status: string | null;
 	done: boolean;
+	/** 整段启动流程的百分比；null 表示后端未提供总步数。 */
+	percent: number | null;
 	/** 部署完成、启动服务器任务尚未创建的交接期：仍属于启动流程。 */
 	handoff: boolean;
 	error: string | null;
@@ -47,7 +49,10 @@ function StatusIndicator(props: {
 	handoff: boolean;
 	error: string | null;
 	status: string | null;
+	percent: number | null;
 }) {
+	const percent = props.percent === null ? null : `${props.percent}%`;
+
 	if (props.error) {
 		return (
 			<span className="flex items-center gap-2 text-sm font-medium text-danger">
@@ -62,6 +67,7 @@ function StatusIndicator(props: {
 			<span className="flex items-center gap-2 text-sm font-medium">
 				<Spinner size="sm" color="accent" aria-label="正在启动服务器" />
 				正在启动服务器…
+				{percent !== null && <span className="tabular-nums">{percent}</span>}
 			</span>
 		);
 	}
@@ -70,6 +76,7 @@ function StatusIndicator(props: {
 			<span className="flex items-center gap-2 text-sm font-medium text-success">
 				<CheckCircle2Icon className="size-4" />
 				启动完成
+				{percent !== null && <span className="tabular-nums">{percent}</span>}
 			</span>
 		);
 	}
@@ -78,6 +85,7 @@ function StatusIndicator(props: {
 			<Spinner size="sm" color="accent" aria-label="正在启动" />
 			{currentStepTitle(props.outputs) ??
 				(props.status === 'created' ? '排队中' : '准备中')}
+			{percent !== null && <span className="tabular-nums">{percent}</span>}
 		</span>
 	);
 }
@@ -206,6 +214,7 @@ export default function LaunchDialog(props: LaunchDialogProps) {
 							handoff={props.handoff}
 							error={props.error}
 							status={props.status}
+							percent={props.percent}
 						/>
 						<OutputPanel outputs={props.outputs} />
 						{props.error && (

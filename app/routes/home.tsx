@@ -34,6 +34,7 @@ import { useTaskSSE } from '~/hooks/useTaskSSE';
 import { useMediaQuery } from '~/hooks/useMediaQuery';
 import { Times } from '~/utils/times';
 import { clearLaunchState, loadLaunchState, saveLaunchState } from '~/utils/launch-storage';
+import { computeLaunchPercent } from '~/utils/launch-progress';
 import type { PlayerListChartPoint } from '~/components/player-count-chart';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
 import ServerStatusPanel from '~/components/home/server-status-panel';
@@ -57,11 +58,16 @@ export function meta({}: MetaArgs) {
 function statusLabel(props: {
 	online: boolean;
 	launching: boolean;
+	percent: number | null;
 	instance: Instance | null;
 	instanceStatus: string;
 }) {
 	if (props.online) return { text: '服务器在线', tone: 'success' as const };
-	if (props.launching) return { text: '正在启动', tone: 'accent' as const };
+	if (props.launching)
+		return {
+			text: props.percent === null ? '正在启动' : `正在启动 ${props.percent}%`,
+			tone: 'accent' as const
+		};
 	if (!props.instance) return { text: '服务器未启动', tone: 'default' as const };
 	if (props.instanceStatus === 'Starting' || props.instanceStatus === 'Pending')
 		return { text: '服务器启动中', tone: 'warning' as const };
@@ -166,6 +172,11 @@ export default function Home() {
 
 	const [launchTaskId, setLaunchTaskId] = useState<number | null>(null);
 	const [launchMode, setLaunchMode] = useState<LaunchMode>('oneclick');
+	// 当前任务之前已经完成的流程步数：deploy → start_server 交接时由上一任务的 step 记录，
+	// 让整段启动流程的百分比连续。
+	const [launchBaseSteps, setLaunchBaseSteps] = useState(0);
+	// 本次启动流程的静态总步数；触发任务时由后端给出，前端不预填、也不随输出更新。
+	const [launchTotalSteps, setLaunchTotalSteps] = useState(0);
 	const [launchDialogOpen, setLaunchDialogOpen] = useState(false);
 	const [launchTriggering, setLaunchTriggering] = useState(false);
 	// deploy 任务完成到 start_server 任务创建之间没有运行中的任务，
@@ -308,6 +319,8 @@ export default function Home() {
 		if (!stored) return;
 		setLaunchTaskId(stored.taskId);
 		setLaunchMode(stored.mode);
+		setLaunchBaseSteps(stored.baseSteps);
+		setLaunchTotalSteps(stored.totalSteps);
 		// 启动会话也要一并恢复：任务切换到下一步或结束时，卡片仍需留在外部。
 		setLaunchSession(true);
 	}, []);
@@ -502,6 +515,9 @@ export default function Home() {
 			// 部署任务已经结束、启动服务器任务尚未创建，这段空档里没有运行中的任务。
 			// 标记交接期，让状态卡片继续显示「正在启动」，而不是退回未启动状态。
 			setLaunchHandoff(true);
+			// 部署任务推进到的 step 就是后续 start_server 的起始步数；SSE 保证输出事件
+			// 先于 task_done，这里读到的已经是最新值。
+			const completedSteps = launchTask.step;
 			// 先清掉已完成的部署任务：若刷新发生在下一步请求途中，宁可暂时不跟踪，
 			// 也不要让刷新后的页面把 start_server 再触发一次。
 			clearLaunchState();
@@ -512,7 +528,9 @@ export default function Home() {
 					refreshAll(true);
 					return;
 				}
-				saveLaunchState(res.data.ID, 'start_server');
+				saveLaunchState(res.data.ID, 'start_server', completedSteps, res.data.total_steps);
+				setLaunchBaseSteps(completedSteps);
+				setLaunchTotalSteps(res.data.total_steps);
 				setLaunchHandoff(false);
 				setLaunchMode('start_server');
 				setLaunchTaskId(res.data.ID);
@@ -557,6 +575,15 @@ export default function Home() {
 				: 'idle';
 	const launchInProgress = launchPhase !== 'idle';
 
+	// 百分比只依赖触发时拿到的静态总步数与单调递增的 step。
+	const launchPercent = computeLaunchPercent({
+		step: launchTask.step,
+		totalSteps: launchTotalSteps,
+		baseSteps: launchBaseSteps,
+		done: launchTask.done,
+		hasFollowUpTask: launchMode === 'deploy'
+	});
+
 	// 动作推导使用有效的实例状态；快照报错时不能拿上一次的值决定「开启实例 / 启动服务器」。
 	const instanceStatusFact =
 		instSSE.value && !instSSE.value.Error ? instSSE.value.Value : null;
@@ -568,6 +595,7 @@ export default function Home() {
 	const status = statusLabel({
 		online: serverOnline,
 		launching: launchInProgress,
+		percent: launchPercent,
 		instance,
 		instanceStatus
 	});
@@ -650,6 +678,8 @@ export default function Home() {
 		clearLaunchState();
 		setLaunchHandoff(false);
 		setLaunchTaskId(null);
+		setLaunchBaseSteps(0);
+		setLaunchTotalSteps(0);
 		setLaunchMode(hero.kind === 'ready' ? hero.mode : derivedMode);
 		setLaunchDialogOpen(true);
 	}
@@ -679,10 +709,14 @@ export default function Home() {
 		const args =
 			launchMode === 'oneclick'
 				? { useDefaultVSwitch: true, startWhenCreated: true }
-				: {};
+				: launchMode === 'deploy'
+					? { followedByStartServer: true }
+					: {};
 
 		clearLaunchState();
 		setLaunchHandoff(false);
+		setLaunchBaseSteps(0);
+		setLaunchTotalSteps(0);
 		const res = await triggerTask(
 			launchMode === 'oneclick' ? 'oneclick_start_game' : launchMode,
 			args
@@ -696,7 +730,8 @@ export default function Home() {
 			return;
 		}
 
-		saveLaunchState(res.data.ID, launchMode);
+		saveLaunchState(res.data.ID, launchMode, 0, res.data.total_steps);
+		setLaunchTotalSteps(res.data.total_steps);
 		setLaunchTaskId(res.data.ID);
 		// 启动已开始，默认收起进度弹窗，让首页可以看到状态卡片飞出；状态卡片右上角的「启动进度」可重新打开。
 		setLaunchDialogOpen(false);
@@ -1021,6 +1056,7 @@ export default function Home() {
 				outputs={launchTask.outputs}
 				status={launchTask.status}
 				done={launchTask.done}
+				percent={launchPercent}
 				handoff={launchHandoff}
 				error={launchTask.error}
 				launching={launchTriggering}

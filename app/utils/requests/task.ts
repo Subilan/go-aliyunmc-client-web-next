@@ -32,8 +32,13 @@ export interface TaskDefinition {
 	role: string;
 }
 
+/** 触发任务后返回的内容：任务本身，加上该任务类型的静态总步数。 */
+export interface TriggeredTask extends Task {
+	total_steps: number;
+}
+
 export function triggerTask(type: string, args: Record<string, any>) {
-	return post<Task>('/task/trigger', { type, args });
+	return post<TriggeredTask>('/task/trigger', { type, args });
 }
 
 export function getTask(id: number) {

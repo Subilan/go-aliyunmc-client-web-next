@@ -9,7 +9,8 @@
         (function () {
             try {
                 var stored = localStorage.getItem('seatide-theme');
-                var dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+                var mode = stored === 'light' || stored === 'dark' ? stored : 'system';
+                var dark = mode === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : mode === 'dark';
                 var root = document.documentElement;
                 root.classList.toggle('dark', dark);
                 root.dataset.theme = dark ? 'dark' : 'light';

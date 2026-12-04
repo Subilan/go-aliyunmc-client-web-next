@@ -9,14 +9,12 @@ import {
 	LogOutIcon,
 	MegaphoneIcon,
 	MenuIcon,
-	MoonIcon,
 	ServerIcon,
-	SunIcon,
 	UsersIcon
 } from 'lucide-react';
 import { UserContext } from '~/contexts/user';
 import { roleLabel } from '~/types/User';
-import { useTheme } from '~/contexts/theme';
+import ThemeToggle from '~/components/theme-toggle';
 import { Auth } from '~/utils/auth';
 import Dialog from '~/components/dialog';
 
@@ -43,20 +41,6 @@ function Logo() {
 			<span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-muted opacity-40" />
 			<span className="text-sm font-medium leading-none text-muted">管理端</span>
 		</NavLink>
-	);
-}
-
-function ThemeToggle() {
-	const { isDark, toggle } = useTheme();
-	return (
-		<Button
-			isIconOnly
-			variant="ghost"
-			aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
-			onPress={toggle}
-		>
-			{isDark ? <SunIcon className="size-5" /> : <MoonIcon className="size-5" />}
-		</Button>
 	);
 }
 

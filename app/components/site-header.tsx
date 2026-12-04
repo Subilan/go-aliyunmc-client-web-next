@@ -12,15 +12,13 @@ import {
 	BarChart3Icon,
 	LogOutIcon,
 	MenuIcon,
-	MoonIcon,
 	ShieldCheckIcon,
-	SunIcon,
 	UserRoundIcon
 } from 'lucide-react';
 import { ExternalLink } from 'pixelarticons/react/ExternalLink.js';
 import { UserContext } from '~/contexts/user';
 import { roleLabel } from '~/types/User';
-import { useTheme } from '~/contexts/theme';
+import ThemeToggle from '~/components/theme-toggle';
 import { Auth } from '~/utils/auth';
 import Dialog from '~/components/dialog';
 
@@ -62,20 +60,6 @@ function UserAvatar({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
 				{user?.username?.slice(0, 2).toUpperCase() ?? '?'}
 			</Avatar.Fallback>
 		</Avatar>
-	);
-}
-
-function ThemeToggle() {
-	const { isDark, toggle } = useTheme();
-	return (
-		<Button
-			isIconOnly
-			variant="ghost"
-			aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
-			onPress={toggle}
-		>
-			{isDark ? <SunIcon className="size-5" /> : <MoonIcon className="size-5" />}
-		</Button>
 	);
 }
 

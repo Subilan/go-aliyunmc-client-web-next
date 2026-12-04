@@ -283,7 +283,7 @@ export default function Profile() {
 						<div className="pt-4">
 							<PreferenceSwitch
 								title="统计页面保持私密"
-								description="关闭后，其他玩家无法访问你的游戏统计页面。"
+								description="开启后，其他玩家无法访问你的游戏统计页面。"
 								selected={prefs?.disallow_public_game_stats ?? false}
 								onChange={() => togglePreference('disallow_public_game_stats')}
 								disabled={prefs === null || prefsSaving}

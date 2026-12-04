@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Button } from '@heroui/react';
+import type { CSSProperties } from 'react';
+import { Button, Tooltip } from '@heroui/react';
 import Dialog from '~/components/dialog';
 
 interface OnlineStatusSectionProps {
@@ -31,6 +32,12 @@ function getLast7Days(): Date[] {
 }
 
 const DATA_START_DATE = '2026-05-12';
+
+const NO_DATA_CELL_STYLE: CSSProperties = {
+	backgroundColor: 'var(--surface-secondary)',
+	backgroundImage:
+		'linear-gradient(to top right, transparent calc(50% - 0.5px), var(--border) calc(50% - 0.5px), var(--border) calc(50% + 0.5px), transparent calc(50% + 0.5px))'
+};
 
 function ContributionGrid({ onlineDates }: { onlineDates: string[] }) {
 	const onlineSet = useMemo(() => new Set(onlineDates), [onlineDates]);
@@ -100,33 +107,51 @@ function ContributionGrid({ onlineDates }: { onlineDates: string[] }) {
 						{weeks.map((week, col) => {
 							const day = week[row];
 							const key = formatDateStr(day);
-							const online = onlineSet.has(key);
-							const isFuture = day > new Date();
-							const isBeforeData = key < DATA_START_DATE;
 
-							if (isBeforeData) {
+							if (day > new Date()) {
 								return (
 									<div
 										key={`${col}-${row}`}
-										className="rounded-md border border-border bg-surface-secondary"
+										aria-hidden
 										style={{ aspectRatio: '1' }}
 									/>
 								);
 							}
 
+							const online = onlineSet.has(key);
+							const isBeforeData = key < DATA_START_DATE;
+							const isToday = key === formatDateStr(new Date());
+							const status = isBeforeData ? '无数据' : online ? '在线' : '不在线';
+
 							return (
-								<div
-									key={`${col}-${row}`}
-									title={`${formatDateDisplay(day)}${isFuture ? '' : online ? ' 在线' : ' 不在线'}`}
-									className={`rounded-md ${
-										isFuture
-											? 'bg-transparent'
-											: online
-												? 'bg-success'
-												: 'bg-surface-tertiary'
-									}`}
-									style={{ aspectRatio: '1' }}
-								/>
+								<Tooltip key={`${col}-${row}`} delay={0}>
+									<Tooltip.Trigger
+										aria-label={`${formatDateDisplay(day)} ${status}`}
+										tabIndex={-1}
+										className={`rounded-md ${
+											isToday
+												? 'border-2 border-accent'
+												: isBeforeData
+													? 'border border-border'
+													: ''
+										} ${
+											isBeforeData
+												? ''
+												: online
+													? 'bg-success'
+													: 'bg-surface-tertiary'
+										}`}
+										style={
+											isBeforeData
+												? { ...NO_DATA_CELL_STYLE, aspectRatio: '1' }
+												: { aspectRatio: '1' }
+										}
+									/>
+									<Tooltip.Content className="flex flex-col gap-0.5">
+										<span className="font-medium">{formatDateDisplay(day)}</span>
+										<span>{status}</span>
+									</Tooltip.Content>
+								</Tooltip>
 							);
 						})}
 					</div>
@@ -134,11 +159,16 @@ function ContributionGrid({ onlineDates }: { onlineDates: string[] }) {
 			</div>
 			<div className="mt-3 flex items-center justify-end gap-2 text-[11px] text-muted">
 				<span>无数据</span>
-				<div className="size-3.5 rounded border border-border bg-surface-secondary" />
+				<div
+					className="size-3.5 rounded border border-border"
+					style={NO_DATA_CELL_STYLE}
+				/>
 				<span>不在线</span>
 				<div className="size-3.5 rounded bg-surface-tertiary" />
 				<span>在线</span>
 				<div className="size-3.5 rounded bg-success" />
+				<span>今天</span>
+				<div className="size-3.5 rounded border-2 border-accent bg-surface-tertiary" />
 			</div>
 		</div>
 	);

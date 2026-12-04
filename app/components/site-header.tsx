@@ -10,6 +10,7 @@ import {
 } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
+	BarChart3Icon,
 	LogOutIcon,
 	MenuIcon,
 	MoonIcon,
@@ -140,6 +141,7 @@ export default function SiteHeader() {
 								<Dropdown.Popover placement="bottom end">
 									<Dropdown.Menu
 										onAction={key => {
+											if (key === 'stats') navigate(user?.whitelist_uuid ? `/stats/${user.whitelist_uuid}` : '/stats');
 											if (key === 'profile') navigate('/profile');
 											if (key === 'admin') navigate('/admin');
 											if (key === 'logout') setLogoutOpen(true);
@@ -151,6 +153,10 @@ export default function SiteHeader() {
 												<Label>管理控制台</Label>
 											</Dropdown.Item>
 										)}
+										<Dropdown.Item id="stats" textValue="我的统计">
+											<BarChart3Icon className="size-4 shrink-0" />
+											<Label>我的统计</Label>
+										</Dropdown.Item>
 										<Dropdown.Item id="profile" textValue="个人资料">
 											<UserRoundIcon className="size-4 shrink-0" />
 											<Label>个人资料</Label>
@@ -234,6 +240,16 @@ export default function SiteHeader() {
 										管理控制台
 									</Button>
 								)}
+								<Button
+									variant="secondary"
+									className="w-full justify-start"
+									onPress={() =>
+										go(user?.whitelist_uuid ? `/stats/${user.whitelist_uuid}` : '/stats')
+									}
+								>
+									<BarChart3Icon className="size-4" />
+									我的统计
+								</Button>
 								<Button
 									variant="secondary"
 									className="w-full justify-start"

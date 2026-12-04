@@ -14,7 +14,6 @@ import Leaderboard from '~/routes/leaderboard';
 import Lor, { lorLoader } from '~/routes/lor';
 import Profile from '~/routes/profile';
 import StatsIndex from '~/routes/stats-index';
-import TooltipDev from '~/routes/__tooltip-dev';
 import Updates from '~/routes/updates';
 import WebChat from '~/routes/web-chat';
 
@@ -28,10 +27,6 @@ export const router = createHashRouter([
 				path: 'lor',
 				Component: Lor,
 				loader: lorLoader.itself
-			},
-			{
-				path: 'tooltip-dev',
-				Component: TooltipDev
 			},
 			{
 				// 独立的管理控制台，使用自己的导航与权限守卫。

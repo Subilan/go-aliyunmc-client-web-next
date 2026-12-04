@@ -51,7 +51,7 @@ function StatusIndicator(props: {
 	status: string | null;
 	percent: number | null;
 }) {
-	const percent = props.percent === null ? null : `${props.percent}%`;
+	const percent = props.percent === null ? '' : `(${props.percent}%)`;
 
 	if (props.error) {
 		return (
@@ -64,28 +64,28 @@ function StatusIndicator(props: {
 	// 上一个任务（部署）已完成，但整段启动还没结束，不能显示「启动完成」。
 	if (props.handoff) {
 		return (
-			<span className="flex items-center gap-2 text-sm font-medium">
+			<span className="flex items-center gap-2 text-sm font-medium tabular-nums">
 				<Spinner size="sm" color="accent" aria-label="正在启动服务器" />
-				正在启动服务器…
-				{percent !== null && <span className="tabular-nums">{percent}</span>}
+				{`正在启动服务器…${percent}`}
 			</span>
 		);
 	}
+	// 启动完成只表达结果，不叠加百分比。
 	if (props.done) {
 		return (
 			<span className="flex items-center gap-2 text-sm font-medium text-success">
 				<CheckCircle2Icon className="size-4" />
 				启动完成
-				{percent !== null && <span className="tabular-nums">{percent}</span>}
 			</span>
 		);
 	}
 	return (
-		<span className="flex items-center gap-2 text-sm font-medium">
+		<span className="flex items-center gap-2 text-sm font-medium tabular-nums">
 			<Spinner size="sm" color="accent" aria-label="正在启动" />
-			{currentStepTitle(props.outputs) ??
-				(props.status === 'created' ? '排队中' : '准备中')}
-			{percent !== null && <span className="tabular-nums">{percent}</span>}
+			{`${
+				currentStepTitle(props.outputs) ??
+				(props.status === 'created' ? '排队中' : '准备中')
+			}${percent}`}
 		</span>
 	);
 }

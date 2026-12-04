@@ -65,7 +65,7 @@ function statusLabel(props: {
 	if (props.online) return { text: '服务器在线', tone: 'success' as const };
 	if (props.launching)
 		return {
-			text: props.percent === null ? '正在启动' : `正在启动 ${props.percent}%`,
+			text: props.percent === null ? '正在启动' : `正在启动(${props.percent}%)`,
 			tone: 'accent' as const
 		};
 	if (!props.instance) return { text: '服务器未启动', tone: 'default' as const };
@@ -859,17 +859,13 @@ export default function Home() {
 											</Button>
 										</div>
 									) : hero.kind === 'online' ? (
-										// 服务器已在线但实例/地址还没同步时用骨架占位，
+										// 服务器已在线但实例/地址还没同步时按钮保持禁用态占位，
 										// 避免标题先切到「欢迎回来」而操作区整块消失。
 										<div className="mt-7 flex flex-wrap items-center gap-2.5">
-											{hero.hasAddress ? (
-												<Button size="lg" onPress={copyAddress}>
-													<CopyIcon className="size-4" />
-													复制 IP 地址
-												</Button>
-											) : (
-												<Skeleton className="h-12 w-36 rounded-xl" />
-											)}
+											<Button size="lg" isDisabled={!hero.hasAddress} onPress={copyAddress}>
+												<CopyIcon className="size-4" />
+												复制 IP 地址
+											</Button>
 											<Button size="lg" variant="secondary" onPress={() => navigate('/chat')}>
 												去聊天
 											</Button>

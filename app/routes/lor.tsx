@@ -4,17 +4,14 @@ import { Controller, useForm } from 'react-hook-form';
 import {
 	Button,
 	Card,
-	Checkbox,
-	Chip
+	Checkbox
 } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
 	BarChart3Icon,
 	MessagesSquareIcon,
 	PlayIcon,
-	SparklesIcon,
-	HelpCircleIcon,
-	Waves
+	HelpCircleIcon
 } from 'lucide-react';
 import { Form } from '~/components/form/Form';
 import { Auth } from '~/utils/auth';
@@ -58,39 +55,23 @@ function BrandPanel() {
 
 	return (
 		<div>
-			<div className="mb-8 flex items-center gap-3">
-				<span className="grid size-11 place-items-center rounded-2xl bg-accent text-accent-foreground shadow-sm">
-					<Waves className="size-6" />
-				</span>
-				<div>
-					<div className="font-minecraft text-2xl leading-none">Seatide</div>
-					<div className="mt-1 text-[10px] font-medium uppercase tracking-[0.24em] text-muted">
-						Player Hub
-					</div>
-				</div>
-			</div>
-
-			<Chip size="sm" variant="soft" color="accent">
-				<SparklesIcon className="size-3.5" />
-				属于玩家的服务器中心
-			</Chip>
-			<h1 className="mt-5 max-w-md text-4xl font-semibold leading-[1.15] tracking-tight">
+			<h1 className="max-w-md text-4xl font-semibold leading-[1.4] tracking-tight">
 				随时启航，
 				<br />
 				继续你的冒险。
 			</h1>
 
-			<div className="mt-8 space-y-3">
+			<div className="mt-8 space-y-5">
 				{features.map(item => {
 					const Icon = item.icon;
 					return (
-						<div key={item.title} className="flex items-start gap-3">
+						<div key={item.title} className="flex items-start gap-4">
 							<span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-secondary text-accent">
 								<Icon className="size-4" />
 							</span>
 							<div>
 								<div className="text-sm font-medium">{item.title}</div>
-								<div className="text-xs leading-relaxed text-muted">{item.description}</div>
+								<div className="mt-1 text-xs leading-relaxed text-muted">{item.description}</div>
 							</div>
 						</div>
 					);
@@ -276,13 +257,6 @@ export default function Lor() {
 					</div>
 
 					<div className="mx-auto w-full max-w-md">
-						<div className="mb-6 flex items-center justify-center gap-2 lg:hidden">
-							<span className="grid size-9 place-items-center rounded-xl bg-accent text-accent-foreground">
-								<Waves className="size-5" />
-							</span>
-							<span className="font-minecraft text-xl">Seatide</span>
-						</div>
-
 						<Card className="shadow-xl">
 							<Card.Content className="p-6 sm:p-8">
 								<div className="flex items-start justify-between gap-3">

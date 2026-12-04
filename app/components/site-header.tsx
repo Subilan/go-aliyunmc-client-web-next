@@ -17,10 +17,17 @@ import {
 	SunIcon,
 	UserRoundIcon
 } from 'lucide-react';
+import { ExternalLink } from 'pixelarticons/react/ExternalLink.js';
 import { UserContext } from '~/contexts/user';
 import { useTheme } from '~/contexts/theme';
 import { Auth } from '~/utils/auth';
 import Dialog from '~/components/dialog';
+
+const EXTERNAL_LINKS = [
+	{ label: '官网', href: 'https://seatide.net' },
+	{ label: '论坛', href: 'https://moon.seatide.net' },
+	{ label: '文档', href: 'https://seatide.net/wiki' }
+];
 
 function Logo() {
 	return (
@@ -100,6 +107,21 @@ export default function SiteHeader() {
 				<div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
 					<Logo />
 
+					<nav aria-label="站点导航" className="ml-4 hidden items-center gap-0.5 md:flex">
+						{EXTERNAL_LINKS.map(link => (
+							<a
+								key={link.href}
+								href={link.href}
+								target="_blank"
+								rel="noreferrer"
+								className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-surface-secondary hover:text-foreground"
+							>
+								{link.label}
+								<ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+							</a>
+						))}
+					</nav>
+
 					<div className="ml-auto flex items-center gap-1">
 						<ThemeToggle />
 
@@ -172,6 +194,23 @@ export default function SiteHeader() {
 									</div>
 								</div>
 							</div>
+
+							<div className="h-px bg-separator" />
+
+							<nav aria-label="站点导航" className="flex flex-col gap-1">
+								{EXTERNAL_LINKS.map(link => (
+									<a
+										key={link.href}
+										href={link.href}
+										target="_blank"
+										rel="noreferrer"
+										className="flex items-center justify-between rounded-xl px-2 py-2 text-sm text-muted hover:bg-surface-secondary hover:text-foreground"
+									>
+										{link.label}
+										<ExternalLink aria-hidden="true" className="size-4 shrink-0" />
+									</a>
+								))}
+							</nav>
 
 							<div className="h-px bg-separator" />
 

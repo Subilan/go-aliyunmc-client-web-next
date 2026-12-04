@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { AdvancementEntry } from '~/utils/requests/game';
 import { useMcTranslate } from '~/hooks/useMcTranslate';
 import { Times } from '~/utils/times';
+import { PixelFrame } from '~/components/game-statistics/pixel-frame';
 
 export const gifAdvancements = new Set([
 	'minecraft:adventure/avoid_vibration',
@@ -98,7 +99,10 @@ export function AdvancementItem({ a, completed }: { a: AdvancementEntry; complet
 	);
 
 	const tooltipContent = (
-		<div className="min-w-[180px] max-w-xs overflow-hidden rounded-lg border-2 border-neutral-300 bg-black font-minecraft-sc text-white shadow-lg shadow-neutral-600">
+		<PixelFrame
+			className="min-w-[180px] max-w-xs bg-neutral-400 font-minecraft-sc text-white"
+			panelClassName="bg-black"
+		>
 			<div
 				className="flex h-[30px] items-center"
 				style={{
@@ -123,13 +127,16 @@ export function AdvancementItem({ a, completed }: { a: AdvancementEntry; complet
 					))}
 				</div>
 			)}
-		</div>
+		</PixelFrame>
 	);
 
 	const details = (
-		<div className="min-w-[220px] max-w-xs overflow-hidden rounded-lg border border-neutral-300 bg-neutral-950 font-minecraft-sc text-white shadow-xl">
+		<PixelFrame
+			className="min-w-[220px] max-w-xs bg-neutral-400 font-minecraft-sc text-white"
+			panelClassName="bg-neutral-950"
+		>
 			<div
-				className="px-3 py-1.5 text-center text-sm font-bold"
+				className="px-3 py-1.5 text-center text-sm font-bold text-shadow-black text-shadow-2xs"
 				style={{ backgroundColor: completed ? 'rgb(170, 126, 16)' : 'rgb(120,120,120)' }}
 			>
 				{a.chineseName}
@@ -147,14 +154,14 @@ export function AdvancementItem({ a, completed }: { a: AdvancementEntry; complet
 					))}
 				</div>
 			)}
-		</div>
+		</PixelFrame>
 	);
 
 	return (
 		<>
 			<div className="group/item relative flex cursor-default justify-center p-1.5 md:hover:z-20">
 				<div className="relative">
-					<div className="pointer-events-none absolute left-[-7.5px] top-[6px] z-10 hidden origin-top-left scale-95 opacity-0 transition-all duration-200 ease-out group-hover/item:pointer-events-auto group-hover/item:scale-100 group-hover/item:opacity-100 md:block">
+					<div className="pixel-frame-shadow pointer-events-none absolute left-[-7.5px] top-[6px] z-10 hidden origin-top-left scale-95 opacity-0 transition-all duration-200 ease-out group-hover/item:pointer-events-auto group-hover/item:scale-100 group-hover/item:opacity-100 md:block">
 						{tooltipContent}
 					</div>
 					<button
@@ -199,7 +206,7 @@ export function AdvancementItem({ a, completed }: { a: AdvancementEntry; complet
 							}}
 						>
 							<div className="scale-125">{iconElement}</div>
-							<div className="w-full">{details}</div>
+							<div className="pixel-frame-shadow-dialog w-full">{details}</div>
 						</div>
 					</div>,
 					document.body

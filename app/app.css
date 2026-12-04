@@ -162,6 +162,70 @@
 	--avatar-radius: 20%;
 }
 
+/* ------------------------------------------------------------------ *
+ * Minecraft-style stepped frame used by the advancement popups.
+ * The outer box paints the border colour; the inner panel, inset by the
+ * border width, paints the surface. Both share one polygon whose corners
+ * are built from 2px steps, so the frame has pixel corners rather than a
+ * CSS border-radius. Because clip-path also clips box-shadow, panels that
+ * need a shadow put `pixel-frame-shadow` on an ancestor.
+ * ------------------------------------------------------------------ */
+.pixel-frame {
+	--pixel-frame-step: 2px;
+	--pixel-frame-radius: 6px;
+	--pixel-frame-clip: polygon(
+		0 var(--pixel-frame-radius),
+		var(--pixel-frame-step) var(--pixel-frame-radius),
+		var(--pixel-frame-step) calc(var(--pixel-frame-radius) - var(--pixel-frame-step)),
+		calc(var(--pixel-frame-step) * 2)
+			calc(var(--pixel-frame-radius) - var(--pixel-frame-step)),
+		calc(var(--pixel-frame-step) * 2)
+			calc(var(--pixel-frame-radius) - var(--pixel-frame-step) * 2),
+		var(--pixel-frame-radius) calc(var(--pixel-frame-radius) - var(--pixel-frame-step) * 2),
+		var(--pixel-frame-radius) 0,
+		calc(100% - var(--pixel-frame-radius)) 0,
+		calc(100% - var(--pixel-frame-radius)) var(--pixel-frame-step),
+		calc(100% - var(--pixel-frame-step) * 2) var(--pixel-frame-step),
+		calc(100% - var(--pixel-frame-step) * 2) calc(var(--pixel-frame-step) * 2),
+		calc(100% - var(--pixel-frame-step)) calc(var(--pixel-frame-step) * 2),
+		calc(100% - var(--pixel-frame-step)) var(--pixel-frame-radius),
+		100% var(--pixel-frame-radius),
+		100% calc(100% - var(--pixel-frame-radius)),
+		calc(100% - var(--pixel-frame-step)) calc(100% - var(--pixel-frame-radius)),
+		calc(100% - var(--pixel-frame-step)) calc(100% - var(--pixel-frame-step) * 2),
+		calc(100% - var(--pixel-frame-step) * 2) calc(100% - var(--pixel-frame-step) * 2),
+		calc(100% - var(--pixel-frame-step) * 2) calc(100% - var(--pixel-frame-step)),
+		calc(100% - var(--pixel-frame-radius)) calc(100% - var(--pixel-frame-step)),
+		calc(100% - var(--pixel-frame-radius)) 100%,
+		var(--pixel-frame-radius) 100%,
+		var(--pixel-frame-radius) calc(100% - var(--pixel-frame-step)),
+		calc(var(--pixel-frame-step) * 2) calc(100% - var(--pixel-frame-step)),
+		calc(var(--pixel-frame-step) * 2) calc(100% - var(--pixel-frame-step) * 2),
+		var(--pixel-frame-step) calc(100% - var(--pixel-frame-step) * 2),
+		var(--pixel-frame-step) calc(100% - var(--pixel-frame-radius)),
+		0 calc(100% - var(--pixel-frame-radius))
+	);
+	padding: 2px;
+	clip-path: var(--pixel-frame-clip);
+}
+
+.pixel-frame-panel {
+	overflow: hidden;
+	clip-path: var(--pixel-frame-clip);
+}
+
+.pixel-frame-shadow {
+	filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.45))
+		drop-shadow(0 2px 6px rgb(0 0 0 / 0.3));
+}
+
+/* Dialogs sit above the dimmed page, so they need a deeper shadow than the
+ * hover tooltip to stay separated from the backdrop. */
+.pixel-frame-shadow-dialog {
+	filter: drop-shadow(0 16px 32px rgb(0 0 0 / 0.55))
+		drop-shadow(0 2px 8px rgb(0 0 0 / 0.35));
+}
+
 /*
  * HeroUI tints the toast title for every variant, but only success/warning/
  * danger also tint the indicator icon. The accent (info) toast therefore drew

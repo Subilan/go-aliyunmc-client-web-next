@@ -121,7 +121,7 @@ function modeCopy(mode: LaunchMode, instance: Instance | null) {
 		case 'oneclick':
 			return {
 				title: '启动游戏',
-				body: '将为你创建一台服务器实例、部署环境并启动 Minecraft 服务端。整个过程通常需要几分钟，启动完成后即可进入游戏。',
+				body: '将开始启动游戏。整个过程通常需要几分钟，启动完成后即可进入游戏。',
 				button: '启动游戏'
 			};
 		case 'deploy':

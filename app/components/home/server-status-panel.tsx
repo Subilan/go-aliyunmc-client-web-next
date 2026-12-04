@@ -103,12 +103,12 @@ export default function ServerStatusPanel(props: ServerStatusPanelProps) {
 								<div className="text-sm font-medium">服务器当前不在线</div>
 								<p className="mt-1 text-xs leading-relaxed text-muted">
 									{!instance
-										? '还没有活跃实例。点击「启动游戏」，我们会自动创建并部署服务器。'
+										? '暂无活跃实例'
 										: instanceStatus === 'Stopped'
-											? '实例当前已关闭。点击「启动游戏」会先开启云服务器实例，就绪后再次点击即可启动游戏。'
+											? '实例当前已关闭'
 											: !instance.isDeployed
-												? '实例已存在，但服务端环境尚未部署。点击「启动游戏」会自动部署并启动。'
-												: '实例已经就绪，但 Minecraft 服务端尚未运行。点击「启动游戏」即可启动。'}
+												? '实例暂未部署'
+												: '服务器未开启'}
 								</p>
 							</div>
 						</div>

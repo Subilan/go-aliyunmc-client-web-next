@@ -107,7 +107,7 @@ export default function SiteHeader() {
 							<Dropdown>
 								<Button
 									variant="ghost"
-									className="h-auto gap-2 rounded-full px-1.5 py-1.5"
+									className="h-auto gap-2.5 rounded-full px-3.5 py-2"
 									aria-label="账户菜单"
 								>
 									<UserAvatar size="sm" />

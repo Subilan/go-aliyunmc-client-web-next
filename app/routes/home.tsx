@@ -38,6 +38,14 @@ import type { PlayerListChartPoint } from '~/components/player-count-chart';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
 import ServerStatusPanel from '~/components/home/server-status-panel';
 import TypewriterText from '~/components/typewriter-text';
+import {
+	deriveHomeView,
+	heroTitle,
+	instanceFactOf,
+	launchModeFor,
+	type InstanceFact,
+	type LaunchFact
+} from '~/routes/home/hero-view';
 
 export function meta({}: MetaArgs) {
 	return [
@@ -55,31 +63,13 @@ function statusLabel(props: {
 	if (props.online) return { text: '服务器在线', tone: 'success' as const };
 	if (props.launching) return { text: '正在启动', tone: 'accent' as const };
 	if (!props.instance) return { text: '服务器未启动', tone: 'default' as const };
-	if (props.instanceStatus === 'Starting') return { text: '服务器启动中', tone: 'warning' as const };
+	if (props.instanceStatus === 'Starting' || props.instanceStatus === 'Pending')
+		return { text: '服务器启动中', tone: 'warning' as const };
+	if (props.instanceStatus === 'Stopping')
+		return { text: '实例关闭中', tone: 'warning' as const };
 	if (props.instanceStatus === 'Stopped') return { text: '实例已关闭', tone: 'danger' as const };
 	if (props.instanceStatus === 'Running') return { text: '服务器离线', tone: 'default' as const };
 	return { text: '状态未知', tone: 'default' as const };
-}
-
-// 首页主卡片的标题随服务器阶段变化，打字机组件会在切换时先回删再敲出新句子。
-// 只保留四个粗粒度阶段，文案保持在一行内，避免打字过程中标题换行。
-type HeroStage = 'unbound' | 'online' | 'launching' | 'ready' | 'problem';
-
-function heroStage(props: {
-	unbound: boolean;
-	online: boolean;
-	launching: boolean;
-	instance: Instance | null;
-	instanceStatus: string;
-}): HeroStage {
-	// 未绑定游戏账号时其他操作都不可用，优先引导绑定。
-	if (props.unbound) return 'unbound';
-	if (props.online) return 'online';
-	if (props.launching) return 'launching';
-	// 实例在线、服务器却不在线：启动流程无法自愈，视为问题并只引导玩家反馈。
-	// 实例已关闭（Stopped）时仍可正常启动，不算问题。
-	if (props.instance?.isDeployed && props.instanceStatus === 'Running') return 'problem';
-	return 'ready';
 }
 
 // 状态卡片「飞出 / 收回」的几何与时序：卡片在欢迎卡片内部时整体缩小并向内收，
@@ -555,46 +545,45 @@ export default function Home() {
 	}, [serverOnline]);
 
 	// 启动流程会跨越多次任务切换（deploy → start_server），任务之间没有运行中的任务；
-// 任务结束后也还要等后端监控确认在线。整段启动会话都算「正在启动」，
-// 状态卡片才不会在任务边界退回未启动状态。
+	// 任务结束后也还要等后端监控确认在线。整段启动会话都算「启动中」，
+	// 状态卡片才不会在任务边界退回未启动状态。
 	const taskRunning = launchTaskId !== null && !launchTask.done;
-	const launching =
-		taskRunning || launchHandoff || (launchSession && launchTaskId !== null);
+	const launchPhase: LaunchFact = taskRunning
+		? 'running'
+		: launchHandoff
+			? 'handoff'
+			: launchSession && launchTaskId !== null
+				? 'settling'
+				: 'idle';
+	const launchInProgress = launchPhase !== 'idle';
 
-	const derivedMode: LaunchMode = !instance
-		? 'oneclick'
-		: instanceStatus === 'Stopped'
-			? 'start_instance'
-			: !instance.isDeployed
-				? 'deploy'
-				: 'start_server';
-	const instanceBusy =
-		instanceStatus === 'Starting' ||
-		instanceStatus === 'Pending' ||
-		instanceStatus === 'Stopping';
+	// 动作推导使用有效的实例状态；快照报错时不能拿上一次的值决定「开启实例 / 启动服务器」。
+	const instanceStatusFact =
+		instSSE.value && !instSSE.value.Error ? instSSE.value.Value : null;
+	const instanceFact = instanceFactOf(instance, instanceStatusFact);
+	const address = instance?.ip || null;
+	const hasAddress = address !== null;
+	const derivedMode = launchModeFor(instanceFact, !!instance?.isDeployed);
 
-	const status = statusLabel({ online: serverOnline, launching, instance, instanceStatus });
-	const stage = heroStage({
-		unbound: !user?.whitelist_uuid,
+	const status = statusLabel({
 		online: serverOnline,
-		launching,
+		launching: launchInProgress,
 		instance,
 		instanceStatus
 	});
-	const title =
-		stage === 'unbound'
-			? '还剩最后一步'
-			: stage === 'online'
-				? '欢迎回来'
-				: stage === 'launching'
-					? '稍后见'
-					: stage === 'ready'
-						? '随时准备开始'
-						: '似乎出了些问题';
-	const address = instance?.ip ?? null;
+	const hero = deriveHomeView({
+		unbound: !user?.whitelist_uuid,
+		launch: launchPhase,
+		instance: instanceFact,
+		deployed: !!instance?.isDeployed,
+		hasAddress,
+		online: serverOnline,
+		spotActive: !!spotState?.active
+	});
+	const title = heroTitle(hero);
 
 	// 卡片位置由服务器状态直接推导：在线、启动中或启动后的短暂保持期间位于外部。
-	const cardOutside = isDesktop && (serverOnline || launching || launchSession);
+	const cardOutside = isDesktop && (serverOnline || launchInProgress || launchSession);
 	// 两侧卡片共用一个高度：欢迎卡片取自身内容与状态卡片的较大值，
 	// 状态卡片再按缩放比例反推布局高度，使内部状态在上下各留出 CARD_INSET 的内缩。
 	const heroMinHeight =
@@ -654,14 +643,14 @@ export default function Home() {
 	}
 
 	function openLaunchDialog() {
-		if (launching) {
+		if (launchInProgress) {
 			setLaunchDialogOpen(true);
 			return;
 		}
 		clearLaunchState();
 		setLaunchHandoff(false);
 		setLaunchTaskId(null);
-		setLaunchMode(derivedMode);
+		setLaunchMode(hero.kind === 'ready' ? hero.mode : derivedMode);
 		setLaunchDialogOpen(true);
 	}
 
@@ -728,17 +717,26 @@ export default function Home() {
 			toast.info('服务器已经在线，直接进入游戏即可');
 		} else if (!user?.whitelist_uuid) {
 			toast.info('你还没有绑定游戏账号，暂时无法启动游戏');
+		} else if (instanceFact === 'starting') {
+			toast.info('实例正在启动，请稍候');
 		} else {
 			setLaunchTaskId(null);
 			setLaunchMode(derivedMode);
 			setLaunchDialogOpen(true);
 		}
 		navigate('/', { replace: true });
-	}, [isStartShortcut, initialLoading, serverOnline, user?.whitelist_uuid, derivedMode, navigate]);
+	}, [
+		isStartShortcut,
+		initialLoading,
+		serverOnline,
+		user?.whitelist_uuid,
+		instanceFact,
+		derivedMode,
+		navigate
+	]);
 
 	const canLaunch = !!user?.whitelist_uuid;
-	const primaryDisabled =
-		!launching && !serverOnline && (!canLaunch || instanceBusy);
+	const primaryDisabled = !canLaunch;
 
 	return (
 		<div className="space-y-4">
@@ -801,12 +799,12 @@ export default function Home() {
 										<TypewriterText text={title} />
 									</h1>
 
-									{stage === 'problem' ? (
+									{hero.kind === 'problem' ? (
 										// 问题状态下启动流程无法自愈，只保留反馈入口作为主操作。
 										<div className="mt-7 flex flex-wrap items-center gap-2.5">
 											<Button size="lg">反馈问题</Button>
 										</div>
-									) : stage === 'unbound' ? (
+									) : hero.kind === 'unbound' ? (
 										<div className="mt-7 flex flex-wrap items-center gap-2.5">
 											<Button size="lg" onPress={() => navigate('/profile')}>
 												立即绑定
@@ -825,24 +823,33 @@ export default function Home() {
 												申请白名单
 											</Button>
 										</div>
-									) : serverOnline ? (
-										// 实例被外部删除时，实例状态会比服务器在线状态提前一个轮询周期失效；
-										// 这段没有地址的窗口里不渲染禁用的复制按钮，等在线状态结束再统一回到启动前状态。
-										address && (
-											<div className="mt-7 flex flex-wrap items-center gap-2.5">
+									) : hero.kind === 'online' ? (
+										// 服务器已在线但实例/地址还没同步时用骨架占位，
+										// 避免标题先切到「欢迎回来」而操作区整块消失。
+										<div className="mt-7 flex flex-wrap items-center gap-2.5">
+											{hero.hasAddress ? (
 												<Button size="lg" onPress={copyAddress}>
 													<CopyIcon className="size-4" />
 													复制 IP 地址
 												</Button>
-												<Button size="lg" variant="secondary" onPress={() => navigate('/chat')}>
-													去聊天
-												</Button>
-											</div>
-										)
-									) : launching ? (
+											) : (
+												<Skeleton className="h-12 w-36 rounded-xl" />
+											)}
+											<Button size="lg" variant="secondary" onPress={() => navigate('/chat')}>
+												去聊天
+											</Button>
+										</div>
+									) : hero.kind === 'launching' ? (
 										<div className="mt-7 flex flex-wrap items-center gap-2.5">
 											<Button size="lg" onPress={() => setLaunchDialogOpen(true)}>
 												启动进度
+											</Button>
+										</div>
+									) : hero.kind === 'waiting' ? (
+										<div className="mt-7 flex flex-wrap items-center gap-2.5">
+											<Button size="lg" isDisabled>
+												<PlayIcon className="size-4" />
+												{instanceStatusFact === 'Stopping' ? '实例关闭中' : '实例启动中'}
 											</Button>
 										</div>
 									) : (

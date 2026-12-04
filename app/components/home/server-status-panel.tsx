@@ -34,7 +34,8 @@ export interface ServerStatusPanelProps {
 
 /**
  * 服务器状态卡片。桌面端由首页放进一个绝对定位的浮层里，可以在「欢迎卡片内部」
- * 和「与欢迎卡片并排」两种位置之间移动；移动端则仍嵌套在欢迎卡片中。
+ * 和「与欢迎卡片并排」两种位置之间移动；移动端同样由浮层承载，改为在欢迎卡片
+ * 内部与下方之间纵向移动。
  */
 export default function ServerStatusPanel(props: ServerStatusPanelProps) {
 	const { status, online, playerCount, chartData, loading, instance, instanceStatus } =
@@ -43,7 +44,7 @@ export default function ServerStatusPanel(props: ServerStatusPanelProps) {
 	return (
 		<div
 			className={
-				'rounded-2xl border border-border/70 bg-surface/80 p-5 backdrop-blur-md transition-shadow duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ' +
+				'rounded-3xl border border-border/70 bg-surface/80 p-5 backdrop-blur-md transition-shadow duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ' +
 				(props.floating ? 'shadow-sm ' : 'shadow-xl ') +
 				// 浮层高度随内容与缩放变化，先裁掉多出的部分，避免内容越出卡片。
 				(props.fill ? 'flex h-full flex-col justify-start overflow-hidden' : '')

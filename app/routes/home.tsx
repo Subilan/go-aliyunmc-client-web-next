@@ -80,6 +80,7 @@ function statusLabel(props: {
 
 // 状态卡片「飞出 / 收回」的几何与时序：卡片在欢迎卡片内部时整体缩小并向内收，
 // 飞出后回到 100% 尺寸。外层欢迎卡片先让位、再收拢，与卡片的缩放错开一个节拍。
+// 桌面端卡片横向飞出（向左、收在欢迎卡片内），移动端改为纵向飞出（向下、落到欢迎卡片下方）。
 const CARD_INSIDE_SCALE = 0.85;
 const CARD_INSET = 40;
 const CARD_OUT_MS = 640;
@@ -88,6 +89,8 @@ const HERO_OUT_MS = 560;
 const HERO_IN_MS = 500;
 const STAGGER_MS = 70;
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+// 移动端卡片落到欢迎卡片下方时与卡片之间保留的间距，与首页根容器的 space-y-4 一致。
+const MOBILE_CARD_GAP = 16;
 
 // 启动任务成功时服务器已经可以连接，但首页的「在线」状态来自后端监控
 // （默认每 5 秒轮询一次），任务完成与状态推送之间还有一段空档。
@@ -183,7 +186,7 @@ export default function Home() {
 	// 但启动流程尚未结束：用这个标记让状态卡片保持「正在启动」。
 	const [launchHandoff, setLaunchHandoff] = useState(false);
 
-	// 状态卡片「飞出欢迎卡片」动画：仅在桌面宽度下生效。
+	// 状态卡片「飞出欢迎卡片」动画：桌面横向飞出，移动端纵向飞出。
 	const isDesktop = useMediaQuery('(min-width: 1024px)');
 	const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 	const [layoutAnimated, setLayoutAnimated] = useState(false);
@@ -192,6 +195,9 @@ export default function Home() {
 	// 欢迎卡片自身内容的自然高度（含内边距与边框），用于让两侧卡片等高。
 	const heroContentRef = useRef<HTMLDivElement>(null);
 	const [welcomeHeight, setWelcomeHeight] = useState(0);
+	// 移动端卡片落位所需的欢迎卡片内几何：内容距卡片外沿的距离、内容与卡片的间距。
+	const [heroInset, setHeroInset] = useState(0);
+	const [heroGap, setHeroGap] = useState(0);
 
 	// 启动会话期间保持卡片在外；任务结束后短暂保留，等待服务器状态同步。
 	const [launchSession, setLaunchSession] = useState(false);
@@ -338,11 +344,10 @@ export default function Home() {
 	}, [initialLoading, layoutAnimated]);
 
 	useLayoutEffect(() => {
-		if (!isDesktop) return;
 		const el = cardContentRef.current;
 		if (!el) return;
 
-		// 侧栏卡片的布局尺寸由「外部」状态决定，内部状态通过 transform 缩放；
+		// 卡片层的布局尺寸由「外部」状态决定，内部状态通过 transform 缩放；
 		// 必须读取不受 transform 影响的布局高度，否则会得到缩放后的值而反复回写。
 		const measure = () => {
 			const panel = el.parentElement;
@@ -363,11 +368,11 @@ export default function Home() {
 	}, [isDesktop]);
 
 	useLayoutEffect(() => {
-		if (!isDesktop) return;
 		const el = heroContentRef.current;
 		if (!el) return;
 
 		// 欢迎卡片的高度不能低于自身内容；测量内容加上内边距/描边，得到它需要的总高度。
+		// 同时记录内容距卡片外沿的距离与内容/卡片的间距，供移动端纵向飞出时定位。
 		const measure = () => {
 			const inner = el.parentElement;
 			const section = inner?.parentElement;
@@ -381,6 +386,12 @@ export default function Home() {
 					parseFloat(sectionStyle.borderBottomWidth)
 				: 0;
 			setWelcomeHeight(el.offsetHeight + paddingY + borderY);
+			const paddingTop = innerStyle ? parseFloat(innerStyle.paddingTop) : 0;
+			const borderTop = sectionStyle ? parseFloat(sectionStyle.borderTopWidth) : 0;
+			setHeroInset(paddingTop + borderTop);
+			// flex 布局下 rowGap 为 normal，不属于网格间距。
+			const rowGap = innerStyle ? parseFloat(innerStyle.rowGap) : 0;
+			setHeroGap(Number.isFinite(rowGap) ? rowGap : 0);
 		};
 		measure();
 
@@ -611,20 +622,45 @@ export default function Home() {
 	});
 	const title = heroTitle(hero);
 
-	// 卡片位置由服务器状态直接推导：在线、启动中或启动后的短暂保持期间位于外部。
-	const cardOutside = isDesktop && (serverOnline || launchInProgress || launchSession);
+	// 卡片位置由服务器状态直接推导：在线、启动中或启动后的短暂保持期间位于卡片外部。
+	// 桌面端横向并排到右侧，移动端纵向落到欢迎卡片下方。
+	const cardOutside = serverOnline || launchInProgress || launchSession;
+	const animate = layoutAnimated && !reduceMotion;
+
+	// 移动端：卡片层贴着欢迎卡片顶部布局，内部状态向下平移到内容之后并缩小，
+	// 外部状态平移到整张欢迎卡片下方一个间距处。
+	const mobileInsideTop = welcomeHeight - heroInset + heroGap;
+	const mobileOutsideTop = welcomeHeight + MOBILE_CARD_GAP;
+	const mobileCardTop = cardOutside ? mobileOutsideTop : mobileInsideTop;
+	// 内部状态下欢迎卡片要容纳「间距 + 缩放后的卡片 + 内边距」，与桌面端把内缩算进高度同理。
+	const mobileHeroHeight =
+		welcomeHeight > 0 && cardHeight > 0
+			? cardOutside
+				? welcomeHeight
+				: welcomeHeight + heroGap + CARD_INSIDE_SCALE * cardHeight
+			: undefined;
+	// 外层容器额外容纳落在外部的卡片；高度与卡片位移同步收放，避免卡片压住下方内容。
+	const mobileWrapperHeight =
+		mobileHeroHeight === undefined
+			? undefined
+			: cardOutside
+				? mobileOutsideTop + cardHeight
+				: mobileHeroHeight;
+
 	// 两侧卡片共用一个高度：欢迎卡片取自身内容与状态卡片的较大值，
 	// 状态卡片再按缩放比例反推布局高度，使内部状态在上下各留出 CARD_INSET 的内缩。
-	const heroMinHeight =
-		isDesktop && cardHeight > 0
+	const heroMinHeight = isDesktop
+		? cardHeight > 0
 			? Math.max(
 					cardHeight * (cardOutside ? 1 : CARD_INSIDE_SCALE) +
 						(cardOutside ? 0 : CARD_INSET * 2),
 					welcomeHeight
 				)
-			: undefined;
-	const cardLayerHeight =
-		heroMinHeight === undefined
+			: undefined
+		: mobileHeroHeight;
+	const cardLayerHeight = !isDesktop
+		? undefined
+		: heroMinHeight === undefined
 			? undefined
 			: cardOutside
 				? heroMinHeight
@@ -633,13 +669,15 @@ export default function Home() {
 	const heroInnerMinHeight =
 		heroMinHeight !== undefined ? heroMinHeight - 2 : undefined;
 
-	const animate = layoutAnimated && !reduceMotion;
-	// 内→外：外层先缩窄让位；外→内：卡片先收回，外层随后补足到全宽。
-	const heroTransition = animate
-		? cardOutside
-			? `width ${HERO_OUT_MS}ms ${EASE_OUT}, min-height ${HERO_OUT_MS}ms ${EASE_OUT}`
-			: `width ${HERO_IN_MS}ms ${EASE_OUT} ${STAGGER_MS}ms, min-height ${HERO_IN_MS}ms ${EASE_OUT} ${STAGGER_MS}ms`
-		: undefined;
+	// 内→外：外层先让位；外→内：卡片先收回，外层随后补足。
+	// 移动端是纵向让位，外层高度与卡片位移同步变化，避免卡片在收回途中越过下方内容。
+	const heroTransition = !animate
+		? undefined
+		: isDesktop
+			? cardOutside
+				? `width ${HERO_OUT_MS}ms ${EASE_OUT}, min-height ${HERO_OUT_MS}ms ${EASE_OUT}`
+				: `width ${HERO_IN_MS}ms ${EASE_OUT} ${STAGGER_MS}ms, min-height ${HERO_IN_MS}ms ${EASE_OUT} ${STAGGER_MS}ms`
+			: `min-height ${cardOutside ? CARD_OUT_MS : CARD_IN_MS}ms ${EASE_OUT}`;
 	const innerTransition = animate
 		? cardOutside
 			? `min-height ${HERO_OUT_MS}ms ${EASE_OUT}`
@@ -650,11 +688,16 @@ export default function Home() {
 			? `max-width ${HERO_OUT_MS}ms ${EASE_OUT}`
 			: `max-width ${HERO_IN_MS}ms ${EASE_OUT} ${STAGGER_MS}ms`
 		: undefined;
-	// 卡片层的布局宽度恒为「外部」状态，内部状态通过 translate + scale 得到：
-	// 宽度不变，图表不会在动画期间反复 resize，缩放也更顺滑；高度则取内容与欢迎卡片的较高者。
-	const cardTransform = cardOutside
-		? 'translate3d(0, 0, 0) scale(1)'
-		: `translate3d(-${CARD_INSET}px, ${CARD_INSET}px, 0) scale(${CARD_INSIDE_SCALE})`;
+	const wrapperTransition = animate && !isDesktop
+		? `height ${cardOutside ? CARD_OUT_MS : CARD_IN_MS}ms ${EASE_OUT}`
+		: undefined;
+	// 卡片层的布局盒恒在「外部」状态，内部状态通过 translate + scale 得到：
+	// 布局尺寸不变，图表不会在动画期间反复 resize，缩放也更顺滑。
+	const cardTransform = isDesktop
+		? cardOutside
+			? 'translate3d(0, 0, 0) scale(1)'
+			: `translate3d(-${CARD_INSET}px, ${CARD_INSET}px, 0) scale(${CARD_INSIDE_SCALE})`
+		: `translate3d(0, ${mobileCardTop}px, 0) scale(${cardOutside ? 1 : CARD_INSIDE_SCALE})`;
 	const cardTransition = animate
 		? cardOutside
 			? `transform ${CARD_OUT_MS}ms ${EASE_OUT} ${STAGGER_MS}ms, height ${CARD_OUT_MS}ms ${EASE_OUT}`
@@ -789,18 +832,21 @@ export default function Home() {
 				</Alert>
 			)}
 
-			<div className={isDesktop ? 'relative' : undefined}>
+			<div
+				className="relative"
+				style={
+					isDesktop
+						? undefined
+						: { height: mobileWrapperHeight, transition: wrapperTransition }
+				}
+			>
 				<section
-					className="hero-surface relative overflow-hidden rounded-2xl border border-border shadow-sm"
-					style={
-						isDesktop
-							? {
-									width: cardOutside ? 'calc(50% - 1rem)' : '100%',
-									minHeight: heroMinHeight,
-									transition: heroTransition
-								}
-							: undefined
-					}
+					className="hero-surface relative overflow-hidden rounded-3xl border border-border shadow-sm"
+					style={{
+						width: isDesktop ? (cardOutside ? 'calc(50% - 1rem)' : '100%') : undefined,
+						minHeight: heroMinHeight,
+						transition: heroTransition
+					}}
 				>
 					<div className="hero-grid pointer-events-none absolute inset-0" />
 					<div
@@ -900,48 +946,35 @@ export default function Home() {
 								</>
 							)}
 						</div>
-
-						{!isDesktop && (
-							<ServerStatusPanel
-								status={status}
-								online={serverOnline}
-								playerCount={playerCount}
-								chartData={chartData}
-								loading={initialLoading}
-								instance={instance}
-								instanceStatus={instanceStatus}
-								onRefresh={() => refreshAll()}
-								refreshing={refreshing}
-							/>
-						)}
 					</div>
 				</section>
 
-				{isDesktop && (
-					<div
-						className="absolute right-0 top-0 z-10 w-1/2 origin-top-right will-change-transform"
-						style={{
-							height: cardLayerHeight,
-							transform: cardTransform,
-							transition: cardTransition
-						}}
-					>
-						<ServerStatusPanel
-							status={status}
-							online={serverOnline}
-							playerCount={playerCount}
-							chartData={chartData}
-							loading={initialLoading}
-							instance={instance}
-							instanceStatus={instanceStatus}
-							onRefresh={() => refreshAll()}
-							refreshing={refreshing}
-							floating={cardOutside}
-							fill
-							contentRef={cardContentRef}
-						/>
-					</div>
-				)}
+				<div
+					className={
+						'absolute top-0 z-10 will-change-transform ' +
+						(isDesktop ? 'right-0 w-1/2 origin-top-right' : 'inset-x-0 origin-top')
+					}
+					style={{
+						height: cardLayerHeight,
+						transform: cardTransform,
+						transition: cardTransition
+					}}
+				>
+					<ServerStatusPanel
+						status={status}
+						online={serverOnline}
+						playerCount={playerCount}
+						chartData={chartData}
+						loading={initialLoading}
+						instance={instance}
+						instanceStatus={instanceStatus}
+						onRefresh={() => refreshAll()}
+						refreshing={refreshing}
+						floating={cardOutside}
+						fill={isDesktop}
+						contentRef={cardContentRef}
+					/>
+				</div>
 			</div>
 
 			<div className="grid gap-4 md:grid-cols-3">

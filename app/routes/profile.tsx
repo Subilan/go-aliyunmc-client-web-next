@@ -41,7 +41,7 @@ interface ChangePasswordPayload {
 
 export function meta({}: MetaArgs) {
 	return [
-		{ title: '个人资料 - Seatide' },
+		{ title: '个人资料 - Seatide 玩家中心' },
 		{ name: 'description', content: '管理你的账号信息、游戏账号绑定与偏好设置。' }
 	];
 }

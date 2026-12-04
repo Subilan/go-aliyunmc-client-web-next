@@ -32,7 +32,7 @@ import { Times } from '~/utils/times';
 
 export function meta({}: MetaArgs) {
 	return [
-		{ title: '统计 - Seatide' },
+		{ title: '统计 - Seatide 玩家中心' },
 		{ name: 'description', content: '查看玩家在游戏中的冒险数据与成就进度。' }
 	];
 }

@@ -1,17 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { redirect, useSearchParams } from 'react-router';
 import { Controller, useForm } from 'react-hook-form';
-import {
-	Button,
-	Card,
-	Checkbox
-} from '@heroui/react';
+import { Button, Checkbox } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
 	BarChart3Icon,
 	MessagesSquareIcon,
 	PlayIcon,
-	HelpCircleIcon
+	HelpCircleIcon,
+	TrophyIcon
 } from 'lucide-react';
 import { Form } from '~/components/form/Form';
 import { Auth } from '~/utils/auth';
@@ -34,50 +31,126 @@ export interface RegisterPayload {
 	passwordConfirm: string;
 }
 
+const LOR_BACKGROUNDS = [
+	'/lor-bg/lor-1.webp',
+	'/lor-bg/lor-2.webp',
+	'/lor-bg/lor-3.webp',
+	'/lor-bg/lor-4.webp',
+	'/lor-bg/lor-5.webp'
+];
+
+const BACKGROUND_INTERVAL_MS = 5000;
+
+/** Shuffle once per page load so the rotation order stays fixed for the visit. */
+function shuffleBackgrounds() {
+	const list = [...LOR_BACKGROUNDS];
+	for (let i = list.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[list[i], list[j]] = [list[j], list[i]];
+	}
+	return list;
+}
+
+const FEATURES = [
+	{
+		icon: PlayIcon,
+		title: '一键启动游戏',
+		description: '服务器自动创建、部署并启动，无需等待管理员。'
+	},
+	{
+		icon: BarChart3Icon,
+		title: '冒险数据',
+		description: '游戏时长、成就、在线记录，一目了然。'
+	},
+	{
+		icon: TrophyIcon,
+		title: '玩家排行榜',
+		description: '自由参与，见证活跃冒险者。'
+	},
+	{
+		icon: MessagesSquareIcon,
+		title: 'Web 聊天',
+		description: '不在游戏里，也能和服务器中的伙伴聊天。'
+	}
+];
+
 function BrandPanel() {
-	const features = [
-		{
-			icon: PlayIcon,
-			title: '一键启动游戏',
-			description: '服务器自动创建、部署并启动，无需等待管理员。'
-		},
-		{
-			icon: BarChart3Icon,
-			title: '冒险数据',
-			description: '游戏时长、成就、在线记录，一目了然。'
-		},
-		{
-			icon: MessagesSquareIcon,
-			title: 'Web 聊天',
-			description: '不在游戏里，也能和服务器中的伙伴聊天。'
-		}
-	];
+	const [backgrounds] = useState(shuffleBackgrounds);
+	const [active, setActive] = useState(0);
+
+	useEffect(() => {
+		const timer = window.setInterval(() => {
+			setActive(index => (index + 1) % backgrounds.length);
+		}, BACKGROUND_INTERVAL_MS);
+		return () => window.clearInterval(timer);
+	}, [backgrounds.length]);
 
 	return (
-		<div>
-			<h1 className="max-w-md text-4xl font-semibold leading-[1.4] tracking-tight">
-				随时启航，
-				<br />
-				继续你的冒险。
-			</h1>
-
-			<div className="mt-8 space-y-5">
-				{features.map(item => {
-					const Icon = item.icon;
-					return (
-						<div key={item.title} className="flex items-start gap-4">
-							<span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-secondary text-accent">
-								<Icon className="size-4" />
-							</span>
-							<div>
-								<div className="text-sm font-medium">{item.title}</div>
-								<div className="mt-1 text-xs leading-relaxed text-muted">{item.description}</div>
-							</div>
-						</div>
-					);
-				})}
+		<section className="relative isolate hidden min-h-[46vh] flex-col justify-start gap-8 overflow-hidden p-6 sm:p-10 lg:flex lg:min-h-dvh lg:p-12 xl:p-16">
+			<div aria-hidden="true" className="absolute inset-0 -z-10">
+				{backgrounds.map((src, index) => (
+					<img
+						key={src}
+						src={src}
+						alt=""
+						width={1920}
+						height={1080}
+						loading={index === 0 ? 'eager' : 'lazy'}
+						decoding="async"
+						className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ease-out ${
+							index === active ? 'opacity-100' : 'opacity-0'
+						}`}
+					/>
+				))}
+				<div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent" />
+				<div className="absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent" />
 			</div>
-		</div>
+
+			<div className="flex items-center gap-2 text-white">
+				<img
+					src="/seatide-moon.svg"
+					alt=""
+					width={24}
+					height={24}
+					className="size-6 shrink-0"
+					style={{ imageRendering: 'pixelated' }}
+				/>
+				<span className="font-minecraft text-lg leading-none tracking-tight">SEATiDE</span>
+				<span aria-hidden="true" className="h-3.5 w-px bg-white/30" />
+				<span className="text-sm font-medium leading-none text-white/70">玩家中心</span>
+			</div>
+
+			<div className="w-full">
+				<h1 className="max-w-lg font-minecraft-sc text-[1.75rem] leading-[1.5] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)] sm:text-4xl xl:text-5xl xl:leading-[1.4]">
+					随时随地，
+					<br />
+					继续你的冒险。
+				</h1>
+
+				<div className="mt-6 grid gap-3 sm:mt-8">
+					{FEATURES.map(item => {
+						const Icon = item.icon;
+						return (
+							<div
+								key={item.title}
+								className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/25 p-3.5 backdrop-blur-sm sm:gap-4"
+							>
+								<span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/10 text-white">
+									<Icon className="size-4" />
+								</span>
+								<div>
+									<div className="text-sm font-medium text-white">{item.title}</div>
+									<div className="mt-1 text-xs leading-relaxed text-white/70">
+										{item.description}
+									</div>
+								</div>
+							</div>
+						);
+					})}
+				</div>
+			</div>
+
+		</section>
 	);
 }
 
@@ -247,59 +320,38 @@ export default function Lor() {
 
 	return (
 		<>
-			<div className="relative flex min-h-dvh flex-col overflow-hidden">
-				<div className="hero-surface absolute inset-0" />
-				<div className="hero-grid pointer-events-none absolute inset-0" />
+			<div className="grid min-h-dvh grid-cols-1 bg-background lg:grid-cols-2">
+				<BrandPanel />
 
-				<div className="relative mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-5 py-10 lg:grid-cols-[1fr_0.9fr] lg:px-8">
-					<div className="hidden lg:block">
-						<BrandPanel />
+				<main className="lor-form-surface relative flex items-center justify-center px-5 py-12 lg:px-12">
+					<div
+						aria-hidden="true"
+						className="hero-grid pointer-events-none absolute inset-0"
+					/>
+					<Button
+						isIconOnly
+						size="sm"
+						variant="ghost"
+						aria-label="了解更多"
+						className="absolute right-4 top-4 sm:right-6 sm:top-6 lg:right-8 lg:top-8"
+						onPress={() => setHelpOpen(true)}
+					>
+						<HelpCircleIcon className="size-4" />
+					</Button>
+					<div className="relative w-full max-w-sm">
+						<h2 className="text-3xl font-semibold tracking-tight">
+							{type === 'login' ? '欢迎回来' : '创建玩家账号'}
+						</h2>
+
+						<div className="mt-8">
+							{type === 'login' ? (
+								<LoginForm setRegister={() => setType('register')} />
+							) : (
+								<RegisterForm setLogin={() => setType('login')} />
+							)}
+						</div>
 					</div>
-
-					<div className="mx-auto w-full max-w-md">
-						<Card className="shadow-xl">
-							<Card.Content className="p-6 sm:p-8">
-								<div className="flex items-start justify-between gap-3">
-									<div>
-										<h2 className="text-2xl font-semibold tracking-tight">
-											{type === 'login' ? '欢迎回来' : '创建玩家账号'}
-										</h2>
-										<p className="mt-1 text-sm text-muted">
-											{type === 'login'
-												? '登录后即可启动游戏并查看你的冒险数据。'
-												: '注册后绑定游戏名，即可使用全部功能。'}
-										</p>
-									</div>
-									{type === 'register' && (
-										<Button
-											isIconOnly
-											size="sm"
-											variant="ghost"
-											aria-label="了解更多"
-											onPress={() => setHelpOpen(true)}
-										>
-											<HelpCircleIcon className="size-4" />
-										</Button>
-									)}
-								</div>
-
-								<div className="mt-6">
-									{type === 'login' ? (
-										<LoginForm setRegister={() => setType('register')} />
-									) : (
-										<RegisterForm setLogin={() => setType('login')} />
-									)}
-								</div>
-							</Card.Content>
-						</Card>
-
-						<p className="mt-5 text-center text-xs leading-relaxed text-muted">
-							使用 Seatide 玩家中心即表示你同意遵守服务器规则。
-							<br />
-							我们不会收集登录凭据之外的任何个人信息。
-						</p>
-					</div>
-				</div>
+				</main>
 			</div>
 
 			<Dialog
@@ -327,7 +379,7 @@ export default function Lor() {
 						<HelpCard
 							icon={PlayIcon}
 							title="一键启动"
-							description="服务器闲置会自动关闭，你可以随时自行启动。"
+							description="服务器闲置一段时间后会自动关闭，你可以随时自行启动。"
 						/>
 						<HelpCard
 							icon={BarChart3Icon}
@@ -339,13 +391,14 @@ export default function Lor() {
 					<p>
 						在整个使用过程中，我们<strong>不会</strong>
 						收集明文密码、IP 地址、设备标识符等额外个人信息。
-						唯一使用的 Cookie 仅用于登录。请确保在 HTTPS 安全连接下访问。
+						唯一使用的 Cookie 仅用于登录。
 					</p>
-					<h4>白名单</h4>
-					<p>
-						注册后需要绑定已获得白名单的游戏名，才能启动游戏、使用聊天和查看个人统计。
-						未绑定前仍然可以登录并浏览排行榜。
-					</p>
+					<h4>完整功能需要白名单</h4>
+          <p>
+            若要访问完整功能，你需要将你的账号与游戏名绑定，该游戏名必须已经获取白名单。若未绑定或未获得白名单，将只能使用基础功能（如查看排行榜）。
+          </p>
+          <h4>同时也是论坛账号</h4>
+					<p>你在此注册的账号同时也是 Seatide 论坛账号，可直接使用相同的用户名和密码登录论坛。</p>
 					<h4>用户名与密码要求</h4>
 					<ul>
 						<li>

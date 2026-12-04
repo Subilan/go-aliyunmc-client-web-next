@@ -84,7 +84,7 @@ function LeaderboardInfo() {
 
 export function meta({}: MetaArgs) {
 	return [
-		{ title: '排行榜 - Seatide' },
+		{ title: '排行榜 - Seatide 玩家中心' },
 		{ name: 'description', content: '浏览服务器玩家各项指标的排行榜。' }
 	];
 }

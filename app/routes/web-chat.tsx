@@ -39,7 +39,7 @@ type ConnectionStatus = 'connecting' | 'connected' | 'disconnected';
 
 export function meta({}: MetaArgs) {
 	return [
-		{ title: '聊天 - Seatide' },
+		{ title: '聊天 - Seatide 玩家中心' },
 		{ name: 'description', content: '在网页端与服务器内的玩家实时聊天。' }
 	];
 }

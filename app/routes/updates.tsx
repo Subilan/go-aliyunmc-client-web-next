@@ -16,7 +16,7 @@ import { Times } from '~/utils/times';
 
 export function meta({}: MetaArgs) {
 	return [
-		{ title: '更新日志 - Seatide' },
+		{ title: '更新日志 - Seatide 玩家中心' },
 		{ name: 'description', content: '查看 Seatide 玩家中心与服务器的最新更新记录。' }
 	];
 }

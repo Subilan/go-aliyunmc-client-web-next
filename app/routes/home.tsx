@@ -50,7 +50,7 @@ import {
 
 export function meta({}: MetaArgs) {
 	return [
-		{ title: '首页 - Seatide' },
+		{ title: '首页 - Seatide 玩家中心' },
 		{ name: 'description', content: 'Seatide 玩家中心：一键启动游戏、查看统计、排行榜与聊天。' }
 	];
 }
@@ -603,6 +603,7 @@ export default function Home() {
 		unbound: !user?.whitelist_uuid,
 		launch: launchPhase,
 		instance: instanceFact,
+		instanceStopping: instanceStatusFact === 'Stopping',
 		deployed: !!instance?.isDeployed,
 		hasAddress,
 		online: serverOnline,

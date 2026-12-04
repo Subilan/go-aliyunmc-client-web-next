@@ -195,6 +195,22 @@
 		var(--surface);
 }
 
+/* Stripe-style soft mesh behind the login form: borderless, no card wrapper. */
+.lor-form-surface {
+	background:
+		radial-gradient(
+			70% 55% at 100% 0%,
+			color-mix(in oklab, var(--accent) 22%, transparent) 0%,
+			transparent 60%
+		),
+		radial-gradient(
+			60% 50% at 0% 100%,
+			color-mix(in oklab, var(--success) 16%, transparent) 0%,
+			transparent 60%
+		),
+		var(--background);
+}
+
 .hero-grid {
 	background-image:
 		linear-gradient(

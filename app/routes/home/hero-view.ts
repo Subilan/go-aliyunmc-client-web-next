@@ -10,7 +10,7 @@ export type HomeView =
 	| { kind: 'unbound' }
 	| { kind: 'online'; hasAddress: boolean }
 	| { kind: 'launching' }
-	| { kind: 'waiting' }
+	| { kind: 'waiting'; stopping: boolean }
 	| { kind: 'ready'; mode: LaunchMode }
 	| { kind: 'problem' };
 
@@ -35,6 +35,7 @@ export function deriveHomeView(facts: {
 	unbound: boolean;
 	launch: LaunchFact;
 	instance: InstanceFact;
+	instanceStopping: boolean;
 	deployed: boolean;
 	hasAddress: boolean;
 	online: boolean;
@@ -51,7 +52,8 @@ export function deriveHomeView(facts: {
 	// 有实例却没有地址时部署和启动都无法执行。
 	if (facts.instance !== 'absent' && !facts.hasAddress) return { kind: 'problem' };
 	// 实例正在启停：没有可执行动作，等状态推进。
-	if (facts.instance === 'starting') return { kind: 'waiting' };
+	if (facts.instance === 'starting')
+		return { kind: 'waiting', stopping: facts.instanceStopping };
 	// 其余“无任务 + 服务器离线”都可启动，实例状态只决定启动模式。
 	return { kind: 'ready', mode: launchModeFor(facts.instance, facts.deployed) };
 }
@@ -67,7 +69,8 @@ export function heroTitle(view: HomeView): string {
 		case 'problem':
 			return '似乎出了些问题';
 		case 'launching':
+			return '启动中，稍后见';
 		case 'waiting':
-			return '稍后见';
+			return view.stopping ? '实例关闭中，稍后见' : '启动中，稍后见';
 	}
 }

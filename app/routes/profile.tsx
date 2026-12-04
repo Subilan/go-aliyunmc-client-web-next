@@ -9,12 +9,16 @@ import {
 	FieldError,
 	Input,
 	Label,
+	Skeleton,
 	TextField,
 	} from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
+	ExternalLinkIcon,
 	IdCardIcon,
 	KeyRoundIcon,
+	MessagesSquareIcon,
+	PencilIcon,
 	ShieldCheckIcon,
 	SlidersHorizontalIcon,
 	Trash2Icon
@@ -25,6 +29,7 @@ import SettingsCard from '~/components/settings-card';
 import PreferenceSwitch from '~/components/preference-switch';
 import { UserContext } from '~/contexts/user';
 import type { Preferences } from '~/types/Preferences';
+import type { ForumAccount } from '~/types/ForumAccount';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import { Req } from '~/utils/requests/Req';
 import { Auth } from '~/utils/auth';
@@ -32,6 +37,9 @@ import { Form } from '~/components/form/Form';
 import { Times } from '~/utils/times';
 import { navigate } from '~/utils/navigate';
 import Dialog from '~/components/dialog';
+
+// 论坛没有独立注册页：首次用当前账号登录即开通论坛账号。
+const FORUM_URL = 'https://moon.seatide.net';
 
 interface ChangePasswordPayload {
 	oldPassword: string;
@@ -74,6 +82,12 @@ export default function Profile() {
 	const [unbindOpen, setUnbindOpen] = useState(false);
 	const [prefs, setPrefs] = useState<Preferences | null>(null);
 	const [prefsSaving, setPrefsSaving] = useState(false);
+	const [forumAccount, setForumAccount] = useState<ForumAccount | null>(null);
+	const [forumLoading, setForumLoading] = useState(true);
+	const [forumError, setForumError] = useState<string | null>(null);
+	const [nicknameOpen, setNicknameOpen] = useState(false);
+	const [nicknameDraft, setNicknameDraft] = useState('');
+	const [nicknameSaving, setNicknameSaving] = useState(false);
 	const passwordFormRef = useRef<HTMLFormElement>(null);
 
 	const { control, handleSubmit, reset } = useForm<ChangePasswordPayload>();
@@ -83,6 +97,53 @@ export default function Profile() {
 			if (data) setPrefs(data);
 		});
 	}, []);
+
+	useEffect(() => {
+		void loadForumAccount();
+	}, []);
+
+	async function loadForumAccount() {
+		setForumLoading(true);
+		setForumError(null);
+		const { data, error } = await Req.getForumAccount();
+		setForumLoading(false);
+		if (error !== null || !data) {
+			setForumError(error ?? '无法加载论坛账号信息');
+			return;
+		}
+		setForumAccount(data);
+	}
+
+	function openForum() {
+		window.open(FORUM_URL, '_blank', 'noopener,noreferrer');
+	}
+
+	function openNicknameDialog() {
+		setNicknameDraft(forumAccount?.nickname ?? '');
+		setNicknameOpen(true);
+	}
+
+	function onNicknameOpenChange(open: boolean) {
+		// 保存进行中不允许关闭，避免弹窗状态与请求结果不一致。
+		if (!open && nicknameSaving) return;
+		setNicknameOpen(open);
+	}
+
+	async function onSaveNickname() {
+		if (!forumAccount || nicknameSaving) return;
+		const next = nicknameDraft.trim();
+		setNicknameSaving(true);
+		const { data, error } = await Req.updateForumAccountNickname(next || null);
+		setNicknameSaving(false);
+		if (error !== null || !data) {
+			toast.danger(error ?? '保存失败');
+			return;
+		}
+		// 用接口返回的最新状态回填，不在本地推测昵称。
+		setForumAccount(data);
+		setNicknameOpen(false);
+		toast.success('论坛昵称已更新');
+	}
 
 	async function togglePreference(key: keyof Preferences) {
 		if (!prefs) return;
@@ -183,6 +244,8 @@ export default function Profile() {
 		return <div className="py-10 text-center text-sm text-muted">无法加载用户信息</div>;
 	}
 
+	const forumNickname = forumAccount?.nickname?.trim() ?? '';
+
 	return (
 		<>
 			<div className="flex w-full flex-col gap-5">
@@ -264,6 +327,61 @@ export default function Profile() {
 							</div>
 							<Button className="shrink-0" onPress={() => setBindOpen(true)}>
 								绑定
+							</Button>
+						</div>
+					)}
+				</SettingsCard>
+
+				<SettingsCard icon={MessagesSquareIcon} title="论坛账号">
+					{forumLoading ? (
+						<div className="flex items-center justify-between gap-3">
+							<div className="flex-1 space-y-2">
+								<Skeleton className="h-4 w-28 rounded-lg" />
+								<Skeleton className="h-3 w-56 rounded-lg" />
+							</div>
+							<Skeleton className="h-9 w-24 rounded-full" />
+						</div>
+					) : forumError ? (
+						<div className="flex items-center justify-between gap-3">
+							<p className="text-xs text-muted">{forumError}</p>
+							<Button size="sm" variant="secondary" onPress={loadForumAccount}>
+								重试
+							</Button>
+						</div>
+					) : forumAccount?.has_account ? (
+						<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+							<div className="min-w-0">
+								<div className="truncate text-sm font-medium">
+									{forumNickname || user.username}
+								</div>
+								{forumAccount.joined_at && (
+									<p className="mt-0.5 text-xs leading-relaxed text-muted">
+										加入于 {Times.formatDate(forumAccount.joined_at)}
+									</p>
+								)}
+							</div>
+							<div className="flex shrink-0 flex-wrap items-center gap-2">
+								<Button variant="secondary" onPress={openNicknameDialog}>
+									<PencilIcon className="size-4" />
+									{forumNickname ? '修改昵称' : '添加昵称'}
+								</Button>
+								<Button variant="tertiary" onPress={openForum}>
+									<ExternalLinkIcon className="size-4" />
+									转到月球
+								</Button>
+							</div>
+						</div>
+					) : (
+						<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+							<div className="min-w-0">
+								<div className="text-sm font-medium">暂未开通</div>
+								<p className="mt-0.5 text-xs leading-relaxed text-muted">
+									你可以直接使用玩家中心账号登录月球论坛，参与交流。
+								</p>
+							</div>
+							<Button variant="secondary" className="shrink-0" onPress={openForum}>
+								<ExternalLinkIcon className="size-4" />
+								转到月球
 							</Button>
 						</div>
 					)}
@@ -488,6 +606,47 @@ export default function Profile() {
 				<p className="text-sm leading-relaxed text-muted">
 					解绑后，你将暂时无法启动游戏、使用聊天室和查看个人统计。之后可以重新绑定。
 				</p>
+			</Dialog>
+
+			<Dialog
+				open={nicknameOpen}
+				onOpenChange={onNicknameOpenChange}
+				title="修改论坛昵称"
+				description="昵称最多 32 个字符；留空则使用用户名。"
+				size="sm"
+				footer={
+					<>
+						<Button
+							variant="tertiary"
+							onPress={() => onNicknameOpenChange(false)}
+							isDisabled={nicknameSaving}
+						>
+							取消
+						</Button>
+						<Button
+							onPress={onSaveNickname}
+							isPending={nicknameSaving}
+							isDisabled={
+								nicknameSaving ||
+								nicknameDraft.trim() === (forumAccount?.nickname ?? '').trim()
+							}
+						>
+							保存
+						</Button>
+					</>
+				}
+			>
+				<TextField value={nicknameDraft} onChange={setNicknameDraft} fullWidth>
+					<Label>论坛昵称</Label>
+					<Input
+						placeholder={user.username}
+						maxLength={32}
+						onKeyDown={e => {
+							if (e.key === 'Enter') onSaveNickname();
+						}}
+					/>
+					<FieldError />
+				</TextField>
 			</Dialog>
 		</>
 	);

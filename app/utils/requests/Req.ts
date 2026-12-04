@@ -15,6 +15,7 @@ import { getAdvancements, getGameStats, getLeaderboard, getStatLeaderboard } fro
 import getChatToken from '~/utils/requests/chat-token';
 import { queryServer } from '~/utils/requests/server';
 import { getChangelogs, toggleLike } from '~/utils/requests/changelog';
+import { getForumAccount, updateForumAccountNickname } from '~/utils/requests/forum-account';
 
 export const Req = {
 	login,
@@ -42,5 +43,7 @@ export const Req = {
 	getChatToken,
 	queryServer,
 	getChangelogs,
-	toggleLike
+	toggleLike,
+	getForumAccount,
+	updateForumAccountNickname
 };

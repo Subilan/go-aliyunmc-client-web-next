@@ -2,21 +2,16 @@ import ReactECharts from 'echarts-for-react';
 import type { EChartsOption } from 'echarts';
 import { useTheme } from '~/contexts/theme';
 
-export interface PlayerListChartPointRaw {
+export interface PlayerCountChartPoint {
 	time: string;
-	playerNames: string;
-}
-
-export interface PlayerListChartPoint {
-	time: string;
-	playerNames: string[];
+	count: number;
 }
 
 export default function PlayerCountChart({
 	data,
 	height = 150
 }: {
-	data: PlayerListChartPoint[];
+	data: PlayerCountChartPoint[];
 	height?: number;
 }) {
 	const { isDark } = useTheme();
@@ -88,7 +83,7 @@ export default function PlayerCountChart({
 		series: [
 			{
 				type: 'line',
-				data: data.map(d => d.playerNames.length),
+				data: data.map(d => d.count),
 				smooth: true,
 				symbol: data.length <= 30 ? 'circle' : 'none',
 				symbolSize: 5,

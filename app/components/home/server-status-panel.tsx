@@ -1,7 +1,7 @@
 import { type Ref } from 'react';
 import { Button, Skeleton, Spinner } from '@heroui/react';
 import { RefreshCwIcon, WifiOffIcon } from 'lucide-react';
-import PlayerCountChart, { type PlayerListChartPoint } from '~/components/player-count-chart';
+import PlayerCountChart, { type PlayerCountChartPoint } from '~/components/player-count-chart';
 import type { Instance } from '~/types/Instance';
 
 const toneDot: Record<string, string> = {
@@ -16,7 +16,7 @@ export interface ServerStatusPanelProps {
 	status: { text: string; tone: string };
 	online: boolean;
 	playerCount: number;
-	chartData: PlayerListChartPoint[];
+	chartData: PlayerCountChartPoint[];
 	loading: boolean;
 	instance: Instance | null;
 	instanceStatus: string;

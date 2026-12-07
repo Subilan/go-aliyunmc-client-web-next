@@ -4,7 +4,7 @@ import getProfile from '~/utils/requests/profile';
 import register from '~/utils/requests/register';
 import { getActiveInstance, startInstance, getSpotInterruption } from '~/utils/requests/instance';
 import { getServerStatus, getInstanceStatus } from '~/utils/requests/state';
-import { getPlayerListHistory } from '~/utils/requests/home';
+import { getPlayerCountRealtimeHistory } from '~/utils/requests/home';
 import { triggerTask, getTask } from '~/utils/requests/task';
 import changePassword from '~/utils/requests/change-password';
 import deleteAccount from '~/utils/requests/delete-account';
@@ -33,7 +33,7 @@ export const Req = {
 	getSpotInterruption,
 	getServerStatus,
 	getInstanceStatus,
-	getPlayerListHistory,
+	getPlayerCountRealtimeHistory,
 	triggerTask,
 	getTask,
 	getAdvancements,

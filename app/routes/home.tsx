@@ -24,7 +24,7 @@ import type { SpotInterruptionState } from '~/types/SpotInterruption';
 import type { GameStats, LeaderboardEntry } from '~/utils/requests/game';
 import { getActiveInstance, getSpotInterruption, startInstance } from '~/utils/requests/instance';
 import { getInstanceStatus, getServerStatus } from '~/utils/requests/state';
-import { getPlayerListHistory } from '~/utils/requests/home';
+import { getPlayerCountRealtimeHistory } from '~/utils/requests/home';
 import { triggerTask } from '~/utils/requests/task';
 import { getGameStats, getLeaderboard } from '~/utils/requests/game';
 import { formatPlaytime } from '~/utils/game-stats';
@@ -35,7 +35,7 @@ import { useMediaQuery } from '~/hooks/useMediaQuery';
 import { Times } from '~/utils/times';
 import { clearLaunchState, loadLaunchState, saveLaunchState } from '~/utils/launch-storage';
 import { computeLaunchPercent } from '~/utils/launch-progress';
-import type { PlayerListChartPoint } from '~/components/player-count-chart';
+import type { PlayerCountChartPoint } from '~/components/player-count-chart';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
 import ServerStatusPanel from '~/components/home/server-status-panel';
 import TypewriterText from '~/components/typewriter-text';
@@ -97,13 +97,12 @@ const MOBILE_CARD_GAP = 16;
 // 这段时间继续显示「正在启动」而不是退回未启动，超时后才放弃等待。
 const SERVER_ONLINE_SYNC_MS = 20_000;
 
-// 曲线展示最近 3 小时的采样：采样器每 5 秒一个点、内存最多 100 个点，
-// 这个窗口主要用于过滤后端重启时从数据库载入的旧数据。
+// 曲线展示最近 3 小时的实时人数：监控每 5 秒记录一个点，后端内存保留 3 小时。
 const CHART_WINDOW_MS = 3 * 60 * 60 * 1000;
-// 玩家列表采样没有 SSE 推送，服务器在线期间用轮询近似实时更新。
+// 实时人数历史没有 SSE 推送，服务器在线期间用轮询近似实时更新。
 const CHART_POLL_MS = 10_000;
 
-function recentChartPoints(points: PlayerListChartPoint[]): PlayerListChartPoint[] {
+function recentChartPoints(points: PlayerCountChartPoint[]): PlayerCountChartPoint[] {
 	const cutoff = Date.now() - CHART_WINDOW_MS;
 	return points.filter(p => new Date(p.time).getTime() >= cutoff);
 }
@@ -165,7 +164,7 @@ export default function Home() {
 	const isStartShortcut = location.pathname === '/start';
 
 	const [instance, setInstance] = useState<Instance | null>(null);
-	const [chartData, setChartData] = useState<PlayerListChartPoint[]>([]);
+	const [chartData, setChartData] = useState<PlayerCountChartPoint[]>([]);
 	const [initialLoading, setInitialLoading] = useState(true);
 	const [refreshing, setRefreshing] = useState(false);
 	const [ownStats, setOwnStats] = useState<GameStats | null>(null);
@@ -241,10 +240,10 @@ export default function Home() {
 	const applySpotSnapshot = spotSSE.applySnapshot;
 
 	// 曲线数据没有 SSE 推送，刷新时的快照请求与在线期间的轮询可能乱序返回；
-	// 记录请求序号，只让较新的请求结果写入，避免旧响应把新采样覆盖回去。
+	// 记录请求序号，只让较新的请求结果写入，避免旧响应把新数据覆盖回去。
 	const chartSeqRef = useRef(0);
 	const chartAppliedSeqRef = useRef(0);
-	const applyChartData = useCallback((seq: number, points: PlayerListChartPoint[]) => {
+	const applyChartData = useCallback((seq: number, points: PlayerCountChartPoint[]) => {
 		if (seq < chartAppliedSeqRef.current) return;
 		chartAppliedSeqRef.current = seq;
 		setChartData(recentChartPoints(points));
@@ -256,7 +255,7 @@ export default function Home() {
 		try {
 			const [srvRes, chartRes, instRes, instStatusRes, spotRes] = await Promise.all([
 				getServerStatus(),
-				getPlayerListHistory(),
+				getPlayerCountRealtimeHistory(),
 				getActiveInstance(),
 				getInstanceStatus(),
 				getSpotInterruption()
@@ -404,7 +403,7 @@ export default function Home() {
 		refreshAll();
 	}, [refreshAll]);
 
-	// 在线期间轮询采样历史，让曲线跟随服务器动态增长；页面重新可见时立即补拉一次。
+	// 在线期间轮询实时人数历史，让曲线跟随服务器动态增长；页面重新可见时立即补拉一次。
 	// 用自调度的 setTimeout 串行请求，避免上一次还没返回就叠加新的轮询。
 	useEffect(() => {
 		if (!serverOnline) return;
@@ -417,7 +416,7 @@ export default function Home() {
 			inFlight = true;
 			const seq = ++chartSeqRef.current;
 			try {
-				const res = await getPlayerListHistory();
+				const res = await getPlayerCountRealtimeHistory();
 				if (!cancelled && res.error === null) applyChartData(seq, res.data);
 			} finally {
 				inFlight = false;

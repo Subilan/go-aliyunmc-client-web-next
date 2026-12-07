@@ -11,6 +11,7 @@ import {
 	MegaphoneIcon,
 	MenuIcon,
 	ServerIcon,
+	UserCheckIcon,
 	UsersIcon
 } from 'lucide-react';
 import { UserContext } from '~/contexts/user';
@@ -24,7 +25,7 @@ const ADMIN_NAV = [
 	{ label: '实例', to: '/admin/instances', icon: ServerIcon },
 	{ label: '任务', to: '/admin/tasks', icon: ListChecksIcon },
 	{ label: '用户', to: '/admin/users', icon: UsersIcon },
-	{ label: '白名单', to: '/admin/whitelist', icon: FingerprintIcon },
+	{ label: '白名单', to: '/admin/whitelist', icon: UserCheckIcon },
 	{ label: '更新日志', to: '/admin/changelogs', icon: MegaphoneIcon }
 ] as const;
 

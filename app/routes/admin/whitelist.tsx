@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button, Chip, Label, ListBox, SearchField, Select, Table } from '@heroui/react';
 import { toast } from '~/utils/toast';
-import { BanIcon, FingerprintIcon, PlusIcon, PowerIcon, RefreshCwIcon } from 'lucide-react';
+import { BanIcon, PlusIcon, PowerIcon, RefreshCwIcon, UserCheckIcon } from 'lucide-react';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import Dialog from '~/components/dialog';
@@ -137,7 +137,7 @@ export default function AdminWhitelistPage() {
 	return (
 		<>
 			<PageHeader
-				icon={<FingerprintIcon />}
+				icon={<UserCheckIcon />}
 				title="白名单"
 				info={
 					<>

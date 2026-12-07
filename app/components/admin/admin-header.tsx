@@ -4,6 +4,7 @@ import { Avatar, Button, Drawer, Dropdown, Label } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
 	ArrowLeftIcon,
+	ClipboardListIcon,
 	LayoutDashboardIcon,
 	FingerprintIcon,
 	ListChecksIcon,
@@ -26,6 +27,7 @@ const ADMIN_NAV = [
 	{ label: '任务', to: '/admin/tasks', icon: ListChecksIcon },
 	{ label: '用户', to: '/admin/users', icon: UsersIcon },
 	{ label: '白名单', to: '/admin/whitelist', icon: UserCheckIcon },
+	{ label: '问卷', to: '/admin/surveys', icon: ClipboardListIcon },
 	{ label: '更新日志', to: '/admin/changelogs', icon: MegaphoneIcon }
 ] as const;
 

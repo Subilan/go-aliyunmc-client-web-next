@@ -1,0 +1,215 @@
+import { delResp, get, patch, post, type Resp } from '~/utils/requests';
+
+export type SurveyVisibility = 'site' | 'public';
+export type SurveyQuestionType = 'single' | 'multiple' | 'text';
+
+export interface SurveyOption {
+	id: string;
+	label: string;
+	/** 选中后必须补充文本（「其它」）。 */
+	other: boolean;
+	/** 与其他选项互斥（「以上都不是」）。 */
+	exclusive: boolean;
+}
+
+export interface SurveyQuestion {
+	id: string;
+	type: SurveyQuestionType;
+	title: string;
+	required: boolean;
+	/** 文本题没有选项。 */
+	options?: SurveyOption[];
+}
+
+export interface SurveyAnswer {
+	question_id: string;
+	option_ids?: string[];
+	text?: string;
+}
+
+export interface SurveyDetail {
+	id: number;
+	title: string;
+	description: string;
+	/** 问卷当前最新版本。 */
+	current_version: number;
+	/** 本响应内容对应的版本快照。 */
+	version: number;
+	visibility: SurveyVisibility;
+	max_submissions: number;
+	enabled: boolean;
+	public_token: string;
+	questions: SurveyQuestion[];
+	created_at: string;
+	updated_at: string;
+}
+
+export interface SurveyListed {
+	id: number;
+	title: string;
+	description: string;
+	version: number;
+	visibility: SurveyVisibility;
+	max_submissions: number;
+	enabled: boolean;
+	public_token: string;
+	submission_count: number;
+	created_at: string;
+	updated_at: string;
+}
+
+export interface SurveyFill {
+	id: number;
+	title: string;
+	description: string;
+	version: number;
+	questions: SurveyQuestion[];
+	max_submissions: number;
+	submissions_used: number;
+	remaining_submissions: number;
+	can_submit: boolean;
+}
+
+export interface SurveySubmission {
+	id: number;
+	version: number;
+	user_id: number | null;
+	username: string;
+	ip: string;
+	answers: SurveyAnswer[];
+	submitted_at: string;
+}
+
+export interface SurveySubmissionCreated {
+	id: number;
+	survey_id: number;
+	version: number;
+	submitted_at: string;
+}
+
+export interface SurveyListResponse {
+	items: SurveyListed[];
+	total: number;
+}
+
+export interface SurveySubmissionListResponse {
+	items: SurveySubmission[];
+	total: number;
+}
+
+export interface SurveyOptionInput {
+	label: string;
+	other?: boolean;
+	exclusive?: boolean;
+}
+
+export interface SurveyQuestionInput {
+	type: SurveyQuestionType;
+	title: string;
+	required?: boolean;
+	options?: SurveyOptionInput[];
+}
+
+export interface SurveyCreateInput {
+	title: string;
+	description?: string;
+	visibility?: SurveyVisibility;
+	max_submissions?: number;
+	enabled?: boolean;
+	questions: SurveyQuestionInput[];
+}
+
+export interface SurveyUpdateInput {
+	title?: string;
+	description?: string;
+	visibility?: SurveyVisibility;
+	max_submissions?: number;
+	enabled?: boolean;
+	questions?: SurveyQuestionInput[];
+}
+
+export function listSurveys(params: {
+	keyword?: string;
+	enabled?: 'true' | 'false';
+	limit: number;
+	offset: number;
+}): Promise<Resp<SurveyListResponse>> {
+	return get<SurveyListResponse>('/survey', {
+		keyword: params.keyword,
+		enabled: params.enabled,
+		limit: params.limit,
+		offset: params.offset
+	});
+}
+
+/** 读取问卷详情；version 缺省为当前版本快照。 */
+export function getSurvey(id: number, version?: number): Promise<Resp<SurveyDetail>> {
+	return get<SurveyDetail>(`/survey/${id}`, version ? { version } : undefined);
+}
+
+export function createSurvey(input: SurveyCreateInput): Promise<Resp<SurveyDetail>> {
+	return post<SurveyDetail>('/survey', input);
+}
+
+/** 内容字段（标题/简介/题目）变更会生成新版本，其余字段只改设置。 */
+export function updateSurvey(id: number, input: SurveyUpdateInput): Promise<Resp<SurveyDetail>> {
+	return patch<SurveyDetail>(`/survey/${id}`, input);
+}
+
+export function deleteSurvey(id: number): Promise<Resp<null>> {
+	return delResp<null>(`/survey/${id}`);
+}
+
+export function listSurveySubmissions(
+	id: number,
+	params: { version?: number; limit: number; offset: number }
+): Promise<Resp<SurveySubmissionListResponse>> {
+	return get<SurveySubmissionListResponse>(`/survey/${id}/submissions`, {
+		version: params.version,
+		limit: params.limit,
+		offset: params.offset
+	});
+}
+
+/**
+ * 按公开 token 读取填写视图。401 表示站内问卷未登录，
+ * 这里不触发全局登录跳转，由填写页展示登录引导。
+ */
+export function getSurveyFill(token: string): Promise<Resp<SurveyFill>> {
+	return get<SurveyFill>(`/survey/fill/${encodeURIComponent(token)}`, undefined, {
+		skipAuthRedirect: true
+	});
+}
+
+export function submitSurvey(
+	token: string,
+	body: { version: number; answers: SurveyAnswer[] }
+): Promise<Resp<SurveySubmissionCreated>> {
+	return post<SurveySubmissionCreated>(
+		`/survey/fill/${encodeURIComponent(token)}/submissions`,
+		body,
+		{ skipAuthRedirect: true }
+	);
+}
+
+export function visibilityText(visibility: SurveyVisibility) {
+	return visibility === 'public' ? '所有人可填写' : '仅站内用户';
+}
+
+export function questionTypeText(type: SurveyQuestionType) {
+	switch (type) {
+		case 'single':
+			return '单选';
+		case 'multiple':
+			return '多选';
+		case 'text':
+			return '文本';
+		default:
+			return '';
+	}
+}
+
+/** 公开填写链接（hash 路由下的站内地址）。 */
+export function surveyPublicUrl(token: string) {
+	return `${window.location.origin}/#/survey/${token}`;
+}

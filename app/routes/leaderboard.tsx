@@ -49,8 +49,8 @@ const METRICS: Record<
 		divisor: 1,
 		icon: SpeedFast
 	},
-	login_days: { label: '登录天数', unit: '天', decimals: 0, divisor: 1, icon: Calendar },
-	join_streak: { label: '连续登录', unit: '天', decimals: 0, divisor: 1, icon: Fire }
+	login_days: { label: '在线天数', unit: '天', decimals: 0, divisor: 1, icon: Calendar },
+	join_streak: { label: '最长连续在线', unit: '天', decimals: 0, divisor: 1, icon: Fire }
 };
 
 function LeaderboardInfo() {
@@ -74,10 +74,10 @@ function LeaderboardInfo() {
 				<li>生物击杀：在游戏中击杀的生物总数。</li>
 				<li>挖掘方块：挖掘（鼠标左键）的方块总数，含作物收割等。</li>
 				<li>平均移速：总移动距离除以总游戏时长得到的理论平均速度。</li>
-				<li>登录天数：进入过服务器的不同日期总数。</li>
-				<li>连续登录：最长连续登录（每天至少上线一次）的天数。</li>
+				<li>在线天数：在线过的不同日期总数。</li>
+				<li>最长连续在线：历史上每天至少在线一次的连续天数最大值。</li>
 			</ul>
-			<p>登录相关数据从 2026 年 5 月 12 日开始记录。</p>
+			<p>在线相关数据从 2026 年 5 月 12 日开始记录。</p>
 		</>
 	);
 }

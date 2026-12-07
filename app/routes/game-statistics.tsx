@@ -47,7 +47,7 @@ function Info() {
 			</p>
 			<h4>数据时效</h4>
 			<p>数据只会在服务器开启时同步，间隔约 5 分钟。</p>
-			<p>登录相关数据从 2026 年 5 月 12 日开始记录。</p>
+			<p>在线相关数据从 2026 年 5 月 12 日开始记录。</p>
 			<h4>隐私</h4>
 			<p>
 				默认情况下，其他具有白名单的玩家也能访问你的统计页面。如果你不希望这样，
@@ -193,7 +193,7 @@ export default function GameStatistics() {
 							</div>
 							<div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
 								<MetricItem title="游玩时长">{formatPlaytime(gameStats.playtime)}</MetricItem>
-								<MetricItem title="连续登录">{gameStats.join_streak} 天</MetricItem>
+								<MetricItem title="最长连续在线">{gameStats.join_streak} 天</MetricItem>
 								<MetricItem title="最近在线">
 									{gameStats.last_seen
 										? Times.formatFromNow(gameStats.last_seen)

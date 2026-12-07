@@ -997,7 +997,7 @@ export default function Home() {
 								label="成就进度"
 								value={`${ownStats.advancement_progress.completed}/${ownStats.advancement_progress.total}`}
 							/>
-							<MiniStat label="连续登录" value={`${ownStats.join_streak} 天`} />
+							<MiniStat label="最长连续在线" value={`${ownStats.join_streak} 天`} />
 						</div>
 					) : (
 						<p className="text-sm text-muted">

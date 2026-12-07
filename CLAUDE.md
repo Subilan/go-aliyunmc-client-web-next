@@ -22,6 +22,7 @@ Player features:
 - 聊天室（`/chat`）
 - 更新日志（`/updates`，只读展示与点赞）
 - 个人资料（`/profile`）
+- 问卷填写（`/survey/:token`，按公开 token 打开的独立页面；站内问卷未登录时引导登录后返回）
 
 Admin console (`/admin`, operators and superusers only):
 
@@ -30,8 +31,9 @@ Admin console (`/admin`, operators and superusers only):
 - 任务管理（`/admin/tasks`）：任务统计、运行中任务、输出查看、中止
 - 用户管理（`/admin/users`）：列表、搜索、封禁/解封、创建用户、角色变更
 - 更新日志管理（`/admin/changelogs`）：发布、编辑、删除
+- 问卷管理（`/admin/surveys`）：创建/编辑版本化问卷、启停、软删除、复制填写链接、查看提交记录
 
-Admin request modules live in `app/utils/requests/` (`ban.ts`, `bss.ts`, `permissions.ts`, `server-countdown.ts`) alongside the existing task/instance/server/changelog modules. Player routes must stay player-facing; put new operator tooling under `/admin` rather than adding it back to the player layout.
+Admin request modules live in `app/utils/requests/` (`ban.ts`, `bss.ts`, `permissions.ts`, `server-countdown.ts`, `survey.ts`) alongside the existing task/instance/server/changelog modules. Player routes must stay player-facing; put new operator tooling under `/admin` rather than adding it back to the player layout.
 
 ## Architecture
 
@@ -49,6 +51,7 @@ The router is created with `createHashRouter`, so all product paths appear after
 - `/updates` → `routes/updates.tsx` (changelog list with detail dialog and likes)
 - `/profile` → `routes/profile.tsx`
 - `/lor` → `routes/lor.tsx`, the standalone login/register page outside the app layout
+- `/survey/:token` → `routes/survey-fill.tsx`, the standalone survey fill page outside the app layout (guests can open it; 401 on a site-only survey renders a login prompt that returns to the same link)
 
 The admin console is a sibling route tree under `layout/admin.tsx`, outside the player layout:
 
@@ -57,6 +60,7 @@ The admin console is a sibling route tree under `layout/admin.tsx`, outside the 
 - `/admin/tasks` → `routes/admin/tasks.tsx`
 - `/admin/users` → `routes/admin/users.tsx`
 - `/admin/changelogs` → `routes/admin/changelogs.tsx`
+- `/admin/surveys` → `routes/admin/surveys.tsx` (versioned survey editor in `components/admin/survey-editor.tsx`; the shared answer form is `components/survey/survey-form.tsx`)
 
 `adminLoader` reuses `Auth.getUser()`, redirects unauthenticated users to the login page, redirects basic users to `/`, and loads `UserPermissions` for button-level gating. The admin layout provides `UserContext` + `PermissionsContext` and renders its own sticky header (`components/admin/admin-header.tsx`).
 
@@ -84,6 +88,8 @@ On desktop (`≥1024px`), the server status card is rendered in an absolutely po
 Dialogs use the local `components/dialog.tsx` portal wrapper built from HeroUI primitives, **not** HeroUI's `Modal.Backdrop` (its backdrop does not compose reliably with this app's Tailwind layer setup and paints over its own dialog). Keep using `Dialog` for modals. Full-height/fixed overlays should avoid HeroUI's Modal primitives for the same reason.
 
 **Charts**: ECharts via `echarts-for-react`. `components/player-count-chart.tsx` reads the current theme to pick axis/tooltip colors. `skinview3d` renders the rotating player skin on the stats page.
+
+**Surveys**: the backend versions every content change. The admin editor sends only changed fields (title/description/questions produce a new version, visibility/max submissions/enabled do not), and submissions are bound to the version they were answered against, so the submissions dialog resolves answer labels from a per-version question cache (`GET /survey/:id?version=N`).
 
 **Types**: Domain types extend the `Model` base interface with GORM soft-delete fields (`ID`, `CreatedAt`, `UpdatedAt`, `DeletedAt`).
 

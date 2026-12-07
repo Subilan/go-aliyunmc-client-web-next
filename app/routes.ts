@@ -6,6 +6,7 @@ import { ErrorBoundary } from '~/root';
 import AdminChangelogs from '~/routes/admin/changelogs';
 import AdminInstances from '~/routes/admin/instances';
 import AdminOverview from '~/routes/admin/overview';
+import AdminSurveys from '~/routes/admin/surveys';
 import AdminTasks from '~/routes/admin/tasks';
 import AdminUsers from '~/routes/admin/users';
 import AdminWhitelist from '~/routes/admin/whitelist';
@@ -15,6 +16,7 @@ import Leaderboard from '~/routes/leaderboard';
 import Lor, { lorLoader } from '~/routes/lor';
 import Profile from '~/routes/profile';
 import StatsIndex from '~/routes/stats-index';
+import SurveyFill from '~/routes/survey-fill';
 import Updates from '~/routes/updates';
 import WebChat from '~/routes/web-chat';
 
@@ -30,6 +32,12 @@ export const router = createHashRouter([
 				loader: lorLoader.itself
 			},
 			{
+				// 公开问卷填写页：站内问卷未登录时由页面自身引导登录，
+				// 因此不放在需要登录的 AppLayout 下。
+				path: 'survey/:token',
+				Component: SurveyFill
+			},
+			{
 				// 独立的管理控制台，使用自己的导航与权限守卫。
 				path: 'admin',
 				Component: AdminLayout,
@@ -40,6 +48,7 @@ export const router = createHashRouter([
 					{ path: 'tasks', Component: AdminTasks },
 					{ path: 'users', Component: AdminUsers },
 					{ path: 'whitelist', Component: AdminWhitelist },
+					{ path: 'surveys', Component: AdminSurveys },
 					{ path: 'changelogs', Component: AdminChangelogs }
 				]
 			},

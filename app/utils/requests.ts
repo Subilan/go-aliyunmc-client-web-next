@@ -98,7 +98,11 @@ async function req<T = any>(
  * @param params 可选的查询参数，以对象形式传入
  * @returns 响应
  */
-export function get<T = any>(url: string, params?: Record<string, string | number | undefined>) {
+export function get<T = any>(
+	url: string,
+	params?: Record<string, string | number | undefined>,
+	config?: RequestConfig
+) {
 	let fullUrl = url;
 	if (params) {
 		const search = new URLSearchParams();
@@ -108,9 +112,13 @@ export function get<T = any>(url: string, params?: Record<string, string | numbe
 		const qs = search.toString();
 		if (qs) fullUrl += '?' + qs;
 	}
-	return req<T>(fullUrl, {
-		method: 'get'
-	});
+	return req<T>(
+		fullUrl,
+		{
+			method: 'get'
+		},
+		config
+	);
 }
 
 /**

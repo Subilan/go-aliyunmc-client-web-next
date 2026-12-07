@@ -8,6 +8,7 @@ import AdminInstances from '~/routes/admin/instances';
 import AdminOverview from '~/routes/admin/overview';
 import AdminTasks from '~/routes/admin/tasks';
 import AdminUsers from '~/routes/admin/users';
+import AdminWhitelist from '~/routes/admin/whitelist';
 import GameStatistics from '~/routes/game-statistics';
 import Home from '~/routes/home';
 import Leaderboard from '~/routes/leaderboard';
@@ -38,6 +39,7 @@ export const router = createHashRouter([
 					{ path: 'instances', Component: AdminInstances },
 					{ path: 'tasks', Component: AdminTasks },
 					{ path: 'users', Component: AdminUsers },
+					{ path: 'whitelist', Component: AdminWhitelist },
 					{ path: 'changelogs', Component: AdminChangelogs }
 				]
 			},

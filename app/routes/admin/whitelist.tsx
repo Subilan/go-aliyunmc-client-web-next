@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button, Chip, Label, ListBox, SearchField, Select, Table } from '@heroui/react';
 import { toast } from '~/utils/toast';
-import { BanIcon, FingerprintIcon, PlusIcon, RefreshCwIcon } from 'lucide-react';
+import { BanIcon, FingerprintIcon, PlusIcon, PowerIcon, RefreshCwIcon } from 'lucide-react';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import Dialog from '~/components/dialog';
@@ -49,6 +49,7 @@ export default function AdminWhitelistPage() {
 
 	const [target, setTarget] = useState<WhitelistEntry | null>(null);
 	const [deactivateLoading, setDeactivateLoading] = useState(false);
+	const [enablingId, setEnablingId] = useState<number | null>(null);
 
 	const fetchList = useCallback(
 		async (silent = false) => {
@@ -117,6 +118,19 @@ export default function AdminWhitelistPage() {
 		}
 		toast.success(`已停用「${target.name}」`);
 		setTarget(null);
+		fetchList(true);
+	}
+
+	async function handleEnable(entry: WhitelistEntry) {
+		setEnablingId(entry.id);
+		// 后端按 UUID 识别条目，重新添加即把 active 置回 true。
+		const result = await addWhitelist({ name: entry.name, uuid: entry.uuid });
+		setEnablingId(null);
+		if (result.error !== null) {
+			toast.danger(result.error);
+			return;
+		}
+		toast.success(`已启用「${result.data.name}」`);
 		fetchList(true);
 	}
 
@@ -296,8 +310,24 @@ export default function AdminWhitelistPage() {
 															权限不足
 														</span>
 													)
+												) : canManage ? (
+													<Button
+														size="sm"
+														variant="secondary"
+														onPress={() => handleEnable(entry)}
+														isPending={enablingId === entry.id}
+														isDisabled={
+															enablingId !== null &&
+															enablingId !== entry.id
+														}
+													>
+														<PowerIcon className="size-3.5" />
+														启用
+													</Button>
 												) : (
-													<span className="text-xs text-muted">—</span>
+													<span className="text-xs text-muted">
+														权限不足
+													</span>
 												)}
 											</Table.Cell>
 										</Table.Row>
@@ -411,7 +441,7 @@ export default function AdminWhitelistPage() {
 				}
 			>
 				<p className="text-sm text-muted">
-					条目不会被删除，历史排行榜仍能显示该玩家的名称；需要重新加入时再次添加即可。
+					条目不会被删除，历史排行榜仍能显示该玩家的名称；需要恢复时在列表中点击「启用」即可。
 				</p>
 			</Dialog>
 		</>

@@ -74,7 +74,8 @@ export default function SurveyFillPage() {
 		if (result.data) {
 			const view = result.data;
 			setFill(view);
-			setAnswers(current => ({ ...emptyAnswerMap(view.questions), ...current }));
+			// 填写页只把内容保存在当前页面内存中，换页或重载后重新加载最新版本。
+			setAnswers(emptyAnswerMap(view.questions));
 			setErrorInfo(null);
 			setState(view.can_submit ? 'ready' : 'submitted');
 			return;
@@ -87,6 +88,18 @@ export default function SurveyFillPage() {
 	useEffect(() => {
 		void load();
 	}, [load]);
+
+	// 填写已绑定到本次加载的版本；重载会重新取得最新版本，因此离开前要求确认。
+	useEffect(() => {
+		if (state !== 'ready') return;
+
+		const confirmReload = (event: BeforeUnloadEvent) => {
+			event.preventDefault();
+			event.returnValue = '';
+		};
+		window.addEventListener('beforeunload', confirmReload);
+		return () => window.removeEventListener('beforeunload', confirmReload);
+	}, [state]);
 
 	// 公开问卷允许游客填写；这里的身份查询不能触发全局 401 登录跳转。
 	useEffect(() => {
@@ -131,8 +144,6 @@ export default function SurveyFillPage() {
 		}
 
 		toast.danger(response.error);
-		// 版本过期或已达上限：重新拉取填写视图，让页面反映当前状态。
-		if (response.status === 409) void load();
 	}
 
 	function changeAnswer(questionID: string, next: AnswerState) {

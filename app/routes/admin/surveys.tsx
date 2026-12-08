@@ -250,8 +250,8 @@ export default function AdminSurveysPage() {
 			setDraft(draftFromDetail(result.data));
 			setHint(
 				result.data.current_version > 1
-					? `当前为第 ${result.data.current_version} 版；修改标题、简介或题目会生成第 ${result.data.current_version + 1} 版。`
-					: '修改标题、简介或题目会生成新版本；仅改设置不会升版本。'
+					? `当前为第 ${result.data.current_version} 版；只有标题、简介或题目发生实际变化才会生成第 ${result.data.current_version + 1} 版。`
+					: '只有标题、简介或题目发生实际变化才会生成新版本；仅改设置不会升版本。'
 			);
 		} else {
 			toast.danger(result.error);
@@ -403,7 +403,7 @@ export default function AdminSurveysPage() {
 							token 不可猜测，站内问卷还要求先登录。
 						</p>
 						<p>
-							问卷是版本化的：修改标题、简介或题目会生成新版本，已提交的答案继续绑定在提交时的版本上，不会因后续修改而错乱。
+							问卷是版本化的：只有标题、简介或题目发生实际变化才会生成新版本，历史版本永久保留；已打开的填写页按加载时的版本提交。
 						</p>
 						<p>
 							最大提交次数按填写者计算：登录用户按账号、匿名访客按 IP。删除问卷为软删除，提交记录保留在数据库中。

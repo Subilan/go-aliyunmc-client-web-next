@@ -89,7 +89,7 @@ Dialogs use the local `components/dialog.tsx` portal wrapper built from HeroUI p
 
 **Charts**: ECharts via `echarts-for-react`. `components/player-count-chart.tsx` reads the current theme to pick axis/tooltip colors. `skinview3d` renders the rotating player skin on the stats page.
 
-**Surveys**: the backend versions every content change. The admin editor sends only changed fields (title/description/questions produce a new version, visibility/max submissions/enabled do not), and submissions are bound to the version they were answered against, so the submissions dialog resolves answer labels from a per-version question cache (`GET /survey/:id?version=N`).
+**Surveys**: the backend creates a new version only when title, description, or questions actually change; visibility/max submissions/enabled/skin do not version. The fill page freezes the `version` returned by `GET /survey/fill/:token` in memory, keeps no draft or recovery state, warns before unload, and submits that same version even if the survey has since changed. Submissions stay bound to their version, so the submissions dialog resolves answer labels from a per-version question cache (`GET /survey/:id?version=N`).
 
 **Types**: Domain types extend the `Model` base interface with GORM soft-delete fields (`ID`, `CreatedAt`, `UpdatedAt`, `DeletedAt`).
 

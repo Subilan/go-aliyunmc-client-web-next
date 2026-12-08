@@ -65,6 +65,7 @@ export interface SurveyFill {
 	id: number;
 	title: string;
 	description: string;
+	/** 页面加载时固定的版本快照；提交必须回传该版本。 */
 	version: number;
 	visibility: SurveyVisibility;
 	skin: SurveySkin;
@@ -179,8 +180,8 @@ export function listSurveySubmissions(
 }
 
 /**
- * 按公开 token 读取填写视图。401 表示站内问卷未登录，
- * 这里不触发全局登录跳转，由填写页展示登录引导。
+ * 按公开 token 读取填写视图。返回的 version 固定本次填写对应的内容；
+ * 401 表示站内问卷未登录，这里不触发全局登录跳转，由填写页展示登录引导。
  */
 export function getSurveyFill(token: string): Promise<Resp<SurveyFill>> {
 	return get<SurveyFill>(`/survey/fill/${encodeURIComponent(token)}`, undefined, {

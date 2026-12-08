@@ -4,6 +4,22 @@ export type SurveyVisibility = 'site' | 'public';
 export type SurveySkin = 'heroui' | 'glass';
 export type SurveyQuestionType = 'single' | 'multiple' | 'text';
 
+export const DEFAULT_TEXT_MIN_LENGTH = 0;
+export const DEFAULT_TEXT_MAX_LENGTH = 999;
+export const MAX_TEXT_QUESTION_REGEX_LENGTH = 500;
+export const MAX_TEXT_LENGTH_LIMIT = 5000;
+
+export const SURVEY_REGEX_PRESETS = [
+	{
+		label: '邮箱',
+		pattern: '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$'
+	},
+	{
+		label: '中国大陆手机号',
+		pattern: '^1[3-9]\\d{9}$'
+	}
+] as const;
+
 export interface SurveyOption {
 	id: string;
 	label: string;
@@ -18,6 +34,13 @@ export interface SurveyQuestion {
 	type: SurveyQuestionType;
 	title: string;
 	required: boolean;
+	/** 文本题的正则校验；空字符串表示未启用。 */
+	regex: string;
+	/** 文本题在未启用正则时生效的长度范围。 */
+	min_length: number;
+	max_length: number;
+	/** 文本题使用大文本框还是单行输入框。 */
+	multiline: boolean;
 	/** 文本题没有选项。 */
 	options?: SurveyOption[];
 }
@@ -113,6 +136,10 @@ export interface SurveyQuestionInput {
 	type: SurveyQuestionType;
 	title: string;
 	required?: boolean;
+	regex?: string;
+	min_length?: number;
+	max_length?: number;
+	multiline?: boolean;
 	options?: SurveyOptionInput[];
 }
 

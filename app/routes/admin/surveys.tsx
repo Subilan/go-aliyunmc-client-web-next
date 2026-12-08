@@ -59,6 +59,10 @@ function questionsSignature(
 		type: string;
 		title: string;
 		required?: boolean;
+		regex?: string;
+		min_length?: number;
+		max_length?: number;
+		multiline?: boolean;
 		options?: Array<{ label: string; other?: boolean; exclusive?: boolean }>;
 	}>
 ) {
@@ -67,6 +71,14 @@ function questionsSignature(
 			question.type,
 			question.title.trim(),
 			!!question.required,
+			...(question.type === 'text'
+				? [
+						question.regex?.trim() ?? '',
+						question.min_length ?? 0,
+						question.max_length ?? 999,
+						question.multiline ?? true
+					]
+				: []),
 			(question.options ?? []).map(option => [
 				option.label.trim(),
 				!!option.other,

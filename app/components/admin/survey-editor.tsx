@@ -13,7 +13,12 @@ import {
 } from '@heroui/react';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import {
+	DEFAULT_TEXT_MAX_LENGTH,
+	DEFAULT_TEXT_MIN_LENGTH,
+	MAX_TEXT_LENGTH_LIMIT,
+	MAX_TEXT_QUESTION_REGEX_LENGTH,
 	questionTypeText,
+	SURVEY_REGEX_PRESETS,
 	surveySkinText,
 	type SurveyDetail,
 	type SurveyQuestionInput,
@@ -32,6 +37,10 @@ export interface SurveyQuestionDraft {
 	type: SurveyQuestionType;
 	title: string;
 	required: boolean;
+	regex: string;
+	minLength: number;
+	maxLength: number;
+	multiline: boolean;
 	options: SurveyOptionDraft[];
 }
 
@@ -49,6 +58,19 @@ function emptyOption(): SurveyOptionDraft {
 	return { label: '', other: false, exclusive: false };
 }
 
+function emptyTextQuestion(): SurveyQuestionDraft {
+	return {
+		type: 'text',
+		title: '',
+		required: true,
+		regex: '',
+		minLength: DEFAULT_TEXT_MIN_LENGTH,
+		maxLength: DEFAULT_TEXT_MAX_LENGTH,
+		multiline: true,
+		options: []
+	};
+}
+
 export function createEmptyDraft(): SurveyDraft {
 	return {
 		title: '',
@@ -57,7 +79,7 @@ export function createEmptyDraft(): SurveyDraft {
 		skin: 'heroui',
 		maxSubmissions: 1,
 		enabled: true,
-		questions: [{ type: 'text', title: '', required: true, options: [] }]
+		questions: [emptyTextQuestion()]
 	};
 }
 
@@ -73,6 +95,10 @@ export function draftFromDetail(detail: SurveyDetail): SurveyDraft {
 			type: question.type,
 			title: question.title,
 			required: question.required,
+			regex: question.regex,
+			minLength: question.min_length,
+			maxLength: question.max_length,
+			multiline: question.multiline,
 			options: (question.options ?? []).map(option => ({
 				label: option.label,
 				other: option.other,
@@ -89,7 +115,12 @@ export function questionsToInput(questions: SurveyQuestionDraft[]): SurveyQuesti
 		title: question.title.trim(),
 		required: question.required,
 		...(question.type === 'text'
-			? {}
+			? {
+					regex: question.regex.trim(),
+					min_length: question.minLength,
+					max_length: question.maxLength,
+					multiline: question.multiline
+				}
 			: {
 					options: question.options.map(option => ({
 						label: option.label.trim(),
@@ -118,7 +149,30 @@ export function validateDraft(draft: SurveyDraft): string | null {
 
 		if (!question.title.trim()) return `第 ${position} 题的标题不能为空`;
 		if (question.title.trim().length > 200) return `第 ${position} 题的标题不能超过 200 个字符`;
-		if (question.type === 'text') continue;
+		if (question.type === 'text') {
+			const pattern = question.regex.trim();
+			if (Array.from(pattern).length > MAX_TEXT_QUESTION_REGEX_LENGTH) {
+				return `第 ${position} 题的正则表达式不能超过 ${MAX_TEXT_QUESTION_REGEX_LENGTH} 个字符`;
+			}
+			if (pattern) {
+				try {
+					new RegExp(pattern);
+				} catch {
+					return `第 ${position} 题的正则表达式无效`;
+				}
+			}
+			if (
+				!Number.isInteger(question.minLength) ||
+				!Number.isInteger(question.maxLength) ||
+				question.minLength < 0 ||
+				question.maxLength < 0 ||
+				question.minLength >= question.maxLength ||
+				question.maxLength > MAX_TEXT_LENGTH_LIMIT
+			) {
+				return `第 ${position} 题的长度限制必须在 0～${MAX_TEXT_LENGTH_LIMIT} 之间，且最小长度必须小于最大长度`;
+			}
+			continue;
+		}
 
 		if (question.options.length < 2) return `第 ${position} 题至少需要 2 个选项`;
 		if (question.options.length > 100) return `第 ${position} 题的选项不能超过 100 个`;
@@ -306,7 +360,7 @@ export default function SurveyEditor(props: {
 							...draft,
 							questions: [
 								...draft.questions,
-								{ type: 'text', title: '', required: true, options: [] }
+								emptyTextQuestion()
 							]
 						})
 					}
@@ -412,6 +466,125 @@ export default function SurveyEditor(props: {
 									<span className="text-sm">必答题</span>
 								</Switch.Content>
 							</Switch>
+
+							{question.type === 'text' && (
+								<div className="flex flex-col gap-3 rounded-xl border border-border/70 bg-surface/60 p-3">
+									<TextField fullWidth isDisabled={disabled}>
+										<Label>正则校验（可选）</Label>
+										<Input
+											value={question.regex}
+											onChange={event =>
+												updateQuestion(questionIndex, {
+													...question,
+													regex: event.target.value
+												})
+											}
+											placeholder="留空则不启用，例如 ^1[3-9]\\d{9}$"
+										/>
+									</TextField>
+
+									<div className="flex flex-wrap items-center gap-2">
+										<span className="text-xs text-muted">预设</span>
+										{SURVEY_REGEX_PRESETS.map(preset => (
+											<Button
+												key={preset.label}
+												size="sm"
+												variant="tertiary"
+												onPress={() =>
+													updateQuestion(questionIndex, {
+														...question,
+														regex: preset.pattern
+													})
+												}
+												isDisabled={disabled}
+											>
+												{preset.label}
+											</Button>
+										))}
+										{question.regex && (
+											<Button
+												size="sm"
+												variant="ghost"
+												onPress={() =>
+													updateQuestion(questionIndex, {
+														...question,
+														regex: ''
+													})
+												}
+												isDisabled={disabled}
+											>
+												清除
+											</Button>
+										)}
+									</div>
+
+									<div className="grid gap-3 sm:grid-cols-2">
+										<NumberField
+											value={question.minLength}
+											onChange={value =>
+												updateQuestion(questionIndex, {
+													...question,
+													minLength: Number.isFinite(value) ? value : 0
+												})
+											}
+											minValue={0}
+											maxValue={MAX_TEXT_LENGTH_LIMIT}
+											step={1}
+											isDisabled={disabled || Boolean(question.regex.trim())}
+										>
+											<Label>最小长度</Label>
+											<NumberField.Group>
+												<NumberField.DecrementButton />
+												<NumberField.Input className="w-16" />
+												<NumberField.IncrementButton />
+											</NumberField.Group>
+										</NumberField>
+
+										<NumberField
+											value={question.maxLength}
+											onChange={value =>
+												updateQuestion(questionIndex, {
+													...question,
+													maxLength: Number.isFinite(value) ? value : 0
+												})
+											}
+											minValue={0}
+											maxValue={MAX_TEXT_LENGTH_LIMIT}
+											step={1}
+											isDisabled={disabled || Boolean(question.regex.trim())}
+										>
+											<Label>最大长度</Label>
+											<NumberField.Group>
+												<NumberField.DecrementButton />
+												<NumberField.Input className="w-16" />
+												<NumberField.IncrementButton />
+											</NumberField.Group>
+										</NumberField>
+									</div>
+									<p className="text-xs text-muted">
+										{question.regex.trim()
+											? '已启用正则校验，长度限制不参与校验。'
+											: `未启用正则时校验长度，默认 ${DEFAULT_TEXT_MIN_LENGTH}～${DEFAULT_TEXT_MAX_LENGTH} 个字符。`}
+									</p>
+
+									<Switch
+										isSelected={question.multiline}
+										onChange={multiline =>
+											updateQuestion(questionIndex, { ...question, multiline })
+										}
+										isDisabled={disabled}
+									>
+										<Switch.Content>
+											<Switch.Control>
+												<Switch.Thumb />
+											</Switch.Control>
+											<span className="text-sm">
+												多行回答（关闭后显示为单行输入框）
+											</span>
+										</Switch.Content>
+									</Switch>
+								</div>
+							)}
 
 							{question.type !== 'text' && (
 								<div className="flex flex-col gap-2">

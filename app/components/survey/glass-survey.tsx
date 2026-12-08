@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button } from "@heroui/react";
+import { Button, Input, TextArea, TextField } from "@heroui/react";
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
@@ -16,9 +16,11 @@ import {
   applyOptionsChange,
   countAnswered,
   MAX_OTHER_TEXT_RUNES,
-  MAX_TEXT_ANSWER_RUNES,
   surveyErrorCopy,
   surveyOutcomeCopy,
+  textAnswerLength,
+  textAnswerMaxLength,
+  textConstraintHint,
   type AnswerMap,
   type AnswerState,
   type SurveyError,
@@ -206,11 +208,19 @@ function GlassQuestion(props: {
   error?: string;
   disabled: boolean;
   onChange: (next: AnswerState) => void;
+  onValidate: (next: AnswerState) => void;
 }) {
-  const { question, state, error, disabled, onChange } = props;
+  const { question, state, error, disabled, onChange, onValidate } = props;
   const options = question.options ?? [];
   const errorID = `question-${question.id}-error`;
   const setText = (text: string) => onChange({ ...state, text });
+  const textMaxLength =
+    question.type === "text" ? textAnswerMaxLength(question) : 0;
+  const constraintHint =
+    question.type === "text" ? textConstraintHint(question) : "";
+  const textFieldClassName = `w-full rounded-2xl border bg-black/25 text-sm leading-relaxed text-white outline-none transition-colors placeholder:text-white/30 focus:border-[#e8a12a] focus:ring-2 focus:ring-[#e8a12a]/25 disabled:opacity-60 ${
+    error ? "border-[#ff8f8f]/70" : "border-white/10"
+  }`;
 
   return (
     <section
@@ -241,23 +251,46 @@ function GlassQuestion(props: {
       <div className="mt-5">
         {question.type === "text" ? (
           <div>
-            <textarea
-              value={state.text}
-              onChange={(event) => setText(event.target.value)}
-              maxLength={MAX_TEXT_ANSWER_RUNES}
-              rows={4}
-              disabled={disabled}
-              placeholder="请写下你的回答…"
+            <TextField
+              fullWidth
               aria-label={question.title}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? errorID : undefined}
-              className={`min-h-28 w-full resize-y rounded-2xl border bg-black/25 px-4 py-3 text-sm leading-relaxed text-white outline-none transition-colors placeholder:text-white/30 focus:border-[#e8a12a] focus:ring-2 focus:ring-[#e8a12a]/25 disabled:opacity-60 ${
-                error ? "border-[#ff8f8f]/70" : "border-white/10"
-              }`}
-            />
-            <div className="mt-1.5 text-right text-[11px] text-white/30">
-              {state.text.length} / {MAX_TEXT_ANSWER_RUNES}
-            </div>
+              isDisabled={disabled}
+              maxLength={textMaxLength}
+              minLength={question.regex.trim() ? undefined : question.min_length}
+              onBlur={() => onValidate(state)}
+            >
+              {question.multiline ? (
+                <TextArea
+                  value={state.text}
+                  onChange={(event) => setText(event.target.value)}
+                  placeholder="请写下你的回答…"
+                  aria-label={question.title}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? errorID : undefined}
+                  className={`${textFieldClassName} min-h-28 resize-y px-4 py-3`}
+                />
+              ) : (
+                <Input
+                  value={state.text}
+                  onChange={(event) => setText(event.target.value)}
+                  placeholder="请写下你的回答…"
+                  aria-label={question.title}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? errorID : undefined}
+                  className={`${textFieldClassName} px-4 py-2.5`}
+                />
+              )}
+            </TextField>
+            {!question.regex.trim() && (
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/30">
+                <span>{constraintHint}</span>
+                {textMaxLength > 0 && (
+                  <span>
+                    {textAnswerLength(state.text)} / {textMaxLength}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <fieldset
@@ -324,10 +357,11 @@ export function GlassSurveyForm(props: {
   answers: AnswerMap;
   errors: Record<string, string>;
   onChange: (questionID: string, next: AnswerState) => void;
+  onValidate: (questionID: string, next: AnswerState) => void;
   onSubmit: () => void;
   submitting: boolean;
 }) {
-  const { fill, answers, errors, onChange, onSubmit, submitting } = props;
+  const { fill, answers, errors, onChange, onValidate, onSubmit, submitting } = props;
   const answered = countAnswered(fill.questions, answers);
 
   return (
@@ -348,6 +382,7 @@ export function GlassSurveyForm(props: {
             error={errors[question.id]}
             disabled={submitting}
             onChange={(next) => onChange(question.id, next)}
+            onValidate={(next) => onValidate(question.id, next)}
           />
         ))}
       </div>

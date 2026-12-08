@@ -1,14 +1,15 @@
-import type {
-	SurveyAnswer,
-	SurveyFill,
-	SurveyOption,
-	SurveyQuestion,
-	SurveySubmissionCreated
+import {
+	MAX_TEXT_LENGTH_LIMIT,
+	type SurveyAnswer,
+	type SurveyFill,
+	type SurveyOption,
+	type SurveyQuestion,
+	type SurveySubmissionCreated
 } from '~/utils/requests/survey';
 import { Times } from '~/utils/times';
 
 /** 与后端 normalize_answers 的上限保持一致。 */
-export const MAX_TEXT_ANSWER_RUNES = 5000;
+export const MAX_TEXT_ANSWER_RUNES = MAX_TEXT_LENGTH_LIMIT;
 export const MAX_OTHER_TEXT_RUNES = 500;
 
 export interface AnswerState {
@@ -72,6 +73,66 @@ function selectedOptions(question: SurveyQuestion, state: AnswerState): SurveyOp
 	return (question.options ?? []).filter(option => chosen.has(option.id));
 }
 
+/** 按 Unicode 码点计数，与服务端的 rune 长度保持一致。 */
+export function textAnswerLength(text: string): number {
+	return Array.from(text).length;
+}
+
+/** 文本题输入框允许的最大长度；有正则时只保留系统硬上限。 */
+export function textAnswerMaxLength(question: SurveyQuestion): number {
+	return question.regex.trim()
+		? MAX_TEXT_ANSWER_RUNES
+		: Math.min(question.max_length, MAX_TEXT_ANSWER_RUNES);
+}
+
+/** 文本题的简短约束说明，供填写页提示填写者。 */
+export function textConstraintHint(question: SurveyQuestion): string {
+	if (question.min_length > 0 && question.max_length > 0) {
+		return `${question.min_length}～${question.max_length} 个字符`;
+	}
+	if (question.min_length > 0) return `至少 ${question.min_length} 个字符`;
+	return '';
+}
+
+/** 文本题约束校验；正则存在时优先应用正则，不再检查配置的长度范围。 */
+export function textConstraintError(question: SurveyQuestion, text: string): string | null {
+	const length = textAnswerLength(text);
+	if (length > MAX_TEXT_ANSWER_RUNES) {
+		return `回答不能超过 ${MAX_TEXT_ANSWER_RUNES} 个字符`;
+	}
+
+	if (question.regex.trim()) {
+		let pattern: RegExp;
+		try {
+			pattern = new RegExp(question.regex);
+		} catch {
+			return '这道题的校验规则无效，请联系问卷发布者';
+		}
+		if (!pattern.test(text)) return '回答格式不符合要求';
+		return null;
+	}
+
+	if (length < question.min_length) {
+		return `回答不能少于 ${question.min_length} 个字符`;
+	}
+	if (length > question.max_length) {
+		return `回答不能超过 ${question.max_length} 个字符`;
+	}
+	return null;
+}
+
+/** 单题即时校验：目前填写页对文本题提供失焦校验与错误态实时更新。 */
+export function validateQuestionAnswer(
+	question: SurveyQuestion,
+	state: AnswerState
+): string | null {
+	if (question.type !== 'text') return null;
+
+	const text = state.text.trim();
+	if (!text) return question.required ? '这道题是必答题' : null;
+	return textConstraintError(question, text);
+}
+
 export interface ValidationResult {
 	valid: boolean;
 	errors: Record<string, string>;
@@ -101,8 +162,9 @@ export function validateAnswers(
 		}
 
 		if (question.type === 'text') {
-			if (text.length > MAX_TEXT_ANSWER_RUNES) {
-				errors[question.id] = `回答不能超过 ${MAX_TEXT_ANSWER_RUNES} 个字符`;
+			const constraintError = textConstraintError(question, text);
+			if (constraintError) {
+				errors[question.id] = constraintError;
 				continue;
 			}
 			payload.push({ question_id: question.id, text });

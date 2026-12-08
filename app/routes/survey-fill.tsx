@@ -8,6 +8,7 @@ import type { User } from '~/types/User';
 import {
 	emptyAnswerMap,
 	validateAnswers,
+	validateQuestionAnswer,
 	type AnswerMap,
 	type AnswerState,
 	type SurveyError
@@ -146,14 +147,32 @@ export default function SurveyFillPage() {
 		toast.danger(response.error);
 	}
 
-	function changeAnswer(questionID: string, next: AnswerState) {
-		setAnswers(current => ({ ...current, [questionID]: next }));
+	function setQuestionAnswerError(questionID: string, next: AnswerState, force: boolean) {
+		if (!fill) return;
+		const question = fill.questions.find(item => item.id === questionID);
+		const error = question ? validateQuestionAnswer(question, next) : null;
+
 		setErrors(current => {
+			if (!force && !current[questionID]) return current;
+			if (error) {
+				return current[questionID] === error
+					? current
+					: { ...current, [questionID]: error };
+			}
 			if (!current[questionID]) return current;
 			const copy = { ...current };
 			delete copy[questionID];
 			return copy;
 		});
+	}
+
+	function changeAnswer(questionID: string, next: AnswerState) {
+		setAnswers(current => ({ ...current, [questionID]: next }));
+		setQuestionAnswerError(questionID, next, false);
+	}
+
+	function validateAnswer(questionID: string, next: AnswerState) {
+		setQuestionAnswerError(questionID, next, true);
 	}
 
 	const Kit = SURVEY_KITS[fill?.skin === 'glass' ? 'glass' : 'heroui'];
@@ -180,6 +199,7 @@ export default function SurveyFillPage() {
 				answers={answers}
 				errors={errors}
 				onChange={changeAnswer}
+					onValidate={validateAnswer}
 				onSubmit={() => void handleSubmit()}
 				submitting={submitting}
 			/>

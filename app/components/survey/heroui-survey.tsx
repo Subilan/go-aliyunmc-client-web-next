@@ -27,6 +27,9 @@ import {
   MAX_OTHER_TEXT_RUNES,
   surveyErrorCopy,
   surveyOutcomeCopy,
+  textAnswerLength,
+  textAnswerMaxLength,
+  textConstraintHint,
   type AnswerMap,
   type AnswerState,
   type SurveyError,
@@ -95,10 +98,15 @@ function QuestionCard(props: {
   error?: string;
   disabled: boolean;
   onChange: (next: AnswerState) => void;
+  onValidate: (next: AnswerState) => void;
 }) {
-  const { question, state, error, disabled, onChange } = props;
+  const { question, state, error, disabled, onChange, onValidate } = props;
   const options = question.options ?? [];
   const setText = (text: string) => onChange({ ...state, text });
+  const textMaxLength =
+    question.type === "text" ? textAnswerMaxLength(question) : 0;
+  const constraintHint =
+    question.type === "text" ? textConstraintHint(question) : "";
 
   return (
     <Card
@@ -110,15 +118,42 @@ function QuestionCard(props: {
 
         <div className="mt-3">
           {question.type === "text" ? (
-            <TextField fullWidth isDisabled={disabled}>
-              <TextArea
+            <div>
+              <TextField
+                fullWidth
                 aria-label={question.title}
-                value={state.text}
-                onChange={(event) => setText(event.target.value)}
-                placeholder="请输入你的回答…"
-                className="min-h-24 w-full"
-              />
-            </TextField>
+                isDisabled={disabled}
+                maxLength={textMaxLength}
+                minLength={question.regex.trim() ? undefined : question.min_length}
+                onBlur={() => onValidate(state)}
+              >
+                {question.multiline ? (
+                  <TextArea
+                    aria-label={question.title}
+                    value={state.text}
+                    onChange={(event) => setText(event.target.value)}
+                    placeholder="请输入你的回答…"
+                    className="min-h-24 w-full"
+                  />
+                ) : (
+                  <Input
+                    aria-label={question.title}
+                    value={state.text}
+                    onChange={(event) => setText(event.target.value)}
+                    placeholder="请输入你的回答…"
+                    className="w-full"
+                  />
+                )}
+              </TextField>
+              {!question.regex.trim() && (constraintHint || textMaxLength > 0) && (
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                  <span>{constraintHint}</span>
+                  <span>
+                    {textAnswerLength(state.text)} / {textMaxLength}
+                  </span>
+                </div>
+              )}
+            </div>
           ) : question.type === "single" ? (
             <RadioGroup
               aria-label={question.title}
@@ -259,10 +294,11 @@ export function HerouiSurveyForm(props: {
   answers: AnswerMap;
   errors: Record<string, string>;
   onChange: (questionID: string, next: AnswerState) => void;
+  onValidate: (questionID: string, next: AnswerState) => void;
   onSubmit: () => void;
   submitting: boolean;
 }) {
-  const { fill, answers, errors, onChange, onSubmit, submitting } = props;
+  const { fill, answers, errors, onChange, onValidate, onSubmit, submitting } = props;
 
   return (
     <PublicShell>
@@ -288,6 +324,7 @@ export function HerouiSurveyForm(props: {
               error={errors[question.id]}
               disabled={submitting}
               onChange={(next) => onChange(question.id, next)}
+              onValidate={(next) => onValidate(question.id, next)}
             />
           ))}
         </div>

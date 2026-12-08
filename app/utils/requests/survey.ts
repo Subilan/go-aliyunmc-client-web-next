@@ -1,6 +1,7 @@
 import { delResp, get, patch, post, type Resp } from '~/utils/requests';
 
 export type SurveyVisibility = 'site' | 'public';
+export type SurveySkin = 'heroui' | 'glass';
 export type SurveyQuestionType = 'single' | 'multiple' | 'text';
 
 export interface SurveyOption {
@@ -38,6 +39,7 @@ export interface SurveyDetail {
 	visibility: SurveyVisibility;
 	max_submissions: number;
 	enabled: boolean;
+	skin: SurveySkin;
 	public_token: string;
 	questions: SurveyQuestion[];
 	created_at: string;
@@ -52,6 +54,7 @@ export interface SurveyListed {
 	visibility: SurveyVisibility;
 	max_submissions: number;
 	enabled: boolean;
+	skin: SurveySkin;
 	public_token: string;
 	submission_count: number;
 	created_at: string;
@@ -63,6 +66,7 @@ export interface SurveyFill {
 	title: string;
 	description: string;
 	version: number;
+	skin: SurveySkin;
 	questions: SurveyQuestion[];
 	max_submissions: number;
 	submissions_used: number;
@@ -116,6 +120,7 @@ export interface SurveyCreateInput {
 	visibility?: SurveyVisibility;
 	max_submissions?: number;
 	enabled?: boolean;
+	skin?: SurveySkin;
 	questions: SurveyQuestionInput[];
 }
 
@@ -125,6 +130,7 @@ export interface SurveyUpdateInput {
 	visibility?: SurveyVisibility;
 	max_submissions?: number;
 	enabled?: boolean;
+	skin?: SurveySkin;
 	questions?: SurveyQuestionInput[];
 }
 
@@ -194,6 +200,10 @@ export function submitSurvey(
 
 export function visibilityText(visibility: SurveyVisibility) {
 	return visibility === 'public' ? '所有人可填写' : '仅站内用户';
+}
+
+export function surveySkinText(skin: SurveySkin) {
+	return skin === 'glass' ? '玻璃' : 'HeroUI';
 }
 
 export function questionTypeText(type: SurveyQuestionType) {

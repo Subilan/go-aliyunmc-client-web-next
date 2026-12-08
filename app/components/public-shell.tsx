@@ -1,17 +1,15 @@
-import { Link, Outlet, useMatches, useNavigate } from 'react-router';
+import type { ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '@heroui/react';
 import ThemeToggle from '~/components/theme-toggle';
 import Footer from '~/footer';
 
 /**
- * 公开页布局：与玩家布局共用页头宽度、页脚和主题，但不要求登录。
- * 页面通过路由 `handle: { section }` 提供页头中的分区名。
+ * 公开页外壳：页头 + 内容区 + 页脚，不要求登录。
+ * 公开布局与问卷填写页共用它，页面负责提供页头中的分区名。
  */
-export default function PublicLayout() {
+export default function PublicShell(props: { section?: string; children: ReactNode }) {
 	const navigate = useNavigate();
-	const section = useMatches()
-		.map(match => (match.handle as { section?: string } | undefined)?.section)
-		.find(Boolean);
 
 	return (
 		<div className="flex min-h-dvh flex-col bg-background">
@@ -29,14 +27,14 @@ export default function PublicLayout() {
 						<span className="font-minecraft text-lg leading-none tracking-tight">
 							SEATiDE
 						</span>
-						{section && (
+						{props.section && (
 							<>
 								<span
 									aria-hidden="true"
 									className="h-3.5 w-px shrink-0 bg-muted opacity-40"
 								/>
 								<span className="text-sm font-medium leading-none text-muted">
-									{section}
+									{props.section}
 								</span>
 							</>
 						)}
@@ -51,7 +49,7 @@ export default function PublicLayout() {
 			</header>
 
 			<main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
-				<Outlet />
+				{props.children}
 			</main>
 
 			<Footer />

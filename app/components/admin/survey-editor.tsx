@@ -14,9 +14,11 @@ import {
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import {
 	questionTypeText,
+	surveySkinText,
 	type SurveyDetail,
 	type SurveyQuestionInput,
 	type SurveyQuestionType,
+	type SurveySkin,
 	type SurveyVisibility
 } from '~/utils/requests/survey';
 
@@ -37,6 +39,7 @@ export interface SurveyDraft {
 	title: string;
 	description: string;
 	visibility: SurveyVisibility;
+	skin: SurveySkin;
 	maxSubmissions: number;
 	enabled: boolean;
 	questions: SurveyQuestionDraft[];
@@ -51,6 +54,7 @@ export function createEmptyDraft(): SurveyDraft {
 		title: '',
 		description: '',
 		visibility: 'site',
+		skin: 'heroui',
 		maxSubmissions: 1,
 		enabled: true,
 		questions: [{ type: 'text', title: '', required: true, options: [] }]
@@ -62,6 +66,7 @@ export function draftFromDetail(detail: SurveyDetail): SurveyDraft {
 		title: detail.title,
 		description: detail.description,
 		visibility: detail.visibility,
+		skin: detail.skin,
 		maxSubmissions: detail.max_submissions,
 		enabled: detail.enabled,
 		questions: detail.questions.map(question => ({
@@ -201,7 +206,7 @@ export default function SurveyEditor(props: {
 				/>
 			</TextField>
 
-			<div className="grid gap-3 sm:grid-cols-2">
+			<div className="grid gap-3 sm:grid-cols-3">
 				<Select
 					value={draft.visibility}
 					onChange={value =>
@@ -224,6 +229,34 @@ export default function SurveyEditor(props: {
 								所有人可填写
 								<ListBox.ItemIndicator />
 							</ListBox.Item>
+						</ListBox>
+					</Select.Popover>
+				</Select>
+
+				<Select
+					value={draft.skin}
+					onChange={value =>
+						onChange({ ...draft, skin: String(value) as SurveySkin })
+					}
+					isDisabled={disabled}
+				>
+					<Label>填写页皮肤</Label>
+					<Select.Trigger>
+						<Select.Value />
+						<Select.Indicator />
+					</Select.Trigger>
+					<Select.Popover>
+						<ListBox>
+							{(['heroui', 'glass'] as SurveySkin[]).map(skin => (
+								<ListBox.Item
+									key={skin}
+									id={skin}
+									textValue={surveySkinText(skin)}
+								>
+									{surveySkinText(skin)}
+									<ListBox.ItemIndicator />
+								</ListBox.Item>
+							))}
 						</ListBox>
 					</Select.Popover>
 				</Select>

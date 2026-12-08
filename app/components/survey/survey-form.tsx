@@ -1,4 +1,6 @@
-import { Card, Checkbox, CheckboxGroup, Chip, Radio, RadioGroup, TextArea, TextField, Label } from '@heroui/react';
+import { Card, Checkbox, CheckboxGroup, Chip, Input, Radio, RadioGroup, TextArea, TextField } from '@heroui/react';
+import type { ReactNode } from 'react';
+
 import type { SurveyAnswer, SurveyOption, SurveyQuestion } from '~/utils/requests/survey';
 
 /** 与后端 normalize_answers 的上限保持一致。 */
@@ -112,15 +114,44 @@ function QuestionTitle(props: { index: number; question: SurveyQuestion }) {
 			<span className="text-sm text-muted">{props.index + 1}.</span>
 			<h3 className="min-w-0 text-base font-semibold leading-snug">{props.question.title}</h3>
 			{props.question.required ? (
-				<Chip size="sm" variant="soft" color="danger">
-					必答
-				</Chip>
+				<span className="text-danger" title="必答">
+					<span aria-hidden="true">*</span>
+					<span className="sr-only">必答</span>
+				</span>
 			) : (
 				<Chip size="sm" variant="soft">
 					选填
 				</Chip>
 			)}
 		</div>
+	);
+}
+
+function OptionRow(props: { children: ReactNode }) {
+	return (
+		<div className="flex flex-wrap items-center gap-x-3 gap-y-1">{props.children}</div>
+	);
+}
+
+function OtherTextInput(props: {
+	value: string;
+	onChange: (value: string) => void;
+	disabled: boolean;
+}) {
+	return (
+		<TextField
+			className="w-44 shrink-0 sm:w-64"
+			value={props.value}
+			onChange={props.onChange}
+			maxLength={MAX_OTHER_TEXT_RUNES}
+			isDisabled={props.disabled}
+		>
+			<Input
+				aria-label="「其它」内容"
+				placeholder="请填写补充内容…"
+				className="h-8"
+			/>
+		</TextField>
 	);
 }
 
@@ -138,7 +169,6 @@ export default function SurveyForm(props: {
 			{questions.map((question, index) => {
 				const state = answers[question.id] ?? { options: [], text: '' };
 				const options = question.options ?? [];
-				const otherSelected = selectedOptions(question, state).some(option => option.other);
 
 				const setText = (text: string) => onChange(question.id, { ...state, text });
 
@@ -165,24 +195,43 @@ export default function SurveyForm(props: {
 								) : question.type === 'single' ? (
 									<RadioGroup
 										aria-label={question.title}
+										className="mt-4 gap-4"
 										value={state.options[0] ?? null}
-										onChange={value => onChange(question.id, { ...state, options: [value] })}
+										onChange={value => {
+											const keepsText = options.some(
+												option => option.other && option.id === value
+											);
+											onChange(question.id, {
+												options: [value],
+												text: keepsText ? state.text : ''
+											});
+										}}
 										isDisabled={disabled}
 									>
 										{options.map(option => (
-											<Radio key={option.id} value={option.id}>
-												<Radio.Content>
-													<Radio.Control>
-														<Radio.Indicator />
-													</Radio.Control>
-													{option.label}
-												</Radio.Content>
-											</Radio>
+											<OptionRow key={option.id}>
+												<Radio value={option.id} className="mt-0">
+													<Radio.Content>
+														<Radio.Control>
+															<Radio.Indicator />
+														</Radio.Control>
+														{option.label}
+													</Radio.Content>
+												</Radio>
+												{option.other && state.options.includes(option.id) && (
+													<OtherTextInput
+														value={state.text}
+														onChange={setText}
+														disabled={disabled}
+													/>
+												)}
+											</OptionRow>
 										))}
 									</RadioGroup>
 								) : (
 									<CheckboxGroup
 										aria-label={question.title}
+										className="mt-4 gap-4"
 										value={state.options}
 										onChange={next => {
 											const selected = applyMultipleSelection(options, state.options, next);
@@ -197,32 +246,27 @@ export default function SurveyForm(props: {
 										isDisabled={disabled}
 									>
 										{options.map(option => (
-											<Checkbox key={option.id} value={option.id}>
-												<Checkbox.Content>
-													<Checkbox.Control>
-														<Checkbox.Indicator />
-													</Checkbox.Control>
-													{option.label}
-												</Checkbox.Content>
-											</Checkbox>
+											<OptionRow key={option.id}>
+												<Checkbox value={option.id} className="mt-0">
+													<Checkbox.Content>
+														<Checkbox.Control>
+															<Checkbox.Indicator />
+														</Checkbox.Control>
+														{option.label}
+													</Checkbox.Content>
+												</Checkbox>
+												{option.other && state.options.includes(option.id) && (
+													<OtherTextInput
+														value={state.text}
+														onChange={setText}
+														disabled={disabled}
+													/>
+												)}
+											</OptionRow>
 										))}
 									</CheckboxGroup>
 								)}
 							</div>
-
-							{otherSelected && (
-								<div className="mt-3">
-									<TextField fullWidth isDisabled={disabled}>
-										<Label>「其它」内容</Label>
-										<TextArea
-											value={state.text}
-											onChange={event => setText(event.target.value)}
-											placeholder="请填写你的补充内容…"
-											className="min-h-20 w-full"
-										/>
-									</TextField>
-								</div>
-							)}
 
 							{errors[question.id] && (
 								<p className="mt-2 text-xs text-danger">{errors[question.id]}</p>

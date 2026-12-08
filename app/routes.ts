@@ -2,7 +2,6 @@ import { createHashRouter } from 'react-router';
 import AppLayout, { appLoader } from '~/layout/app';
 import AdminLayout, { adminLoader } from '~/layout/admin';
 import RootLayout from '~/layout/root';
-import PublicLayout from '~/layout/public';
 import { ErrorBoundary } from '~/root';
 import AdminChangelogs from '~/routes/admin/changelogs';
 import AdminInstances from '~/routes/admin/instances';
@@ -33,17 +32,10 @@ export const router = createHashRouter([
 				loader: lorLoader.itself
 			},
 			{
-				// 公开页布局：与玩家布局共用页头与页脚，但不要求登录。
-				Component: PublicLayout,
-				children: [
-					{
-						// 公开问卷填写页：站内问卷未登录时由页面自身引导登录，
-						// 因此不放在需要登录的 AppLayout 下。
-						path: 'survey/:token',
-						Component: SurveyFill,
-						handle: { section: '问卷' }
-					}
-				]
+				// 公开问卷填写页：站内问卷未登录时由页面自身引导登录。页面按问卷皮肤
+				// 自行选择公开页外壳或整页玻璃皮肤，因此不放在固定的公开布局下。
+				path: 'survey/:token',
+				Component: SurveyFill
 			},
 			{
 				// 独立的管理控制台，使用自己的导航与权限守卫。

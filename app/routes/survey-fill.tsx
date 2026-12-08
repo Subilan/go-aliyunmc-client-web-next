@@ -11,9 +11,16 @@ import {
 	ShieldAlertIcon
 } from 'lucide-react';
 import EmptyState from '~/components/empty-state';
+import PublicShell from '~/components/public-shell';
+import {
+	GlassSurveyLoading,
+	GlassSurveyOutcome,
+	GlassSurveyPage
+} from '~/components/survey/glass-survey';
 import SurveyForm, {
 	validateAnswers,
-	type AnswerMap
+	type AnswerMap,
+	type AnswerState
 } from '~/components/survey/survey-form';
 import { buildLoginPath } from '~/utils/login-redirect';
 import {
@@ -116,15 +123,30 @@ export default function SurveyFillPage() {
 		navigate(buildLoginPath(`/survey/${token}`));
 	}
 
+	function changeAnswer(questionID: string, next: AnswerState) {
+		setAnswers(current => ({ ...current, [questionID]: next }));
+		setErrors(current => {
+			if (!current[questionID]) return current;
+			const copy = { ...current };
+			delete copy[questionID];
+			return copy;
+		});
+	}
+
+	const glass = fill?.skin === 'glass';
+
 	if (state === 'loading') {
+		if (glass) return <GlassSurveyLoading />;
 		return (
-			<div className="space-y-4">
-				<Skeleton className="h-9 w-64 rounded-xl" />
-				<Skeleton className="h-4 w-full max-w-md rounded-lg" />
-				{[0, 1, 2].map(index => (
-					<Skeleton key={index} className="h-32 rounded-2xl" />
-				))}
-			</div>
+			<PublicShell section="问卷">
+				<div className="space-y-4">
+					<Skeleton className="h-9 w-64 rounded-xl" />
+					<Skeleton className="h-4 w-full max-w-md rounded-lg" />
+					{[0, 1, 2].map(index => (
+						<Skeleton key={index} className="h-32 rounded-2xl" />
+					))}
+				</div>
+			</PublicShell>
 		);
 	}
 
@@ -133,105 +155,133 @@ export default function SurveyFillPage() {
 
 		if (status === 401) {
 			return (
-				<EmptyState
-					icon={LogInIcon}
-					title="请先登录"
-					description="这份问卷仅限 Seatide 站内用户填写，登录后会回到本页继续填写。"
-					action={
-						<Button onPress={goLogin}>
-							<LogInIcon className="size-4" />
-							去登录
-						</Button>
-					}
-				/>
+				<PublicShell section="问卷">
+					<EmptyState
+						icon={LogInIcon}
+						title="请先登录"
+						description="这份问卷仅限 Seatide 站内用户填写，登录后会回到本页继续填写。"
+						action={
+							<Button onPress={goLogin}>
+								<LogInIcon className="size-4" />
+								去登录
+							</Button>
+						}
+					/>
+				</PublicShell>
 			);
 		}
 
 		return (
-			<EmptyState
-				icon={status === 403 ? ShieldAlertIcon : ClipboardListIcon}
-				title={
-					status === 403 ? '问卷已停用' : status === 404 ? '问卷不存在' : '无法加载问卷'
-				}
-				description={
-					status === 403
-						? '发布者已经关闭了这份问卷，暂时无法填写。'
-						: status === 404
-							? '链接可能有误，或者问卷已被删除。'
-							: (errorInfo?.message ?? '请稍后重试。')
-				}
-				action={
-					status === 403 || status === 404 ? (
-						<Button variant="secondary" onPress={() => navigate('/')}>
-							返回玩家中心
-						</Button>
-					) : (
-						<Button variant="secondary" onPress={() => void load()}>
-							<RefreshCwIcon className="size-4" />
-							重试
-						</Button>
-					)
-				}
-			/>
+			<PublicShell section="问卷">
+				<EmptyState
+					icon={status === 403 ? ShieldAlertIcon : ClipboardListIcon}
+					title={
+						status === 403
+							? '问卷已停用'
+							: status === 404
+								? '问卷不存在'
+								: '无法加载问卷'
+					}
+					description={
+						status === 403
+							? '发布者已经关闭了这份问卷，暂时无法填写。'
+							: status === 404
+								? '链接可能有误，或者问卷已被删除。'
+								: (errorInfo?.message ?? '请稍后重试。')
+					}
+					action={
+						status === 403 || status === 404 ? (
+							<Button variant="secondary" onPress={() => navigate('/')}>
+								返回玩家中心
+							</Button>
+						) : (
+							<Button variant="secondary" onPress={() => void load()}>
+								<RefreshCwIcon className="size-4" />
+								重试
+							</Button>
+						)
+					}
+				/>
+			</PublicShell>
 		);
 	}
 
 	if (state === 'submitted') {
+		if (glass && fill) {
+			return (
+				<GlassSurveyOutcome
+					fill={fill}
+					created={created}
+					backToCenter={() => navigate('/')}
+				/>
+			);
+		}
 		return (
-			<EmptyState
-				icon={CheckCircle2Icon}
-				iconClassName="bg-success-soft text-success-soft-foreground"
-				title={created ? '提交成功' : '你已提交过这份问卷'}
-				description={
-					created
-						? `感谢填写，提交时间：${Times.formatDate(created.submitted_at)}。`
-						: fill
-							? `每位填写者最多可提交 ${fill.max_submissions} 次，当前已达到上限。`
-							: '当前已达到可提交次数上限。'
-				}
-				action={
-					<Button variant="secondary" onPress={() => navigate('/')}>
-						返回玩家中心
-					</Button>
-				}
-			/>
+			<PublicShell section="问卷">
+				<EmptyState
+					icon={CheckCircle2Icon}
+					iconClassName="bg-success-soft text-success-soft-foreground"
+					title={created ? '提交成功' : '你已提交过这份问卷'}
+					description={
+						created
+							? `感谢填写，提交时间：${Times.formatDate(created.submitted_at)}。`
+							: fill
+								? `每位填写者最多可提交 ${fill.max_submissions} 次，当前已达到上限。`
+								: '当前已达到可提交次数上限。'
+					}
+					action={
+						<Button variant="secondary" onPress={() => navigate('/')}>
+							返回玩家中心
+						</Button>
+					}
+				/>
+			</PublicShell>
 		);
 	}
 
 	if (!fill) return null;
 
-	return (
-		<section className="space-y-4">
-			<div>
-				<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{fill.title}</h1>
-				{fill.description && (
-					<p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">
-						{fill.description}
-					</p>
-				)}
-			</div>
-
-			<SurveyForm
-				questions={fill.questions}
+	if (glass) {
+		return (
+			<GlassSurveyPage
+				fill={fill}
 				answers={answers}
 				errors={errors}
-				onChange={(questionID, next) => {
-					setAnswers(current => ({ ...current, [questionID]: next }));
-					setErrors(current => {
-						if (!current[questionID]) return current;
-						const copy = { ...current };
-						delete copy[questionID];
-						return copy;
-					});
-				}}
-				disabled={submitting}
+				onChange={changeAnswer}
+				onSubmit={() => void handleSubmit()}
+				submitting={submitting}
 			/>
+		);
+	}
 
-			<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-				<Button onPress={handleSubmit} isPending={submitting} size="lg">
-					提交问卷
-				</Button>
-			</div>
-		</section>
+	return (
+		<PublicShell section="问卷">
+			<section className="space-y-4">
+				<div>
+					<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+						{fill.title}
+					</h1>
+					{fill.description && (
+						<p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">
+							{fill.description}
+						</p>
+					)}
+				</div>
+
+				<SurveyForm
+					questions={fill.questions}
+					answers={answers}
+					errors={errors}
+					onChange={changeAnswer}
+					disabled={submitting}
+				/>
+
+				<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+					<Button onPress={handleSubmit} isPending={submitting} size="lg">
+						提交问卷
+					</Button>
+				</div>
+			</section>
+		</PublicShell>
 	);
 }

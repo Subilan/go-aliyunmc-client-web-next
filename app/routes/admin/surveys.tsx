@@ -34,6 +34,7 @@ import {
 	listSurveySubmissions,
 	listSurveys,
 	surveyPublicUrl,
+	surveySkinText,
 	updateSurvey,
 	visibilityText,
 	type SurveyDetail,
@@ -272,6 +273,7 @@ export default function AdminSurveysPage() {
 				title: draft.title.trim(),
 				description: draft.description.trim(),
 				visibility: draft.visibility,
+				skin: draft.skin,
 				max_submissions: draft.maxSubmissions,
 				enabled: draft.enabled,
 				questions: questionsToInput(draft.questions)
@@ -306,6 +308,7 @@ export default function AdminSurveysPage() {
 			input.questions = questions;
 		}
 		if (draft.visibility !== original.visibility) input.visibility = draft.visibility;
+		if (draft.skin !== original.skin) input.skin = draft.skin;
 		if (draft.maxSubmissions !== original.max_submissions) {
 			input.max_submissions = draft.maxSubmissions;
 		}
@@ -518,17 +521,26 @@ export default function AdminSurveysPage() {
 												</div>
 											</Table.Cell>
 											<Table.Cell>
-												<Chip
-													size="sm"
-													variant="soft"
-													color={
-														row.visibility === 'public'
-															? 'accent'
-															: 'default'
-													}
-												>
-													{visibilityText(row.visibility)}
-												</Chip>
+												<div className="flex flex-wrap items-center gap-1.5">
+													<Chip
+														size="sm"
+														variant="soft"
+														color={
+															row.visibility === 'public'
+																? 'accent'
+																: 'default'
+														}
+													>
+														{visibilityText(row.visibility)}
+													</Chip>
+													<Chip
+														size="sm"
+														variant="soft"
+														color={row.skin === 'glass' ? 'warning' : 'default'}
+													>
+														{surveySkinText(row.skin)}
+													</Chip>
+												</div>
 											</Table.Cell>
 											<Table.Cell>
 												<Chip

@@ -22,7 +22,7 @@ Player features:
 - 聊天室（`/chat`）
 - 更新日志（`/updates`，只读展示与点赞）
 - 个人资料（`/profile`）
-- 问卷填写（`/survey/:token`，按公开 token 打开的独立页面；站内问卷未登录时引导登录后返回）
+- 问卷填写（`/survey/:token`，按公开 token 打开的独立页面；站内问卷未登录时引导登录后返回；每份问卷可选 HeroUI 或官网同款玻璃皮肤）
 
 Admin console (`/admin`, operators and superusers only):
 
@@ -31,7 +31,7 @@ Admin console (`/admin`, operators and superusers only):
 - 任务管理（`/admin/tasks`）：任务统计、运行中任务、输出查看、中止
 - 用户管理（`/admin/users`）：列表、搜索、封禁/解封、创建用户、角色变更
 - 更新日志管理（`/admin/changelogs`）：发布、编辑、删除
-- 问卷管理（`/admin/surveys`）：创建/编辑版本化问卷、启停、软删除、复制填写链接、查看提交记录
+- 问卷管理（`/admin/surveys`）：创建/编辑版本化问卷、切换填写页皮肤、启停、软删除、复制填写链接、查看提交记录
 
 Admin request modules live in `app/utils/requests/` (`ban.ts`, `bss.ts`, `permissions.ts`, `server-countdown.ts`, `survey.ts`) alongside the existing task/instance/server/changelog modules. Player routes must stay player-facing; put new operator tooling under `/admin` rather than adding it back to the player layout.
 

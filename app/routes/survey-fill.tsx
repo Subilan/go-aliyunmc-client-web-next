@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useBlocker, useNavigate, useParams } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import { toast } from '~/utils/toast';
 import { UserContext } from '~/contexts/user';
@@ -7,6 +7,7 @@ import { Auth } from '~/utils/auth';
 import type { User } from '~/types/User';
 import {
 	emptyAnswerMap,
+	countAnswered,
 	validateAnswers,
 	validateQuestionAnswer,
 	type AnswerMap,
@@ -68,6 +69,15 @@ export default function SurveyFillPage() {
 	const [submitting, setSubmitting] = useState(false);
 	const [created, setCreated] = useState<SurveySubmissionCreated | null>(null);
 	const [viewer, setViewer] = useState<User | null>(null);
+	const hasUnsubmittedAnswers =
+		state === 'ready' && fill !== null && countAnswered(fill.questions, answers) > 0;
+
+	const blocker = useBlocker(
+		({ currentLocation, nextLocation }) =>
+			hasUnsubmittedAnswers &&
+			(currentLocation.pathname !== nextLocation.pathname ||
+				currentLocation.search !== nextLocation.search)
+	);
 
 	const load = useCallback(async () => {
 		setState('loading');
@@ -92,7 +102,7 @@ export default function SurveyFillPage() {
 
 	// 填写已绑定到本次加载的版本；重载会重新取得最新版本，因此离开前要求确认。
 	useEffect(() => {
-		if (state !== 'ready') return;
+		if (!hasUnsubmittedAnswers) return;
 
 		const confirmReload = (event: BeforeUnloadEvent) => {
 			event.preventDefault();
@@ -100,7 +110,17 @@ export default function SurveyFillPage() {
 		};
 		window.addEventListener('beforeunload', confirmReload);
 		return () => window.removeEventListener('beforeunload', confirmReload);
-	}, [state]);
+	}, [hasUnsubmittedAnswers]);
+
+	useEffect(() => {
+		if (blocker.state !== 'blocked') return;
+
+		if (window.confirm('你有尚未提交的问卷内容，离开后将会丢失。确定要离开吗？')) {
+			blocker.proceed();
+		} else {
+			blocker.reset();
+		}
+	}, [blocker]);
 
 	// 公开问卷允许游客填写；这里的身份查询不能触发全局 401 登录跳转。
 	useEffect(() => {

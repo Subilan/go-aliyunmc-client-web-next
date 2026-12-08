@@ -10,7 +10,7 @@ import {
 	ShieldAlertIcon
 } from 'lucide-react';
 import Footer from '~/footer';
-import { PlayerNavbar } from '~/components/navbar';
+import SurveyNavbar from '~/components/survey/survey-navbar';
 import {
 	applyOptionsChange,
 	countAnswered,
@@ -51,14 +51,12 @@ function GlassScaffold(props: { children: ReactNode }) {
 				<div className="survey-glass-noise absolute inset-0 opacity-[0.035] mix-blend-screen" />
 			</div>
 
-			<PlayerNavbar
-				section="问卷"
-				guest
+			<SurveyNavbar
 				tone="glass"
 				items={[{ kind: 'external', label: '官网', href: 'https://seatide.net' }]}
 			/>
 
-			<main className="relative z-10 mx-auto w-full max-w-[880px] flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
+			<main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
 				{props.children}
 			</main>
 
@@ -94,24 +92,23 @@ function Progress(props: { answered: number; total: number }) {
 	const barRef = useRef<HTMLDivElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
 
-	// 吸附前有 BLEND px 的行程，按剩余距离线性淡入背景与模糊；
-	// 直接写 DOM 样式，避免滚动时每帧重渲染整棵树。
+	// 吸顶位置是 navbar 高度（top-16 = 64px）。只在真正吸住的那一刻切换背景，
+	// 过渡交给 CSS opacity，避免接近过程中整块背景逐渐变深。
 	useEffect(() => {
 		const bar = barRef.current;
 		const panel = panelRef.current;
 		if (!bar || !panel) return;
 
-		const BLEND = 64;
+		const STICK_TOP = 64;
 		let frame = 0;
-		let current = -1;
+		let stuck = false;
 
 		const update = () => {
 			frame = 0;
-			const top = bar.getBoundingClientRect().top;
-			const next = top <= 0 ? 1 : Math.max(0, 1 - top / BLEND);
-			if (Math.abs(next - current) < 0.002) return;
-			current = next;
-			panel.style.opacity = String(next);
+			const next = bar.getBoundingClientRect().top <= STICK_TOP + 0.5;
+			if (next === stuck) return;
+			stuck = next;
+			panel.classList.toggle('opacity-0', !next);
 		};
 		const schedule = () => {
 			if (!frame) frame = requestAnimationFrame(update);
@@ -135,9 +132,9 @@ function Progress(props: { answered: number; total: number }) {
 			<div
 				ref={panelRef}
 				aria-hidden="true"
-				className="pointer-events-none absolute inset-0 -z-10 border-b border-white/10 bg-[#0b1015]/75 opacity-0 backdrop-blur-xl"
+				className="pointer-events-none absolute inset-0 -z-10 border-b border-white/10 bg-[#0b1015]/40 opacity-0 backdrop-blur-xl transition-opacity duration-300"
 			/>
-			<div className="mx-auto w-full max-w-[880px] px-5 sm:px-8">
+			<div className="mx-auto w-full max-w-6xl px-4">
 				<div className="flex items-center justify-between text-xs text-white/45">
 					<span>
 						已完成 {props.answered} / {props.total}

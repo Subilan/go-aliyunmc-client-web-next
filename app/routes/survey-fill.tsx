@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import { toast } from '~/utils/toast';
+import { UserContext } from '~/contexts/user';
+import { Auth } from '~/utils/auth';
+import type { User } from '~/types/User';
 import {
 	emptyAnswerMap,
 	validateAnswers,
@@ -62,6 +65,7 @@ export default function SurveyFillPage() {
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [submitting, setSubmitting] = useState(false);
 	const [created, setCreated] = useState<SurveySubmissionCreated | null>(null);
+	const [viewer, setViewer] = useState<User | null>(null);
 
 	const load = useCallback(async () => {
 		setState('loading');
@@ -82,6 +86,17 @@ export default function SurveyFillPage() {
 	useEffect(() => {
 		void load();
 	}, [load]);
+
+	// 公开问卷允许游客填写；这里的身份查询不能触发全局 401 登录跳转。
+	useEffect(() => {
+		let active = true;
+		Auth.getUser({ skipAuthRedirect: true }).then(user => {
+			if (active) setViewer(user);
+		});
+		return () => {
+			active = false;
+		};
+	}, []);
 
 	async function handleSubmit() {
 		if (!fill) return;
@@ -132,12 +147,11 @@ export default function SurveyFillPage() {
 	const Kit = SURVEY_KITS[fill?.skin === 'glass' ? 'glass' : 'heroui'];
 	const backToCenter = () => navigate('/');
 
+	let content: ReactNode = null;
 	if (state === 'loading') {
-		return <SurveyLoading />;
-	}
-
-	if (state === 'error') {
-		return (
+		content = <SurveyLoading />;
+	} else if (state === 'error') {
+		content = (
 			<Kit.Error
 				error={errorInfo}
 				onLogin={() => navigate(buildLoginPath(`/survey/${token}`))}
@@ -145,22 +159,20 @@ export default function SurveyFillPage() {
 				backToCenter={backToCenter}
 			/>
 		);
+	} else if (state === 'submitted') {
+		content = <Kit.Outcome fill={fill} created={created} backToCenter={backToCenter} />;
+	} else if (fill) {
+		content = (
+			<Kit.Form
+				fill={fill}
+				answers={answers}
+				errors={errors}
+				onChange={changeAnswer}
+				onSubmit={() => void handleSubmit()}
+				submitting={submitting}
+			/>
+		);
 	}
 
-	if (state === 'submitted') {
-		return <Kit.Outcome fill={fill} created={created} backToCenter={backToCenter} />;
-	}
-
-	if (!fill) return null;
-
-	return (
-		<Kit.Form
-			fill={fill}
-			answers={answers}
-			errors={errors}
-			onChange={changeAnswer}
-			onSubmit={() => void handleSubmit()}
-			submitting={submitting}
-		/>
-	);
+	return <UserContext.Provider value={viewer}>{content}</UserContext.Provider>;
 }

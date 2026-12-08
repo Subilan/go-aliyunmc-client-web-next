@@ -6,11 +6,15 @@ let cachedUser: User | null | undefined;
 let pending: Promise<User | null> | undefined;
 
 export const Auth = {
-	async getUser() {
+	/**
+	 * 读取当前用户。公开页用 `skipAuthRedirect` 查询访客身份，
+	 * 避免未登录访问公开问卷时被全局 401 处理跳去登录页。
+	 */
+	async getUser(options?: { skipAuthRedirect?: boolean }) {
 		if (cachedUser !== undefined) return cachedUser;
 		if (pending) return pending;
 
-		const promise = getProfile().then(result => {
+		const promise = getProfile(options).then(result => {
 			if (result.error) {
 				cachedUser = null;
 				return null;

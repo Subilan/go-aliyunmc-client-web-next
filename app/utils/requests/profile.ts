@@ -1,6 +1,6 @@
 import type { User } from '~/types/User';
-import { get } from '~/utils/requests';
+import { get, type RequestConfig } from '~/utils/requests';
 
-export default async function getProfile() {
-	return get<User>('/user/profile');
+export default async function getProfile(config?: RequestConfig) {
+	return get<User>('/user/profile', undefined, config);
 }

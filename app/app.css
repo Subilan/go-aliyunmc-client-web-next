@@ -471,7 +471,8 @@
  * this scope only re-maps the theme tokens it reads to the glass canvas.
  * ------------------------------------------------------------------ */
 .navbar-glass {
-	--background: #0b1015;
+	/* 玻璃画布上不用实心底色：保留吸顶与 backdrop blur，让画布透出来。 */
+	background-color: transparent;
 	--foreground: #edf1f5;
 	--muted: rgb(255 255 255 / 0.55);
 	--border: rgb(255 255 255 / 0.12);

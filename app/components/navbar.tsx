@@ -26,6 +26,15 @@ import { toast } from '~/utils/toast';
 
 type Icon = ComponentType<{ className?: string }>;
 
+/** 顶栏导航项：站内与站外共用尺寸、字重与交互反馈。 */
+const NAV_ITEM_CLASS =
+	'flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors';
+/** 抽屉导航项：站内与站外共用行高与内边距。 */
+const DRAWER_ITEM_CLASS =
+	'flex items-center gap-3 rounded-xl px-4 py-3 text-left text-base font-medium transition-colors';
+const ITEM_IDLE_CLASS = 'text-muted hover:bg-surface-secondary hover:text-foreground';
+const ITEM_ACTIVE_CLASS = 'bg-accent-soft text-accent-soft-foreground';
+
 /** 站内路由项：带图标的 NavLink，激活时高亮。 */
 export interface NavbarRouteItem {
 	kind: 'route';
@@ -67,10 +76,8 @@ export interface NavbarProps {
 	fallbackLabel?: string;
 	/** 右侧主操作按钮（管理端「返回玩家中心」）。 */
 	primaryAction?: { label: string; icon?: Icon; onSelect: () => void };
-	/** 账户菜单项；省略表示访客模式，不渲染账户菜单与侧边菜单。 */
+	/** 账户菜单项；省略表示访客模式，右侧只展示游客身份。 */
 	accountMenu?: NavbarMenuItem[];
-	/** 访客模式下右侧的按钮。 */
-	guestAction?: { label: string; onSelect: () => void };
 	/** 是否提供退出登录入口与确认弹窗。 */
 	logout?: boolean;
 	/** 是否显示主题切换。玻璃皮肤固定深色画布，不跟随主题。 */
@@ -91,6 +98,7 @@ export function Navbar(props: NavbarProps) {
 	const [loggingOut, setLoggingOut] = useState(false);
 
 	const { items = [], accountMenu, logout = false } = props;
+	const guest = user === null;
 	const username = user?.username ?? props.fallbackLabel ?? '玩家';
 	const initials = username.slice(0, 2).toUpperCase();
 
@@ -119,9 +127,11 @@ export function Navbar(props: NavbarProps) {
 
 	function renderAvatar(size: 'sm' | 'md') {
 		return (
-			<Avatar size={size} color="accent">
-				{props.avatarSrc && <Avatar.Image alt="" src={props.avatarSrc} />}
-				<Avatar.Fallback className="font-minecraft text-sm">{initials}</Avatar.Fallback>
+			<Avatar size={size} color={guest ? 'default' : 'accent'}>
+				{!guest && props.avatarSrc && <Avatar.Image alt="" src={props.avatarSrc} />}
+				<Avatar.Fallback className={guest ? '' : 'font-minecraft text-sm'}>
+					{guest ? <UserRoundIcon aria-hidden="true" className="size-4" /> : initials}
+				</Avatar.Fallback>
 			</Avatar>
 		);
 	}
@@ -138,7 +148,7 @@ export function Navbar(props: NavbarProps) {
 						props.maxWidth ?? 'max-w-6xl'
 					}`}
 				>
-					<Link to={props.homeTo} className="flex items-center gap-2">
+					<Link to={props.homeTo} className="flex min-w-0 items-center gap-2">
 						<img
 							src="/seatide-moon.svg"
 							alt=""
@@ -175,10 +185,10 @@ export function Navbar(props: NavbarProps) {
 										href={item.href}
 										target="_blank"
 										rel="noreferrer"
-										className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-surface-secondary hover:text-foreground"
+										className={`${NAV_ITEM_CLASS} ${ITEM_IDLE_CLASS}`}
 									>
 										{item.label}
-										<ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+										<ExternalLink aria-hidden="true" className="size-4 shrink-0" />
 									</a>
 								) : (
 									<NavLink
@@ -186,10 +196,9 @@ export function Navbar(props: NavbarProps) {
 										to={item.to}
 										end={item.end ?? false}
 										className={({ isActive }) =>
-											'flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors ' +
-											(isActive
-												? 'bg-accent-soft text-accent-soft-foreground'
-												: 'text-muted hover:bg-surface-secondary hover:text-foreground')
+											`${NAV_ITEM_CLASS} ${
+												isActive ? ITEM_ACTIVE_CLASS : ITEM_IDLE_CLASS
+											}`
 										}
 									>
 										{item.icon && <item.icon className="size-4" />}
@@ -266,15 +275,13 @@ export function Navbar(props: NavbarProps) {
 								</Button>
 							</>
 						) : (
-							props.guestAction && (
-								<Button
-									variant="ghost"
-									size="sm"
-									onPress={props.guestAction.onSelect}
-								>
-									{props.guestAction.label}
-								</Button>
-							)
+							<div
+								className="ml-1 flex items-center gap-2.5 rounded-full px-2 py-1.5"
+								aria-label="当前身份：游客"
+							>
+								{renderAvatar('sm')}
+								<span className="text-sm font-medium text-muted">游客</span>
+							</div>
 						)}
 					</div>
 				</div>
@@ -306,7 +313,7 @@ export function Navbar(props: NavbarProps) {
 													href={item.href}
 													target="_blank"
 													rel="noreferrer"
-													className="flex items-center justify-between rounded-xl px-2 py-2 text-sm text-muted hover:bg-surface-secondary hover:text-foreground"
+													className={`${DRAWER_ITEM_CLASS} justify-between ${ITEM_IDLE_CLASS}`}
 												>
 													{item.label}
 													<ExternalLink
@@ -321,10 +328,9 @@ export function Navbar(props: NavbarProps) {
 													end={item.end ?? false}
 													onClick={() => setMenuOpen(false)}
 													className={({ isActive }) =>
-														'flex items-center gap-3 rounded-xl px-4 py-3 text-left text-base font-medium transition-colors ' +
-														(isActive
-															? 'bg-accent-soft text-accent-soft-foreground'
-															: 'hover:bg-surface-secondary')
+														`${DRAWER_ITEM_CLASS} ${
+															isActive ? ITEM_ACTIVE_CLASS : ITEM_IDLE_CLASS
+														}`
 													}
 												>
 													{item.icon && <item.icon className="size-4" />}
@@ -397,15 +403,13 @@ const PLAYER_EXTERNAL_LINKS: NavbarItem[] = [
 /** 玩家端 navbar：站外入口 + 账户菜单（管理控制台条件出现）。 */
 export function PlayerNavbar(props: {
 	section?: string;
-	/** 访客模式：无账户菜单与侧边菜单，只保留主题切换和进入玩家中心的按钮。 */
-	guest?: boolean;
 	/** 覆盖默认的站外入口；公开页传空数组。 */
 	items?: NavbarItem[];
 	tone?: 'glass';
 }) {
 	const user = useContext(UserContext);
 	const navigate = useNavigate();
-	const authenticated = !props.guest;
+	const authenticated = user !== null;
 	const canAccessAdmin = user?.role === 'operator' || user?.role === 'superuser';
 
 	return (
@@ -449,7 +453,6 @@ export function PlayerNavbar(props: {
 						]
 					: undefined
 			}
-			guestAction={{ label: '玩家中心', onSelect: () => navigate('/') }}
 			logout={authenticated}
 			showThemeToggle={props.tone !== 'glass'}
 			tone={props.tone}

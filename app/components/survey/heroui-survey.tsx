@@ -191,7 +191,7 @@ export function HerouiSurveyError(props: {
 				: ClipboardListIcon;
 
 	return (
-		<PublicShell section="问卷">
+		<PublicShell>
 			<EmptyState
 				icon={icon}
 				title={copy.title}
@@ -226,7 +226,7 @@ export function HerouiSurveyOutcome(props: {
 	const copy = surveyOutcomeCopy(props.fill, props.created);
 
 	return (
-		<PublicShell section="问卷">
+		<PublicShell>
 			<EmptyState
 				icon={CheckCircle2Icon}
 				iconClassName="bg-success-soft text-success-soft-foreground"
@@ -253,7 +253,7 @@ export function HerouiSurveyForm(props: {
 	const { fill, answers, errors, onChange, onSubmit, submitting } = props;
 
 	return (
-		<PublicShell section="问卷">
+		<PublicShell>
 			<section className="space-y-4">
 				<div>
 					<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">

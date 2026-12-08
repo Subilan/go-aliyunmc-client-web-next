@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '@heroui/react';
 import {
 	ArrowRightIcon,
@@ -86,68 +86,26 @@ function GlassHero(props: { fill: SurveyFill }) {
 	);
 }
 
-/** 完成进度：贴近视口顶部时吸附，背景随吸附进度淡入，衔接自然。 */
+/** 完成进度：固定在 navbar 下方的细条，宽度随作答增减动画；0% 时淡出不可见。 */
 function Progress(props: { answered: number; total: number }) {
 	const percent = props.total === 0 ? 0 : Math.round((props.answered / props.total) * 100);
-	const barRef = useRef<HTMLDivElement>(null);
-	const panelRef = useRef<HTMLDivElement>(null);
-
-	// 吸顶位置是 navbar 高度（top-16 = 64px）。只在真正吸住的那一刻切换背景，
-	// 过渡交给 CSS opacity，避免接近过程中整块背景逐渐变深。
-	useEffect(() => {
-		const bar = barRef.current;
-		const panel = panelRef.current;
-		if (!bar || !panel) return;
-
-		const STICK_TOP = 64;
-		let frame = 0;
-		let stuck = false;
-
-		const update = () => {
-			frame = 0;
-			const next = bar.getBoundingClientRect().top <= STICK_TOP + 0.5;
-			if (next === stuck) return;
-			stuck = next;
-			panel.classList.toggle('opacity-0', !next);
-		};
-		const schedule = () => {
-			if (!frame) frame = requestAnimationFrame(update);
-		};
-
-		update();
-		window.addEventListener('scroll', schedule, { passive: true });
-		window.addEventListener('resize', schedule);
-		return () => {
-			if (frame) cancelAnimationFrame(frame);
-			window.removeEventListener('scroll', schedule);
-			window.removeEventListener('resize', schedule);
-		};
-	}, []);
+	const visible = percent > 0;
 
 	return (
 		<div
-			ref={barRef}
-			className="sticky top-16 z-20 mt-10 ml-[calc(50%-50vw)] w-screen py-3"
+			role="progressbar"
+			aria-valuemin={0}
+			aria-valuemax={100}
+			aria-valuenow={percent}
+			aria-hidden={!visible}
+			className={`pointer-events-none fixed inset-x-0 top-16 z-30 h-0.5 bg-white/10 transition-opacity duration-500 ease-out ${
+				visible ? 'opacity-100' : 'opacity-0'
+			}`}
 		>
 			<div
-				ref={panelRef}
-				aria-hidden="true"
-				className="pointer-events-none absolute inset-0 -z-10 border-b border-white/10 bg-[#0b1015]/40 opacity-0 backdrop-blur-xl transition-opacity duration-300"
+				className="h-full bg-[#e8a12a] transition-[width] duration-500 ease-out"
+				style={{ width: `${percent}%` }}
 			/>
-			<div className="mx-auto w-full max-w-6xl px-4">
-				<div className="flex items-center justify-between text-xs text-white/45">
-					<span>
-						已完成 {props.answered} / {props.total}
-					</span>
-					<span className="font-minecraft tracking-wider">{percent}%</span>
-				</div>
-				<div className="mt-2 h-px w-full overflow-hidden bg-white/10">
-					<div
-						className="h-px bg-[#e8a12a] transition-[width] duration-500 ease-out"
-						style={{ width: `${percent}%` }}
-					/>
-				</div>
-			</div>
 		</div>
 	);
 }

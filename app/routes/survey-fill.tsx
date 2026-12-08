@@ -4,6 +4,7 @@ import type { MetaArgs } from 'react-router';
 import { Button, Skeleton } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
+	ArrowRightIcon,
 	CheckCircle2Icon,
 	ClipboardListIcon,
 	LogInIcon,
@@ -279,6 +280,7 @@ export default function SurveyFillPage() {
 				<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
 					<Button onPress={handleSubmit} isPending={submitting} size="lg">
 						提交问卷
+						<ArrowRightIcon />
 					</Button>
 				</div>
 			</section>

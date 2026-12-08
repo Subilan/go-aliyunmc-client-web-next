@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRightIcon, CheckCircle2Icon } from 'lucide-react';
+import { Button } from '@heroui/react';
+import { ArrowRightIcon, CheckCircle2Icon, CheckIcon } from 'lucide-react';
+import Footer from '~/footer';
 import {
 	applyMultipleSelection,
 	MAX_OTHER_TEXT_RUNES,
@@ -12,7 +14,6 @@ import type {
 	SurveyFill,
 	SurveyOption,
 	SurveyQuestion,
-	SurveyQuestionType,
 	SurveySubmissionCreated
 } from '~/utils/requests/survey';
 
@@ -23,16 +24,10 @@ const PANEL =
 const FOCUS_RING =
 	'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#ffc75e]/70 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-[#0b1015]';
 
-const QUESTION_TYPE_LABEL: Record<SurveyQuestionType, string> = {
-	single: '单选',
-	multiple: '多选',
-	text: '文本'
-};
-
-/** 玻璃皮肤的外壳：深色画布、页头与极简页脚。 */
+/** 玻璃皮肤的外壳：深色画布、页头与共享页脚。 */
 function GlassScaffold(props: { children: ReactNode }) {
 	return (
-		<div className="relative min-h-dvh overflow-clip bg-[#0b1015] text-[#edf1f5]">
+		<div className="relative flex min-h-dvh flex-col overflow-clip bg-[#0b1015] text-[#edf1f5]">
 			<div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
 				<img
 					src="/lor-bg/lor-1.webp"
@@ -78,21 +73,11 @@ function GlassScaffold(props: { children: ReactNode }) {
 				</div>
 			</header>
 
-			<main className="relative z-10 mx-auto w-full max-w-[880px] px-5 pb-24 pt-8 sm:px-8 sm:pt-14">
+			<main className="relative z-10 mx-auto w-full max-w-[880px] flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
 				{props.children}
 			</main>
 
-			<footer className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-5 pb-8 text-xs text-white/35 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-				<span>© 2026 SEATiDE</span>
-				<a
-					href="https://seatide.net"
-					target="_blank"
-					rel="noreferrer noopener"
-					className="transition-colors hover:text-white/70"
-				>
-					seatide.net
-				</a>
-			</footer>
+			<Footer variant="glass" />
 		</div>
 	);
 }
@@ -103,10 +88,10 @@ function GlassHero(props: { fill: SurveyFill }) {
 
 	return (
 		<div className="max-w-3xl">
-			<p className="font-minecraft text-[11px] uppercase tracking-[0.32em] text-[#e8a12a]">
+			<p className="font-minecraft text-sm uppercase tracking-[0.32em] text-[#e8a12a] sm:text-base">
 				Seatide Survey
 			</p>
-			<h1 className="mt-5 font-minecraft-sc text-[2rem] leading-[1.25] text-white sm:text-[2.75rem]">
+			<h1 className="mt-5 font-minecraft-sc text-[2rem] leading-[1.25] tracking-[-0.04em] text-white sm:text-[2.75rem] sm:tracking-[-0.06em]">
 				{fill.title}
 			</h1>
 			{fill.description && (
@@ -114,37 +99,72 @@ function GlassHero(props: { fill: SurveyFill }) {
 					{fill.description}
 				</p>
 			)}
-			<div className="mt-6 flex flex-wrap items-center gap-2 text-xs text-white/55">
-				<span className="rounded-full border border-white/12 bg-white/[0.06] px-3 py-1">
-					第 {fill.version} 版
-				</span>
-				<span className="rounded-full border border-white/12 bg-white/[0.06] px-3 py-1">
-					{fill.questions.length} 道题
-				</span>
-				<span className="rounded-full border border-white/12 bg-white/[0.06] px-3 py-1">
-					还可提交 {fill.remaining_submissions} 次
-				</span>
-			</div>
 		</div>
 	);
 }
 
+/** 完成进度：贴近视口顶部时吸附，背景随吸附进度淡入，衔接自然。 */
 function Progress(props: { answered: number; total: number }) {
 	const percent = props.total === 0 ? 0 : Math.round((props.answered / props.total) * 100);
+	const barRef = useRef<HTMLDivElement>(null);
+	const panelRef = useRef<HTMLDivElement>(null);
+
+	// 吸附前有 BLEND px 的行程，按剩余距离线性淡入背景与模糊；
+	// 直接写 DOM 样式，避免滚动时每帧重渲染整棵树。
+	useEffect(() => {
+		const bar = barRef.current;
+		const panel = panelRef.current;
+		if (!bar || !panel) return;
+
+		const BLEND = 64;
+		let frame = 0;
+		let current = -1;
+
+		const update = () => {
+			frame = 0;
+			const top = bar.getBoundingClientRect().top;
+			const next = top <= 0 ? 1 : Math.max(0, 1 - top / BLEND);
+			if (Math.abs(next - current) < 0.002) return;
+			current = next;
+			panel.style.opacity = String(next);
+		};
+		const schedule = () => {
+			if (!frame) frame = requestAnimationFrame(update);
+		};
+
+		update();
+		window.addEventListener('scroll', schedule, { passive: true });
+		window.addEventListener('resize', schedule);
+		return () => {
+			if (frame) cancelAnimationFrame(frame);
+			window.removeEventListener('scroll', schedule);
+			window.removeEventListener('resize', schedule);
+		};
+	}, []);
 
 	return (
-		<div className="mt-10">
-			<div className="flex items-center justify-between text-xs text-white/45">
-				<span>
-					已完成 {props.answered} / {props.total}
-				</span>
-				<span className="font-minecraft tracking-wider">{percent}%</span>
-			</div>
-			<div className="mt-2 h-px w-full overflow-hidden bg-white/10">
-				<div
-					className="h-px bg-[#e8a12a] transition-[width] duration-500 ease-out"
-					style={{ width: `${percent}%` }}
-				/>
+		<div
+			ref={barRef}
+			className="sticky top-0 z-20 mt-10 ml-[calc(50%-50vw)] w-screen py-3"
+		>
+			<div
+				ref={panelRef}
+				aria-hidden="true"
+				className="pointer-events-none absolute inset-0 -z-10 border-b border-white/10 bg-[#0b1015]/75 opacity-0 backdrop-blur-xl"
+			/>
+			<div className="mx-auto w-full max-w-[880px] px-5 sm:px-8">
+				<div className="flex items-center justify-between text-xs text-white/45">
+					<span>
+						已完成 {props.answered} / {props.total}
+					</span>
+					<span className="font-minecraft tracking-wider">{percent}%</span>
+				</div>
+				<div className="mt-2 h-px w-full overflow-hidden bg-white/10">
+					<div
+						className="h-px bg-[#e8a12a] transition-[width] duration-500 ease-out"
+						style={{ width: `${percent}%` }}
+					/>
+				</div>
 			</div>
 		</div>
 	);
@@ -163,13 +183,7 @@ function OptionIndicator(props: { multiple: boolean; selected: boolean }) {
 			}`}
 		>
 			{props.selected && (
-				<span
-					className={
-						props.multiple
-							? 'size-2 bg-[#14161b]'
-							: 'size-1.5 rounded-full bg-[#14161b]'
-					}
-				/>
+				<CheckIcon className="size-3 text-[#14161b]" strokeWidth={3.5} />
 			)}
 		</span>
 	);
@@ -191,7 +205,7 @@ function OtherInput(props: {
 			placeholder="请填写补充内容…"
 			aria-label="「其它」内容"
 			aria-invalid={props.invalid || undefined}
-			className={`ml-8 mt-2 w-[calc(100%-2rem)] rounded-xl border bg-black/25 px-3 py-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[#e8a12a] focus:ring-2 focus:ring-[#e8a12a]/25 disabled:opacity-60 ${
+			className={`mt-2 w-full rounded-xl border bg-black/25 px-3 py-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[#e8a12a] focus:ring-2 focus:ring-[#e8a12a]/25 disabled:opacity-60 ${
 				props.invalid ? 'border-[#ff8f8f]/70' : 'border-white/12'
 			}`}
 		/>
@@ -259,14 +273,14 @@ function GlassQuestion(props: {
 			aria-labelledby={`question-${question.id}-title`}
 			className={`${PANEL} p-5 sm:p-7`}
 		>
-			<header className="flex items-start gap-3">
-				<span className="mt-0.5 font-minecraft-sc text-xl leading-none text-[#e8a12a]">
+			<header className="flex items-baseline gap-3">
+				<span className="font-minecraft-sc text-xl leading-none text-[#e8a12a]">
 					{String(props.index + 1).padStart(2, '0')}
 				</span>
 				<div className="min-w-0 flex-1">
 					<h2
 						id={`question-${question.id}-title`}
-						className="font-minecraft-sc text-base leading-relaxed text-white sm:text-lg"
+						className="font-minecraft-sc text-xl leading-tight text-white"
 					>
 						{question.title}
 						{question.required && (
@@ -276,10 +290,6 @@ function GlassQuestion(props: {
 							</span>
 						)}
 					</h2>
-					<p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-white/35">
-						{QUESTION_TYPE_LABEL[question.type]}
-						{question.required ? ' · 必答' : ' · 选填'}
-					</p>
 				</div>
 			</header>
 
@@ -413,21 +423,16 @@ export function GlassSurveyPage(props: {
 				))}
 			</div>
 
-			<div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-				<p className="text-xs leading-relaxed text-white/40">
-					提交后会绑定当前版本；修改内容前仍可再次填写。
-					<br className="hidden sm:block" />
-					这份问卷还可提交 {fill.remaining_submissions} 次。
-				</p>
-				<button
-					type="button"
-					onClick={onSubmit}
-					disabled={submitting}
-					className="group inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-white px-7 py-3.5 text-sm font-medium text-[#14161b] transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffc75e] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+			<div className="mt-8 flex justify-end">
+				<Button
+					size="lg"
+					isPending={submitting}
+					onPress={onSubmit}
+					className="[--button-bg:white] [--button-bg-hover:rgba(255,255,255,0.9)] [--button-bg-pressed:rgba(255,255,255,0.8)] [--button-fg:#14161b]"
 				>
 					{submitting ? '提交中…' : '提交问卷'}
-					<ArrowRightIcon className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-				</button>
+					<ArrowRightIcon />
+				</Button>
 			</div>
 		</GlassScaffold>
 	);
@@ -474,14 +479,14 @@ export function GlassSurveyOutcome(props: {
 						? '感谢你的填写，我们已经收到这份回答。'
 						: `每位填写者最多可提交 ${fill.max_submissions} 次，当前已达到上限。`}
 				</p>
-				<button
-					type="button"
-					onClick={backToCenter}
-					className="group mt-8 inline-flex items-center gap-3 rounded-2xl bg-white px-7 py-3.5 text-sm font-medium text-[#14161b] transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffc75e]"
+				<Button
+					size="lg"
+					onPress={backToCenter}
+					className="mt-8 [--button-bg:white] [--button-bg-hover:rgba(255,255,255,0.9)] [--button-bg-pressed:rgba(255,255,255,0.8)] [--button-fg:#14161b]"
 				>
 					返回玩家中心
-					<ArrowRightIcon className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-				</button>
+					<ArrowRightIcon />
+				</Button>
 			</div>
 		</GlassScaffold>
 	);

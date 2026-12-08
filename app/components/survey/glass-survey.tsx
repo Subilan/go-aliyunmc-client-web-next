@@ -98,12 +98,12 @@ function Progress(props: { answered: number; total: number }) {
 			aria-valuemax={100}
 			aria-valuenow={percent}
 			aria-hidden={!visible}
-			className={`pointer-events-none fixed inset-x-0 top-16 z-30 h-0.5 bg-white/10 transition-opacity duration-500 ease-out ${
+			className={`pointer-events-none fixed inset-x-0 top-16 z-30 h-0.5 bg-white/10 transition-opacity duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
 				visible ? 'opacity-100' : 'opacity-0'
 			}`}
 		>
 			<div
-				className="h-full bg-[#e8a12a] transition-[width] duration-500 ease-out"
+				className="h-full bg-[#e8a12a] transition-[width] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
 				style={{ width: `${percent}%` }}
 			/>
 		</div>

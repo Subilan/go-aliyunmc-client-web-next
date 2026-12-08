@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
 	Button,
-	Card,
 	Chip,
 	Label,
 	ListBox,
@@ -10,6 +9,7 @@ import {
 	Spinner,
 	Table
 } from '@heroui/react';
+import { Link } from 'react-router';
 import { toast } from '~/utils/toast';
 import {
 	ClipboardListIcon,
@@ -31,7 +31,6 @@ import {
 	createSurvey,
 	deleteSurvey,
 	getSurvey,
-	listSurveySubmissions,
 	listSurveys,
 	surveyPublicUrl,
 	surveySkinText,
@@ -39,14 +38,11 @@ import {
 	visibilityText,
 	type SurveyDetail,
 	type SurveyListed,
-	type SurveyQuestion,
-	type SurveySubmission,
 	type SurveyUpdateInput
 } from '~/utils/requests/survey';
 import { Times } from '~/utils/times';
 
 const PAGE_SIZE = 10;
-const SUBMISSION_PAGE_SIZE = 10;
 
 /** 操作列统一使用文字按钮，外观接近超链接。 */
 const ACTION_LINK =
@@ -80,38 +76,6 @@ function questionsSignature(
 	);
 }
 
-function AnswersView(props: { submission: SurveySubmission; questions: SurveyQuestion[] }) {
-	const { submission, questions } = props;
-
-	if (submission.answers.length === 0) {
-		return <p className="text-xs text-muted">（没有答案）</p>;
-	}
-
-	return (
-		<ul className="space-y-1.5 text-sm">
-			{submission.answers.map(answer => {
-				const question = questions.find(item => item.id === answer.question_id);
-				const labels = (answer.option_ids ?? []).map(
-					id => question?.options?.find(option => option.id === id)?.label ?? id
-				);
-
-				return (
-					<li key={answer.question_id} className="flex flex-wrap gap-x-1">
-						<span className="text-muted">
-							{question?.title ?? answer.question_id}：
-						</span>
-						{labels.length > 0 && <span>{labels.join('、')}</span>}
-						{answer.text && <span className="text-muted">（{answer.text}）</span>}
-						{labels.length === 0 && !answer.text && (
-							<span className="text-muted">未填写</span>
-						)}
-					</li>
-				);
-			})}
-		</ul>
-	);
-}
-
 export default function AdminSurveysPage() {
 	const [rows, setRows] = useState<SurveyListed[]>([]);
 	const [total, setTotal] = useState(0);
@@ -121,8 +85,7 @@ export default function AdminSurveysPage() {
 	const [enabledFilter, setEnabledFilter] = useState<EnabledFilter>('all');
 	const [keywordSearch, setKeywordSearch] = useState('');
 	const [keyword, setKeyword] = useState('');
-	const [togglingId, setTogglingId] = useState<number | null>(null);
-	const [copiedId, setCopiedId] = useState<number | null>(null);
+	const togglingIdRef = useRef<number | null>(null);
 
 	const [editorOpen, setEditorOpen] = useState(false);
 	const [editorMode, setEditorMode] = useState<EditorMode>('create');
@@ -131,15 +94,6 @@ export default function AdminSurveysPage() {
 	const [original, setOriginal] = useState<SurveyDetail | null>(null);
 	const [draft, setDraft] = useState<SurveyDraft>(createEmptyDraft);
 	const [saving, setSaving] = useState(false);
-
-	const [submissionsTarget, setSubmissionsTarget] = useState<SurveyListed | null>(null);
-	const [submissions, setSubmissions] = useState<SurveySubmission[]>([]);
-	const [submissionsTotal, setSubmissionsTotal] = useState(0);
-	const [submissionsPage, setSubmissionsPage] = useState(0);
-	const [submissionsVersion, setSubmissionsVersion] = useState<'all' | string>('all');
-	const [submissionsLoading, setSubmissionsLoading] = useState(false);
-	const [versionQuestions, setVersionQuestions] = useState<Record<number, SurveyQuestion[]>>({});
-	const versionCache = useRef<Record<number, SurveyQuestion[]>>({});
 
 	const [deleteTarget, setDeleteTarget] = useState<SurveyListed | null>(null);
 	const [deleteLoading, setDeleteLoading] = useState(false);
@@ -176,56 +130,6 @@ export default function AdminSurveysPage() {
 		}, 300);
 		return () => window.clearTimeout(timer);
 	}, [keywordSearch]);
-
-	const ensureVersionQuestions = useCallback(async (surveyID: number, versions: number[]) => {
-		const pending = [...new Set(versions)].filter(
-			version => versionCache.current[version] === undefined
-		);
-		if (pending.length === 0) return;
-
-		const results = await Promise.all(pending.map(version => getSurvey(surveyID, version)));
-		const next = { ...versionCache.current };
-		results.forEach((result, index) => {
-			if (result.data) next[pending[index]] = result.data.questions;
-		});
-		versionCache.current = next;
-		setVersionQuestions(next);
-	}, []);
-
-	useEffect(() => {
-		if (!submissionsTarget) return;
-
-		let cancelled = false;
-		const surveyID = submissionsTarget.id;
-		const version = submissionsVersion === 'all' ? 0 : Number(submissionsVersion);
-
-		(async () => {
-			setSubmissionsLoading(true);
-			const result = await listSurveySubmissions(surveyID, {
-				version: version || undefined,
-				limit: SUBMISSION_PAGE_SIZE,
-				offset: submissionsPage * SUBMISSION_PAGE_SIZE
-			});
-			if (cancelled) return;
-			setSubmissionsLoading(false);
-
-			if (result.data) {
-				const items = result.data.items ?? [];
-				setSubmissions(items);
-				setSubmissionsTotal(result.data.total);
-				void ensureVersionQuestions(
-					surveyID,
-					items.map(item => item.version)
-				);
-			} else {
-				toast.danger(result.error);
-			}
-		})();
-
-		return () => {
-			cancelled = true;
-		};
-	}, [submissionsTarget, submissionsPage, submissionsVersion, ensureVersionQuestions]);
 
 	function openCreate() {
 		setEditorMode('create');
@@ -338,20 +242,11 @@ export default function AdminSurveysPage() {
 		void fetchList(true);
 	}
 
-	function openSubmissions(row: SurveyListed) {
-		versionCache.current = {};
-		setVersionQuestions({});
-		setSubmissions([]);
-		setSubmissionsTotal(0);
-		setSubmissionsPage(0);
-		setSubmissionsVersion('all');
-		setSubmissionsTarget(row);
-	}
-
 	async function handleToggleEnabled(row: SurveyListed) {
-		setTogglingId(row.id);
+		if (togglingIdRef.current !== null) return;
+		togglingIdRef.current = row.id;
 		const result = await updateSurvey(row.id, { enabled: !row.enabled });
-		setTogglingId(null);
+		togglingIdRef.current = null;
 		if (result.error !== null) {
 			toast.danger(result.error);
 			return;
@@ -360,15 +255,10 @@ export default function AdminSurveysPage() {
 		void fetchList(true);
 	}
 
-	async function copyLink(token: string, rowId: number) {
+	async function copyLink(token: string) {
 		try {
 			await navigator.clipboard.writeText(surveyPublicUrl(token));
 			toast.success('填写链接已复制');
-			setCopiedId(rowId);
-			window.setTimeout(
-				() => setCopiedId(current => (current === rowId ? null : current)),
-				2000
-			);
 		} catch {
 			toast.danger('复制失败，请手动选择链接复制');
 		}
@@ -480,12 +370,13 @@ export default function AdminSurveysPage() {
 
 				<Table>
 					<Table.ScrollContainer>
-						<Table.Content aria-label="问卷列表" className="min-w-[1000px]">
+						<Table.Content aria-label="问卷列表" className="min-w-[1080px]">
 							<Table.Header>
 								<Table.Column isRowHeader id="title">
 									问卷
 								</Table.Column>
 								<Table.Column id="visibility">可见范围</Table.Column>
+								<Table.Column id="skin">皮肤</Table.Column>
 								<Table.Column id="status">状态</Table.Column>
 								<Table.Column id="submissions">提交</Table.Column>
 								<Table.Column id="version">版本</Table.Column>
@@ -506,7 +397,7 @@ export default function AdminSurveysPage() {
 								)}
 							>
 								{loading ? (
-									<TableSkeletonRows columns={7} />
+									<TableSkeletonRows columns={8} />
 								) : (
 									rows.map(row => (
 										<Table.Row key={row.id} id={row.id}>
@@ -533,14 +424,12 @@ export default function AdminSurveysPage() {
 													>
 														{visibilityText(row.visibility)}
 													</Chip>
-													<Chip
-														size="sm"
-														variant="soft"
-														color={row.skin === 'glass' ? 'warning' : 'default'}
-													>
-														{surveySkinText(row.skin)}
-													</Chip>
 												</div>
+											</Table.Cell>
+											<Table.Cell>
+												<span className="text-sm">
+													{surveySkinText(row.skin)}
+												</span>
 											</Table.Cell>
 											<Table.Cell>
 												<Chip
@@ -579,13 +468,12 @@ export default function AdminSurveysPage() {
 													>
 														查看
 													</a>
-													<button
-														type="button"
-														onClick={() => openSubmissions(row)}
+													<Link
+														to={`/admin/surveys/${row.id}/submissions`}
 														className={ACTION_LINK}
 													>
 														提交记录
-													</button>
+													</Link>
 													<button
 														type="button"
 														onClick={() => void openEdit(row)}
@@ -595,26 +483,17 @@ export default function AdminSurveysPage() {
 													</button>
 													<button
 														type="button"
-														onClick={() =>
-															void copyLink(row.public_token, row.id)
-														}
+														onClick={() => void copyLink(row.public_token)}
 														className={ACTION_LINK}
 													>
-														{copiedId === row.id ? '已复制' : '复制链接'}
+														复制链接
 													</button>
 													<button
 														type="button"
-														disabled={
-															togglingId !== null && togglingId !== row.id
-														}
 														onClick={() => void handleToggleEnabled(row)}
 														className={ACTION_LINK}
 													>
-														{togglingId === row.id
-															? '处理中…'
-															: row.enabled
-																? '停用'
-																: '启用'}
+														{row.enabled ? '停用' : '启用'}
 													</button>
 													<button
 														type="button"
@@ -679,120 +558,6 @@ export default function AdminSurveysPage() {
 						disabled={saving}
 					/>
 				)}
-			</Dialog>
-
-			<Dialog
-				open={submissionsTarget !== null}
-				onOpenChange={open => {
-					if (!open) setSubmissionsTarget(null);
-				}}
-				title={`提交记录${submissionsTarget ? ` · ${submissionsTarget.title}` : ''}`}
-				description={
-					submissionsTarget
-						? `每人最多提交 ${submissionsTarget.max_submissions} 次；登录用户按账号、匿名访客按 IP 计数。`
-						: undefined
-				}
-				size="2xl"
-				footer={
-					<Button variant="tertiary" onPress={() => setSubmissionsTarget(null)}>
-						关闭
-					</Button>
-				}
-			>
-				<div className="flex flex-col gap-3">
-					{submissionsTarget && submissionsTarget.version > 1 && (
-						<Select
-							className="w-40"
-							value={submissionsVersion}
-							onChange={value => {
-								setSubmissionsVersion(String(value));
-								setSubmissionsPage(0);
-							}}
-						>
-							<Label>版本</Label>
-							<Select.Trigger>
-								<Select.Value />
-								<Select.Indicator />
-							</Select.Trigger>
-							<Select.Popover>
-								<ListBox>
-									<ListBox.Item id="all" textValue="全部版本">
-										全部版本
-										<ListBox.ItemIndicator />
-									</ListBox.Item>
-									{Array.from(
-										{ length: submissionsTarget.version },
-										(_, index) => index + 1
-									).map(version => (
-										<ListBox.Item
-											key={version}
-											id={String(version)}
-											textValue={`第 ${version} 版`}
-										>
-											第 {version} 版
-											<ListBox.ItemIndicator />
-										</ListBox.Item>
-									))}
-								</ListBox>
-							</Select.Popover>
-						</Select>
-					)}
-
-					{submissionsLoading ? (
-						<div className="flex min-h-32 items-center justify-center">
-							<Spinner
-								size="md"
-								color="current"
-								className="text-muted"
-								aria-label="加载中"
-							/>
-						</div>
-					) : submissions.length === 0 ? (
-						<EmptyState
-							title="还没有提交"
-							description="把填写链接发给填写者后，提交会出现在这里。"
-							className="py-8"
-						/>
-					) : (
-						<div className="flex flex-col gap-2">
-							{submissions.map(submission => (
-								<Card
-									key={submission.id}
-									className="border border-border/70 bg-surface-secondary"
-								>
-									<Card.Content className="flex flex-col gap-2 p-3">
-										<div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-											<Chip size="sm" variant="soft">
-												第 {submission.version} 版
-											</Chip>
-											<span className="text-sm font-medium text-foreground">
-												{submission.user_id
-													? submission.username ||
-														`用户 #${submission.user_id}`
-													: '匿名访客'}
-											</span>
-											<span>IP {submission.ip || '未知'}</span>
-											<span>
-												{Times.formatDate(submission.submitted_at)}
-											</span>
-										</div>
-										<AnswersView
-											submission={submission}
-											questions={versionQuestions[submission.version] ?? []}
-										/>
-									</Card.Content>
-								</Card>
-							))}
-						</div>
-					)}
-
-					<PaginationBar
-						page={submissionsPage}
-						pageSize={SUBMISSION_PAGE_SIZE}
-						total={submissionsTotal}
-						onPageChange={setSubmissionsPage}
-					/>
-				</div>
 			</Dialog>
 
 			<Dialog

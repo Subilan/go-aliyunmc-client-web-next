@@ -6,6 +6,7 @@ import { ErrorBoundary } from '~/root';
 import AdminChangelogs from '~/routes/admin/changelogs';
 import AdminInstances from '~/routes/admin/instances';
 import AdminOverview from '~/routes/admin/overview';
+import AdminSurveySubmissions from '~/routes/admin/survey-submissions';
 import AdminSurveys from '~/routes/admin/surveys';
 import AdminTasks from '~/routes/admin/tasks';
 import AdminUsers from '~/routes/admin/users';
@@ -49,6 +50,7 @@ export const router = createHashRouter([
 					{ path: 'users', Component: AdminUsers },
 					{ path: 'whitelist', Component: AdminWhitelist },
 					{ path: 'surveys', Component: AdminSurveys },
+					{ path: 'surveys/:id/submissions', Component: AdminSurveySubmissions },
 					{ path: 'changelogs', Component: AdminChangelogs }
 				]
 			},

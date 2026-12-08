@@ -12,14 +12,9 @@ import {
 } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
-	CheckIcon,
 	ClipboardListIcon,
-	CopyIcon,
-	PencilIcon,
 	PlusIcon,
-	PowerIcon,
-	RefreshCwIcon,
-	Trash2Icon
+	RefreshCwIcon
 } from 'lucide-react';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
@@ -38,7 +33,6 @@ import {
 	getSurvey,
 	listSurveySubmissions,
 	listSurveys,
-	questionTypeText,
 	surveyPublicUrl,
 	updateSurvey,
 	visibilityText,
@@ -52,6 +46,12 @@ import { Times } from '~/utils/times';
 
 const PAGE_SIZE = 10;
 const SUBMISSION_PAGE_SIZE = 10;
+
+/** 操作列统一使用文字按钮，外观接近超链接。 */
+const ACTION_LINK =
+	'inline-flex cursor-pointer items-center rounded-sm text-sm text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:underline focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
+const ACTION_LINK_DANGER =
+	'inline-flex cursor-pointer items-center rounded-sm text-sm text-danger underline-offset-4 transition-colors hover:underline focus-visible:underline focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
 
 type EnabledFilter = 'all' | 'true' | 'false';
 type EditorMode = 'create' | 'edit';
@@ -76,48 +76,6 @@ function questionsSignature(
 				!!option.exclusive
 			])
 		])
-	);
-}
-
-function QuestionList(props: { questions: SurveyQuestion[] }) {
-	if (props.questions.length === 0) {
-		return <p className="text-sm text-muted">（没有题目）</p>;
-	}
-
-	return (
-		<ol className="space-y-2">
-			{props.questions.map((question, index) => (
-				<li key={question.id} className="rounded-xl bg-surface-secondary p-3">
-					<div className="flex flex-wrap items-center gap-2">
-						<span className="text-sm font-medium">
-							{index + 1}. {question.title}
-						</span>
-						<Chip size="sm" variant="soft">
-							{questionTypeText(question.type)}
-						</Chip>
-						{question.required && (
-							<Chip size="sm" variant="soft" color="danger">
-								必答
-							</Chip>
-						)}
-					</div>
-					{(question.options ?? []).length > 0 && (
-						<ul className="mt-2 flex flex-wrap gap-1.5">
-							{question.options!.map(option => (
-								<li
-									key={option.id}
-									className="rounded-md bg-surface px-2 py-1 text-xs text-muted"
-								>
-									{option.label}
-									{option.other && ' · 需补充文本'}
-									{option.exclusive && ' · 互斥'}
-								</li>
-							))}
-						</ul>
-					)}
-				</li>
-			))}
-		</ol>
 	);
 }
 
@@ -172,10 +130,6 @@ export default function AdminSurveysPage() {
 	const [original, setOriginal] = useState<SurveyDetail | null>(null);
 	const [draft, setDraft] = useState<SurveyDraft>(createEmptyDraft);
 	const [saving, setSaving] = useState(false);
-
-	const [detail, setDetail] = useState<SurveyDetail | null>(null);
-	const [detailOpen, setDetailOpen] = useState(false);
-	const [detailLoading, setDetailLoading] = useState(false);
 
 	const [submissionsTarget, setSubmissionsTarget] = useState<SurveyListed | null>(null);
 	const [submissions, setSubmissions] = useState<SurveySubmission[]>([]);
@@ -381,20 +335,6 @@ export default function AdminSurveysPage() {
 		void fetchList(true);
 	}
 
-	async function openDetail(row: SurveyListed) {
-		setDetailOpen(true);
-		setDetailLoading(true);
-		setDetail(null);
-		const result = await getSurvey(row.id);
-		setDetailLoading(false);
-		if (result.data) {
-			setDetail(result.data);
-		} else {
-			toast.danger(result.error);
-			setDetailOpen(false);
-		}
-	}
-
 	function openSubmissions(row: SurveyListed) {
 		versionCache.current = {};
 		setVersionQuestions({});
@@ -417,17 +357,15 @@ export default function AdminSurveysPage() {
 		void fetchList(true);
 	}
 
-	async function copyLink(token: string, rowId?: number) {
+	async function copyLink(token: string, rowId: number) {
 		try {
 			await navigator.clipboard.writeText(surveyPublicUrl(token));
 			toast.success('填写链接已复制');
-			if (rowId !== undefined) {
-				setCopiedId(rowId);
-				window.setTimeout(
-					() => setCopiedId(current => (current === rowId ? null : current)),
-					2000
-				);
-			}
+			setCopiedId(rowId);
+			window.setTimeout(
+				() => setCopiedId(current => (current === rowId ? null : current)),
+				2000
+			);
 		} catch {
 			toast.danger('复制失败，请手动选择链接复制');
 		}
@@ -619,72 +557,60 @@ export default function AdminSurveysPage() {
 												</span>
 											</Table.Cell>
 											<Table.Cell>
-												<div className="flex flex-wrap items-center gap-1">
-													<Button
-														size="sm"
-														variant="ghost"
-														onPress={() => void openDetail(row)}
+												<div className="flex flex-wrap items-center gap-3">
+													<a
+														href={surveyPublicUrl(row.public_token)}
+														target="_blank"
+														rel="noreferrer"
+														aria-label="查看问卷"
+														className={ACTION_LINK}
 													>
 														查看
-													</Button>
-													<Button
-														size="sm"
-														variant="secondary"
-														onPress={() => {
-															openSubmissions(row);
-														}}
+													</a>
+													<button
+														type="button"
+														onClick={() => openSubmissions(row)}
+														className={ACTION_LINK}
 													>
 														提交记录
-													</Button>
-													<Button
-														size="sm"
-														variant="tertiary"
-														onPress={() => void openEdit(row)}
+													</button>
+													<button
+														type="button"
+														onClick={() => void openEdit(row)}
+														className={ACTION_LINK}
 													>
-														<PencilIcon className="size-3.5" />
 														编辑
-													</Button>
-													<Button
-														isIconOnly
-														size="sm"
-														variant="ghost"
-														aria-label="复制填写链接"
-														onPress={() => void copyLink(row.public_token, row.id)}
+													</button>
+													<button
+														type="button"
+														onClick={() =>
+															void copyLink(row.public_token, row.id)
+														}
+														className={ACTION_LINK}
 													>
-														{copiedId === row.id ? (
-															<CheckIcon className="size-4 text-success" />
-														) : (
-															<CopyIcon className="size-4" />
-														)}
-													</Button>
-													<Button
-														isIconOnly
-														size="sm"
-														variant="ghost"
-														aria-label={row.enabled ? '停用问卷' : '启用问卷'}
-														onPress={() => void handleToggleEnabled(row)}
-														isPending={togglingId === row.id}
-														isDisabled={
+														{copiedId === row.id ? '已复制' : '复制链接'}
+													</button>
+													<button
+														type="button"
+														disabled={
 															togglingId !== null && togglingId !== row.id
 														}
+														onClick={() => void handleToggleEnabled(row)}
+														className={ACTION_LINK}
 													>
-														<PowerIcon
-															className={
-																row.enabled
-																	? 'size-4 text-warning'
-																	: 'size-4 text-success'
-															}
-														/>
-													</Button>
-													<Button
-														isIconOnly
-														size="sm"
-														variant="danger-soft"
-														aria-label="删除问卷"
-														onPress={() => setDeleteTarget(row)}
+														{togglingId === row.id
+															? '处理中…'
+															: row.enabled
+																? '停用'
+																: '启用'}
+													</button>
+													<button
+														type="button"
+														onClick={() => setDeleteTarget(row)}
+														className={ACTION_LINK_DANGER}
 													>
-														<Trash2Icon className="size-4" />
-													</Button>
+														删除
+													</button>
 												</div>
 											</Table.Cell>
 										</Table.Row>
@@ -740,60 +666,6 @@ export default function AdminSurveysPage() {
 						onChange={setDraft}
 						disabled={saving}
 					/>
-				)}
-			</Dialog>
-
-			<Dialog
-				open={detailOpen}
-				onOpenChange={open => {
-					if (!open) setDetailOpen(false);
-				}}
-				title={detail?.title ?? '问卷详情'}
-				description={
-					detail
-						? `${visibilityText(detail.visibility)} · 第 ${detail.version} 版 · 每人最多 ${detail.max_submissions} 次`
-						: undefined
-				}
-				size="xl"
-				footer={
-					<>
-						{detail && (
-							<Button
-								variant="secondary"
-								onPress={() => void copyLink(detail.public_token)}
-							>
-								<CopyIcon className="size-4" />
-								复制填写链接
-							</Button>
-						)}
-						<Button variant="tertiary" onPress={() => setDetailOpen(false)}>
-							关闭
-						</Button>
-					</>
-				}
-			>
-				{detailLoading || !detail ? (
-					<div className="flex min-h-32 items-center justify-center">
-						<Spinner size="md" color="current" className="text-muted" aria-label="加载中" />
-					</div>
-				) : (
-					<div className="flex flex-col gap-4">
-						{detail.description && (
-							<p className="whitespace-pre-wrap text-sm leading-relaxed text-muted">
-								{detail.description}
-							</p>
-						)}
-						<div className="flex flex-col gap-1 text-xs text-muted">
-							<span>
-								创建于 {Times.formatDate(detail.created_at)} · 更新于{' '}
-								{Times.formatDate(detail.updated_at)}
-							</span>
-							<span className="break-all">
-								填写链接：{surveyPublicUrl(detail.public_token)}
-							</span>
-						</div>
-						<QuestionList questions={detail.questions} />
-					</div>
 				)}
 			</Dialog>
 

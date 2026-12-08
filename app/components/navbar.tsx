@@ -1,5 +1,5 @@
 import { useContext, useState, type ComponentType } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { Avatar, Button, Drawer, Dropdown, Label } from '@heroui/react';
 import {
 	ArrowLeftIcon,
@@ -7,6 +7,7 @@ import {
 	ClipboardListIcon,
 	LayoutDashboardIcon,
 	ListChecksIcon,
+	LogInIcon,
 	LogOutIcon,
 	MegaphoneIcon,
 	MenuIcon,
@@ -21,6 +22,7 @@ import Dialog from '~/components/dialog';
 import ThemeToggle from '~/components/theme-toggle';
 import { UserContext } from '~/contexts/user';
 import { Auth } from '~/utils/auth';
+import { buildLoginPath } from '~/utils/login-redirect';
 import { roleLabel } from '~/types/User';
 import { toast } from '~/utils/toast';
 
@@ -76,7 +78,7 @@ export interface NavbarProps {
 	fallbackLabel?: string;
 	/** 右侧主操作按钮（管理端「返回玩家中心」）。 */
 	primaryAction?: { label: string; icon?: Icon; onSelect: () => void };
-	/** 账户菜单项；省略表示访客模式，右侧只展示游客身份。 */
+	/** 账户菜单项；省略表示访客模式，右侧只展示登录按钮。 */
 	accountMenu?: NavbarMenuItem[];
 	/** 是否提供退出登录入口与确认弹窗。 */
 	logout?: boolean;
@@ -93,12 +95,12 @@ export interface NavbarProps {
 export function Navbar(props: NavbarProps) {
 	const user = useContext(UserContext);
 	const navigate = useNavigate();
+	const location = useLocation();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [logoutOpen, setLogoutOpen] = useState(false);
 	const [loggingOut, setLoggingOut] = useState(false);
 
 	const { items = [], accountMenu, logout = false } = props;
-	const guest = user === null;
 	const username = user?.username ?? props.fallbackLabel ?? '玩家';
 	const initials = username.slice(0, 2).toUpperCase();
 
@@ -127,11 +129,9 @@ export function Navbar(props: NavbarProps) {
 
 	function renderAvatar(size: 'sm' | 'md') {
 		return (
-			<Avatar size={size} color={guest ? 'default' : 'accent'}>
-				{!guest && props.avatarSrc && <Avatar.Image alt="" src={props.avatarSrc} />}
-				<Avatar.Fallback className={guest ? '' : 'font-minecraft text-sm'}>
-					{guest ? <UserRoundIcon aria-hidden="true" className="size-4" /> : initials}
-				</Avatar.Fallback>
+			<Avatar size={size} color="accent">
+				{props.avatarSrc && <Avatar.Image alt="" src={props.avatarSrc} />}
+				<Avatar.Fallback className="font-minecraft text-sm">{initials}</Avatar.Fallback>
 			</Avatar>
 		);
 	}
@@ -275,13 +275,17 @@ export function Navbar(props: NavbarProps) {
 								</Button>
 							</>
 						) : (
-							<div
-								className="ml-1 flex items-center gap-2.5 rounded-full px-2 py-1.5"
-								aria-label="当前身份：游客"
+							<Button
+								variant="primary"
+								size="sm"
+								className="ml-1 gap-1.5 rounded-full px-3.5"
+								onPress={() =>
+									navigate(buildLoginPath(location.pathname + location.search))
+								}
 							>
-								{renderAvatar('sm')}
-								<span className="text-sm font-medium text-muted">游客</span>
-							</div>
+								<LogInIcon className="size-4" />
+								登录
+							</Button>
 						)}
 					</div>
 				</div>

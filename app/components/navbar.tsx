@@ -1,4 +1,4 @@
-import { useContext, useState, type ComponentType } from 'react';
+import { useContext, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { Avatar, Button, Drawer, Dropdown, Label } from '@heroui/react';
 import {
@@ -90,6 +90,8 @@ export interface NavbarProps {
 	showThemeToggle?: boolean;
 	/** 玻璃皮肤：只替换配色，模糊、吸顶与侧边菜单逻辑保持不变。 */
 	tone?: 'glass';
+	/** 贴在页头底边的附加内容（如问卷完成进度条）；随页头一起吸顶与回弹。 */
+	bottomSlot?: ReactNode;
 }
 
 /**
@@ -301,6 +303,11 @@ export function Navbar(props: NavbarProps) {
 						)}
 					</div>
 				</div>
+				{props.bottomSlot && (
+					<div className="pointer-events-none absolute inset-x-0 top-full">
+						{props.bottomSlot}
+					</div>
+				)}
 			</header>
 
 			{accountMenu && (
@@ -426,6 +433,8 @@ export function PlayerNavbar(props: {
 	resolveLogoutTarget?: () => string | null | Promise<string | null>;
 	/** 退出登录成功后的回调（跳转与否都会触发）。 */
 	onLoggedOut?: () => void;
+	/** 贴在页头底边的附加内容，随页头一起吸顶与回弹。 */
+	bottomSlot?: ReactNode;
 }) {
 	const user = useContext(UserContext);
 	const navigate = useNavigate();
@@ -478,6 +487,7 @@ export function PlayerNavbar(props: {
 			onLoggedOut={props.onLoggedOut}
 			showThemeToggle={props.tone !== 'glass'}
 			tone={props.tone}
+			bottomSlot={props.bottomSlot}
 		/>
 	);
 }

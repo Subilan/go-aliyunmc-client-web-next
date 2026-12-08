@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { PlayerNavbar, type NavbarItem } from '~/components/navbar';
 
 /** 填写页用它把 navbar 的退出登录结果同步回页面内的身份状态。 */
@@ -16,6 +16,8 @@ export default function SurveyNavbar(props: {
 	section?: string;
 	tone?: 'glass';
 	items?: NavbarItem[];
+	/** 贴在页头底边的附加内容，随页头一起吸顶与回弹。 */
+	bottomSlot?: ReactNode;
 }) {
 	const { onLoggedOut, logoutStays } = useContext(SurveySessionContext);
 
@@ -34,6 +36,7 @@ export default function SurveyNavbar(props: {
 			items={items}
 			resolveLogoutTarget={resolveLogoutTarget}
 			onLoggedOut={onLoggedOut}
+			bottomSlot={props.bottomSlot}
 		/>
 	);
 }

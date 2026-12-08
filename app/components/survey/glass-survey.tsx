@@ -38,7 +38,7 @@ const FOCUS_RING =
   "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#ffc75e]/70 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-[#0b1015]";
 
 /** 玻璃皮肤的外壳：深色画布、页头与共享页脚。 */
-function GlassScaffold(props: { children: ReactNode }) {
+function GlassScaffold(props: { children: ReactNode; bottomSlot?: ReactNode }) {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-clip bg-[#0b1015] text-[#edf1f5]">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
@@ -57,6 +57,7 @@ function GlassScaffold(props: { children: ReactNode }) {
         items={[
           { kind: "external", label: "官网", href: "https://seatide.net" },
         ]}
+        bottomSlot={props.bottomSlot}
       />
 
       <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
@@ -89,7 +90,7 @@ function GlassHero(props: { fill: SurveyFill }) {
   );
 }
 
-/** 完成进度：固定在 navbar 下方的细条，宽度随作答增减动画；0% 时淡出不可见。 */
+/** 完成进度：吸附在 navbar 底边的细条，宽度随作答增减动画；0% 时淡出不可见。 */
 function Progress(props: { answered: number; total: number }) {
   const percent =
     props.total === 0 ? 0 : Math.round((props.answered / props.total) * 100);
@@ -102,7 +103,7 @@ function Progress(props: { answered: number; total: number }) {
       aria-valuemax={100}
       aria-valuenow={percent}
       aria-hidden={!visible}
-      className={`pointer-events-none fixed inset-x-0 top-16 z-30 h-[2.5px] bg-white/10 transition-opacity duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`pointer-events-none h-[2.5px] w-full bg-white/10 transition-opacity duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
         visible ? "opacity-100" : "opacity-0"
       }`}
     >
@@ -330,9 +331,12 @@ export function GlassSurveyForm(props: {
   const answered = countAnswered(fill.questions, answers);
 
   return (
-    <GlassScaffold>
+    <GlassScaffold
+      bottomSlot={
+        <Progress answered={answered} total={fill.questions.length} />
+      }
+    >
       <GlassHero fill={fill} />
-      <Progress answered={answered} total={fill.questions.length} />
 
       <div className="mt-8 flex flex-col gap-4">
         {fill.questions.map((question, index) => (

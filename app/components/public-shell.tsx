@@ -1,53 +1,16 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { Button } from '@heroui/react';
-import ThemeToggle from '~/components/theme-toggle';
+import { PlayerNavbar } from '~/components/navbar';
 import Footer from '~/footer';
 
 /**
  * 公开页外壳：页头 + 内容区 + 页脚，不要求登录。
- * 供问卷的 HeroUI 皮肤使用（玻璃皮肤有自己的整页外壳），
- * 页面负责提供页头中的分区名。
+ * 页头就是玩家端 navbar 的访客形态（无账户菜单），
+ * 页面只决定分区名。
  */
 export default function PublicShell(props: { section?: string; children: ReactNode }) {
-	const navigate = useNavigate();
-
 	return (
 		<div className="flex min-h-dvh flex-col bg-background">
-			<header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
-				<div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4">
-					<Link to="/" className="flex items-center gap-2">
-						<img
-							src="/seatide-moon.svg"
-							alt=""
-							width={24}
-							height={24}
-							className="size-6 shrink-0"
-							style={{ imageRendering: 'pixelated' }}
-						/>
-						<span className="font-minecraft text-lg leading-none tracking-tight">
-							SEATiDE
-						</span>
-						{props.section && (
-							<>
-								<span
-									aria-hidden="true"
-									className="h-3.5 w-px shrink-0 bg-muted opacity-40"
-								/>
-								<span className="text-sm font-medium leading-none text-muted">
-									{props.section}
-								</span>
-							</>
-						)}
-					</Link>
-					<div className="ml-auto flex items-center gap-1">
-						<ThemeToggle />
-						<Button variant="ghost" size="sm" onPress={() => navigate('/')}>
-							玩家中心
-						</Button>
-					</div>
-				</div>
-			</header>
+			<PlayerNavbar section={props.section} guest items={[]} />
 
 			<main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
 				{props.children}

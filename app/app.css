@@ -464,3 +464,21 @@
 		background-color: rgb(17 23 30 / 0.92);
 	}
 }
+
+/* ------------------------------------------------------------------ *
+ * Navbar glass tone
+ * The single navbar implementation keeps its sticky, blurred behaviour;
+ * this scope only re-maps the theme tokens it reads to the glass canvas.
+ * ------------------------------------------------------------------ */
+.navbar-glass {
+	--background: #0b1015;
+	--foreground: #edf1f5;
+	--muted: rgb(255 255 255 / 0.55);
+	--border: rgb(255 255 255 / 0.12);
+	--separator: rgb(255 255 255 / 0.12);
+	--surface-secondary: rgb(255 255 255 / 0.08);
+	--default: rgb(255 255 255 / 0.1);
+	--default-foreground: #edf1f5;
+	--accent-soft: rgb(232 161 42 / 0.14);
+	--accent-soft-foreground: #ffc75e;
+}

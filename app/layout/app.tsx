@@ -5,7 +5,7 @@ import { UserContext } from '~/contexts/user';
 import { McTranslationContext } from '~/contexts/mctranslations';
 import { getMcTranslations } from '~/utils/requests/mc-translation';
 import { createLoader } from '~/utils/createLoader';
-import SiteHeader from '~/components/site-header';
+import { PlayerNavbar } from '~/components/navbar';
 import Footer from '~/footer';
 import type { McTranslation } from '~/types/McTranslations';
 import { buildLoginPath } from '~/utils/login-redirect';
@@ -31,7 +31,7 @@ export default function AppLayout() {
 		<UserContext.Provider value={user}>
 			<McTranslationContext.Provider value={mctranslations}>
 				<div className="flex min-h-dvh flex-col">
-					<SiteHeader />
+					<PlayerNavbar />
 					<main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
 						<Outlet />
 					</main>

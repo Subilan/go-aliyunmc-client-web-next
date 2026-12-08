@@ -62,9 +62,9 @@ The admin console is a sibling route tree under `layout/admin.tsx`, outside the 
 - `/admin/changelogs` → `routes/admin/changelogs.tsx`
 - `/admin/surveys` → `routes/admin/surveys.tsx` (versioned survey editor in `components/admin/survey-editor.tsx`; the answer model shared by both public skins is `components/survey/survey-model.ts`, and each skin has its own `heroui-survey.tsx` / `glass-survey.tsx`)
 
-`adminLoader` reuses `Auth.getUser()`, redirects unauthenticated users to the login page, redirects basic users to `/`, and loads `UserPermissions` for button-level gating. The admin layout provides `UserContext` + `PermissionsContext` and renders its own sticky header (`components/admin/admin-header.tsx`).
+`adminLoader` reuses `Auth.getUser()`, redirects unauthenticated users to the login page, redirects basic users to `/`, and loads `UserPermissions` for button-level gating. The admin layout provides `UserContext` + `PermissionsContext` and renders the admin navbar (`AdminNavbar` in `components/navbar.tsx`).
 
-There is no sidebar; player navigation is a sticky top header (`components/site-header.tsx`) with a mobile drawer and a light/dark theme toggle. Operators and superusers also get a「管理控制台」entry in the account dropdown and mobile drawer.
+There is exactly one navbar implementation (`components/navbar.tsx`): `PlayerNavbar` and `AdminNavbar` are prop configurations of it. It owns the sticky/blurred header, the hamburger drawer, the avatar/account dropdown, and the logout dialog; pages vary it through props (section name, nav items, account menu, main action, glass tone). The public survey shell and the glass survey skin reuse `PlayerNavbar` in guest mode. A light/dark theme toggle sits in every navbar except the glass tone, whose canvas is fixed dark. Operators and superusers also get a「管理控制台」entry in the account dropdown and mobile drawer.
 
 **Auth flow** (`app/utils/auth.ts`): The `Auth` object caches the user in memory and deduplicates concurrent `getUser()` calls. The layout route's `clientLoader` calls `Auth.isLoggedIn()` and redirects to `/lor` (mapped as `/login` by the server), preserving the target path as `?redirect=` via `app/utils/login-redirect.ts`. The login page does the inverse for already-authenticated users.
 

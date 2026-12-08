@@ -5,7 +5,7 @@ import { buildLoginPath } from '~/utils/login-redirect';
 import { createLoader } from '~/utils/createLoader';
 import { UserContext } from '~/contexts/user';
 import { PermissionsContext } from '~/contexts/permissions';
-import AdminHeader from '~/components/admin/admin-header';
+import { AdminNavbar } from '~/components/navbar';
 import type { User } from '~/types/User';
 
 /** 只有操作员及以上角色可以进入管理端。 */
@@ -38,7 +38,7 @@ export default function AdminLayout() {
 		<UserContext.Provider value={user}>
 			<PermissionsContext.Provider value={permissions}>
 				<div className="flex min-h-dvh flex-col">
-					<AdminHeader />
+					<AdminNavbar />
 					<main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
 						<Outlet />
 					</main>

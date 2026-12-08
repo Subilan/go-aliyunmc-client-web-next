@@ -1,5 +1,4 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Link } from 'react-router';
 import { Button } from '@heroui/react';
 import {
 	ArrowRightIcon,
@@ -11,6 +10,7 @@ import {
 	ShieldAlertIcon
 } from 'lucide-react';
 import Footer from '~/footer';
+import { PlayerNavbar } from '~/components/navbar';
 import {
 	applyOptionsChange,
 	countAnswered,
@@ -51,39 +51,12 @@ function GlassScaffold(props: { children: ReactNode }) {
 				<div className="survey-glass-noise absolute inset-0 opacity-[0.035] mix-blend-screen" />
 			</div>
 
-			<header className="relative z-10 mx-auto flex w-full max-w-[1200px] items-center gap-3 px-5 py-6 sm:px-8">
-				<Link to="/" className="flex items-center gap-2">
-					<img
-						src="/seatide-moon.svg"
-						alt=""
-						width={24}
-						height={24}
-						className="size-6 shrink-0"
-						style={{ imageRendering: 'pixelated' }}
-					/>
-					<span className="font-minecraft text-lg leading-none tracking-tight text-white">
-						SEATiDE
-					</span>
-					<span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-white/25" />
-					<span className="text-sm font-medium leading-none text-white/55">问卷</span>
-				</Link>
-				<div className="ml-auto flex items-center gap-4">
-					<a
-						href="https://seatide.net"
-						target="_blank"
-						rel="noreferrer noopener"
-						className="hidden text-sm text-white/55 transition-colors hover:text-white sm:inline"
-					>
-						官网
-					</a>
-					<Link
-						to="/"
-						className="text-sm text-white/55 transition-colors hover:text-white"
-					>
-						玩家中心
-					</Link>
-				</div>
-			</header>
+			<PlayerNavbar
+				section="问卷"
+				guest
+				tone="glass"
+				items={[{ kind: 'external', label: '官网', href: 'https://seatide.net' }]}
+			/>
 
 			<main className="relative z-10 mx-auto w-full max-w-[880px] flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
 				{props.children}
@@ -157,7 +130,7 @@ function Progress(props: { answered: number; total: number }) {
 	return (
 		<div
 			ref={barRef}
-			className="sticky top-0 z-20 mt-10 ml-[calc(50%-50vw)] w-screen py-3"
+			className="sticky top-16 z-20 mt-10 ml-[calc(50%-50vw)] w-screen py-3"
 		>
 			<div
 				ref={panelRef}

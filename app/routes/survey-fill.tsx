@@ -23,6 +23,7 @@ import {
 	GlassSurveyOutcome
 } from '~/components/survey/glass-survey';
 import SurveyLoading from '~/components/survey/survey-loading';
+import { SurveySessionContext } from '~/components/survey/survey-navbar';
 import { buildLoginPath } from '~/utils/login-redirect';
 import {
 	getSurveyFill,
@@ -174,5 +175,14 @@ export default function SurveyFillPage() {
 		);
 	}
 
-	return <UserContext.Provider value={viewer}>{content}</UserContext.Provider>;
+	return (
+		<SurveySessionContext.Provider
+			value={{
+				onLoggedOut: () => setViewer(null),
+				logoutStays: fill?.visibility === 'public'
+			}}
+		>
+			<UserContext.Provider value={viewer}>{content}</UserContext.Provider>
+		</SurveySessionContext.Provider>
+	);
 }

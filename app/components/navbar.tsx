@@ -22,7 +22,7 @@ import Dialog from '~/components/dialog';
 import ThemeToggle from '~/components/theme-toggle';
 import { UserContext } from '~/contexts/user';
 import { Auth } from '~/utils/auth';
-import { buildLoginPath } from '~/utils/login-redirect';
+import { buildLoginPath, LOGIN_PATH } from '~/utils/login-redirect';
 import { roleLabel } from '~/types/User';
 import { toast } from '~/utils/toast';
 
@@ -82,6 +82,10 @@ export interface NavbarProps {
 	accountMenu?: NavbarMenuItem[];
 	/** 是否提供退出登录入口与确认弹窗。 */
 	logout?: boolean;
+	/** 退出登录成功后的去向；返回 null 留在当前页。省略时跳转登录页。 */
+	resolveLogoutTarget?: () => string | null | Promise<string | null>;
+	/** 退出登录成功后的回调（跳转与否都会触发）。 */
+	onLoggedOut?: () => void;
 	/** 是否显示主题切换。玻璃皮肤固定深色画布，不跟随主题。 */
 	showThemeToggle?: boolean;
 	/** 玻璃皮肤：只替换配色，模糊、吸顶与侧边菜单逻辑保持不变。 */
@@ -109,8 +113,16 @@ export function Navbar(props: NavbarProps) {
 		const ok = await Auth.logout();
 		setLoggingOut(false);
 		setLogoutOpen(false);
-		if (ok) navigate('/lor');
-		else toast.danger('退出登录失败，请稍后再试');
+		if (!ok) {
+			toast.danger('退出登录失败，请稍后再试');
+			return;
+		}
+
+		props.onLoggedOut?.();
+		const target = props.resolveLogoutTarget
+			? await props.resolveLogoutTarget()
+			: LOGIN_PATH;
+		if (target) navigate(target);
 	}
 
 	const accountItems: NavbarMenuItem[] = [
@@ -410,6 +422,10 @@ export function PlayerNavbar(props: {
 	/** 覆盖默认的站外入口；公开页传空数组。 */
 	items?: NavbarItem[];
 	tone?: 'glass';
+	/** 退出登录成功后的去向；返回 null 留在当前页。省略时跳转登录页。 */
+	resolveLogoutTarget?: () => string | null | Promise<string | null>;
+	/** 退出登录成功后的回调（跳转与否都会触发）。 */
+	onLoggedOut?: () => void;
 }) {
 	const user = useContext(UserContext);
 	const navigate = useNavigate();
@@ -458,6 +474,8 @@ export function PlayerNavbar(props: {
 					: undefined
 			}
 			logout={authenticated}
+			resolveLogoutTarget={props.resolveLogoutTarget}
+			onLoggedOut={props.onLoggedOut}
 			showThemeToggle={props.tone !== 'glass'}
 			tone={props.tone}
 		/>

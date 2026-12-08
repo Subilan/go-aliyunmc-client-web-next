@@ -66,6 +66,7 @@ export interface SurveyFill {
 	title: string;
 	description: string;
 	version: number;
+	visibility: SurveyVisibility;
 	skin: SurveySkin;
 	questions: SurveyQuestion[];
 	max_submissions: number;

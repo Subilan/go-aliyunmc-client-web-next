@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import { Button, Skeleton } from '@heroui/react';
 import { toast } from '~/utils/toast';
@@ -10,11 +10,8 @@ import {
 	RefreshCwIcon,
 	ShieldAlertIcon
 } from 'lucide-react';
-import ThemeToggle from '~/components/theme-toggle';
-import Footer from '~/footer';
 import EmptyState from '~/components/empty-state';
 import SurveyForm, {
-	emptyAnswerMap,
 	validateAnswers,
 	type AnswerMap
 } from '~/components/survey/survey-form';
@@ -39,49 +36,6 @@ type PageState = 'loading' | 'ready' | 'submitted' | 'error';
 interface ErrorInfo {
 	status: number;
 	message: string;
-}
-
-function PageShell(props: { children: React.ReactNode }) {
-	const navigate = useNavigate();
-
-	return (
-		<div className="flex min-h-dvh flex-col bg-background">
-			<header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
-				<div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4">
-					<Link to="/" className="flex items-center gap-2">
-						<img
-							src="/seatide-moon.svg"
-							alt=""
-							width={24}
-							height={24}
-							className="size-6 shrink-0"
-							style={{ imageRendering: 'pixelated' }}
-						/>
-						<span className="font-minecraft text-lg leading-none tracking-tight">
-							SEATiDE
-						</span>
-						<span
-							aria-hidden="true"
-							className="h-3.5 w-px shrink-0 bg-muted opacity-40"
-						/>
-						<span className="text-sm font-medium leading-none text-muted">问卷</span>
-					</Link>
-					<div className="ml-auto flex items-center gap-1">
-						<ThemeToggle />
-						<Button variant="ghost" size="sm" onPress={() => navigate('/')}>
-							玩家中心
-						</Button>
-					</div>
-				</div>
-			</header>
-
-			<main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
-				{props.children}
-			</main>
-
-			<Footer />
-		</div>
-	);
 }
 
 export default function SurveyFillPage() {
@@ -164,15 +118,13 @@ export default function SurveyFillPage() {
 
 	if (state === 'loading') {
 		return (
-			<PageShell>
-				<div className="space-y-4">
-					<Skeleton className="h-9 w-64 rounded-xl" />
-					<Skeleton className="h-4 w-full max-w-md rounded-lg" />
-					{[0, 1, 2].map(index => (
-						<Skeleton key={index} className="h-32 rounded-2xl" />
-					))}
-				</div>
-			</PageShell>
+			<div className="space-y-4">
+				<Skeleton className="h-9 w-64 rounded-xl" />
+				<Skeleton className="h-4 w-full max-w-md rounded-lg" />
+				{[0, 1, 2].map(index => (
+					<Skeleton key={index} className="h-32 rounded-2xl" />
+				))}
+			</div>
 		);
 	}
 
@@ -181,117 +133,105 @@ export default function SurveyFillPage() {
 
 		if (status === 401) {
 			return (
-				<PageShell>
-					<EmptyState
-						icon={LogInIcon}
-						title="请先登录"
-						description="这份问卷仅限 Seatide 站内用户填写，登录后会回到本页继续填写。"
-						action={
-							<Button onPress={goLogin}>
-								<LogInIcon className="size-4" />
-								去登录
-							</Button>
-						}
-					/>
-				</PageShell>
+				<EmptyState
+					icon={LogInIcon}
+					title="请先登录"
+					description="这份问卷仅限 Seatide 站内用户填写，登录后会回到本页继续填写。"
+					action={
+						<Button onPress={goLogin}>
+							<LogInIcon className="size-4" />
+							去登录
+						</Button>
+					}
+				/>
 			);
 		}
 
 		return (
-			<PageShell>
-				<EmptyState
-					icon={status === 403 ? ShieldAlertIcon : ClipboardListIcon}
-					title={
-						status === 403
-							? '问卷已停用'
-							: status === 404
-								? '问卷不存在'
-								: '无法加载问卷'
-					}
-					description={
-						status === 403
-							? '发布者已经关闭了这份问卷，暂时无法填写。'
-							: status === 404
-								? '链接可能有误，或者问卷已被删除。'
-								: (errorInfo?.message ?? '请稍后重试。')
-					}
-					action={
-						status === 403 || status === 404 ? (
-							<Button variant="secondary" onPress={() => navigate('/')}>
-								返回玩家中心
-							</Button>
-						) : (
-							<Button variant="secondary" onPress={() => void load()}>
-								<RefreshCwIcon className="size-4" />
-								重试
-							</Button>
-						)
-					}
-				/>
-			</PageShell>
+			<EmptyState
+				icon={status === 403 ? ShieldAlertIcon : ClipboardListIcon}
+				title={
+					status === 403 ? '问卷已停用' : status === 404 ? '问卷不存在' : '无法加载问卷'
+				}
+				description={
+					status === 403
+						? '发布者已经关闭了这份问卷，暂时无法填写。'
+						: status === 404
+							? '链接可能有误，或者问卷已被删除。'
+							: (errorInfo?.message ?? '请稍后重试。')
+				}
+				action={
+					status === 403 || status === 404 ? (
+						<Button variant="secondary" onPress={() => navigate('/')}>
+							返回玩家中心
+						</Button>
+					) : (
+						<Button variant="secondary" onPress={() => void load()}>
+							<RefreshCwIcon className="size-4" />
+							重试
+						</Button>
+					)
+				}
+			/>
 		);
 	}
 
 	if (state === 'submitted') {
 		return (
-			<PageShell>
-				<EmptyState
-					icon={CheckCircle2Icon}
-					iconClassName="bg-success-soft text-success-soft-foreground"
-					title={created ? '提交成功' : '你已提交过这份问卷'}
-					description={
-						created
-							? `感谢填写，提交时间：${Times.formatDate(created.submitted_at)}。`
-							: fill
-								? `每位填写者最多可提交 ${fill.max_submissions} 次，当前已达到上限。`
-								: '当前已达到可提交次数上限。'
-					}
-					action={
-						<Button variant="secondary" onPress={() => navigate('/')}>
-							返回玩家中心
-						</Button>
-					}
-				/>
-			</PageShell>
+			<EmptyState
+				icon={CheckCircle2Icon}
+				iconClassName="bg-success-soft text-success-soft-foreground"
+				title={created ? '提交成功' : '你已提交过这份问卷'}
+				description={
+					created
+						? `感谢填写，提交时间：${Times.formatDate(created.submitted_at)}。`
+						: fill
+							? `每位填写者最多可提交 ${fill.max_submissions} 次，当前已达到上限。`
+							: '当前已达到可提交次数上限。'
+				}
+				action={
+					<Button variant="secondary" onPress={() => navigate('/')}>
+						返回玩家中心
+					</Button>
+				}
+			/>
 		);
 	}
 
 	if (!fill) return null;
 
 	return (
-		<PageShell>
-			<section className="space-y-4">
-				<div>
-					<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{fill.title}</h1>
-					{fill.description && (
-						<p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">
-							{fill.description}
-						</p>
-					)}
-				</div>
+		<section className="space-y-4">
+			<div>
+				<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{fill.title}</h1>
+				{fill.description && (
+					<p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">
+						{fill.description}
+					</p>
+				)}
+			</div>
 
-				<SurveyForm
-					questions={fill.questions}
-					answers={answers}
-					errors={errors}
-					onChange={(questionID, next) => {
-						setAnswers(current => ({ ...current, [questionID]: next }));
-						setErrors(current => {
-							if (!current[questionID]) return current;
-							const copy = { ...current };
-							delete copy[questionID];
-							return copy;
-						});
-					}}
-					disabled={submitting}
-				/>
+			<SurveyForm
+				questions={fill.questions}
+				answers={answers}
+				errors={errors}
+				onChange={(questionID, next) => {
+					setAnswers(current => ({ ...current, [questionID]: next }));
+					setErrors(current => {
+						if (!current[questionID]) return current;
+						const copy = { ...current };
+						delete copy[questionID];
+						return copy;
+					});
+				}}
+				disabled={submitting}
+			/>
 
-				<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-					<Button onPress={handleSubmit} isPending={submitting} size="lg">
-						提交问卷
-					</Button>
-				</div>
-			</section>
-		</PageShell>
+			<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+				<Button onPress={handleSubmit} isPending={submitting} size="lg">
+					提交问卷
+				</Button>
+			</div>
+		</section>
 	);
 }

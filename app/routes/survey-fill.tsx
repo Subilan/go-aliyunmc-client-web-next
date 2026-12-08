@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { MetaArgs } from 'react-router';
-import { Button, Chip, Skeleton } from '@heroui/react';
+import { Button, Skeleton } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import {
 	CheckCircle2Icon,
@@ -11,6 +11,7 @@ import {
 	ShieldAlertIcon
 } from 'lucide-react';
 import ThemeToggle from '~/components/theme-toggle';
+import Footer from '~/footer';
 import EmptyState from '~/components/empty-state';
 import SurveyForm, {
 	emptyAnswerMap,
@@ -46,7 +47,7 @@ function PageShell(props: { children: React.ReactNode }) {
 	return (
 		<div className="flex min-h-dvh flex-col bg-background">
 			<header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
-				<div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-3 px-4">
+				<div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4">
 					<Link to="/" className="flex items-center gap-2">
 						<img
 							src="/seatide-moon.svg"
@@ -74,15 +75,11 @@ function PageShell(props: { children: React.ReactNode }) {
 				</div>
 			</header>
 
-			<main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
+			<main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
 				{props.children}
 			</main>
 
-			<footer className="border-t border-separator/70 py-6">
-				<div className="mx-auto max-w-3xl px-4 text-xs text-muted">
-					Seatide 玩家中心 · 问卷由运营者发布
-				</div>
-			</footer>
+			<Footer />
 		</div>
 	);
 }
@@ -271,16 +268,6 @@ export default function SurveyFillPage() {
 							{fill.description}
 						</p>
 					)}
-					<div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
-						<Chip size="sm" variant="soft">
-							第 {fill.version} 版
-						</Chip>
-						<span>
-							已提交 {fill.submissions_used} / {fill.max_submissions} 次
-						</span>
-						<span>·</span>
-						<span>剩余 {fill.remaining_submissions} 次</span>
-					</div>
 				</div>
 
 				<SurveyForm
@@ -299,10 +286,7 @@ export default function SurveyFillPage() {
 					disabled={submitting}
 				/>
 
-				<div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-					<p className="text-xs text-muted">
-						提交后不可修改，请确认内容无误。
-					</p>
+				<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
 					<Button onPress={handleSubmit} isPending={submitting} size="lg">
 						提交问卷
 					</Button>

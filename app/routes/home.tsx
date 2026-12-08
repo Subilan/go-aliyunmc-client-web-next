@@ -586,13 +586,17 @@ export default function Home() {
 	const launchInProgress = launchPhase !== 'idle';
 
 	// 百分比只依赖触发时拿到的静态总步数与单调递增的 step。
-	const launchPercent = computeLaunchPercent({
-		step: launchTask.step,
-		totalSteps: launchTotalSteps,
-		baseSteps: launchBaseSteps,
-		done: launchTask.done,
-		hasFollowUpTask: launchMode === 'deploy'
-	});
+	// 刷新恢复时任务快照还在路上，步数是占位 0；这段时间不显示百分比，
+	// 否则会把加载态渲染成真实的 0%，等快照回来再跳到真实进度。
+	const launchPercent = launchTask.loading
+		? null
+		: computeLaunchPercent({
+				step: launchTask.step,
+				totalSteps: launchTotalSteps,
+				baseSteps: launchBaseSteps,
+				done: launchTask.done,
+				hasFollowUpTask: launchMode === 'deploy'
+			});
 
 	// 动作推导使用有效的实例状态；快照报错时不能拿上一次的值决定「开启实例 / 启动服务器」。
 	const instanceStatusFact =

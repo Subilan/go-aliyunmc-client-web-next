@@ -15,12 +15,22 @@ interface TaskSnapshot {
 	error: string | null;
 	/** 当前任务输出到的 step，配合触发时拿到的静态总步数计算进度。 */
 	step: number;
+	/** 首次任务快照（GET /task/:id）尚未返回：此时 step 只是占位 0，不是真实进度。 */
+	loading: boolean;
 }
 
 const EMPTY_OUTPUTS: TaskOutput[] = [];
 
 function emptySnapshot(id: number | null): TaskSnapshot {
-	return { id, outputs: EMPTY_OUTPUTS, status: null, done: false, error: null, step: 0 };
+	return {
+		id,
+		outputs: EMPTY_OUTPUTS,
+		status: null,
+		done: false,
+		error: null,
+		step: 0,
+		loading: id !== null
+	};
 }
 
 export function useTaskSSE(taskId: number | null) {
@@ -43,7 +53,7 @@ export function useTaskSSE(taskId: number | null) {
 			if (res.error !== null || !res.data) {
 				setState(prev =>
 					prev.id === id
-						? { ...prev, error: res.error ?? '无法获取任务状态', done: true }
+						? { ...prev, error: res.error ?? '无法获取任务状态', done: true, loading: false }
 						: prev
 				);
 				return;
@@ -64,7 +74,8 @@ export function useTaskSSE(taskId: number | null) {
 									: [],
 								done: true,
 								step: task.step,
-								error: task.status === 'failed' ? task.error : null
+								error: task.status === 'failed' ? task.error : null,
+								loading: false
 							}
 						: prev
 				);
@@ -73,7 +84,7 @@ export function useTaskSSE(taskId: number | null) {
 
 			setState(prev =>
 				prev.id === id
-					? { ...prev, status: task.status, step: Math.max(prev.step, task.step) }
+					? { ...prev, status: task.status, step: Math.max(prev.step, task.step), loading: false }
 					: prev
 			);
 
@@ -102,7 +113,7 @@ export function useTaskSSE(taskId: number | null) {
 						if (!mounted) return;
 						setState(prev =>
 							prev.id === id
-								? { ...prev, done: true, error: success ? prev.error : err }
+								? { ...prev, done: true, error: success ? prev.error : err, loading: false }
 								: prev
 						);
 					},
@@ -125,7 +136,14 @@ export function useTaskSSE(taskId: number | null) {
 	// id 刚切换、重置 effect 还没执行时，也同步返回空快照，
 	// 调用方不会在任务边界看到上一个任务的「已完成」。
 	if (state.id !== taskId) {
-		return { outputs: EMPTY_OUTPUTS, status: null, done: false, error: null, step: 0 };
+		return {
+			outputs: EMPTY_OUTPUTS,
+			status: null,
+			done: false,
+			error: null,
+			step: 0,
+			loading: taskId !== null
+		};
 	}
 	return state;
 }

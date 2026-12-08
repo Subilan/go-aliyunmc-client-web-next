@@ -32,14 +32,15 @@ export function listWhitelist(params: ListWhitelistParams): Promise<Resp<ListWhi
 }
 
 /**
- * 新增或重新启用一个白名单条目。
- * 不传 uuid 时由服务端按游戏名向 Mojang 解析。
+ * 新增一个白名单条目：服务端按游戏名向 Mojang 解析 UUID 与规范名称。
  */
-export function addWhitelist(body: {
-	name: string;
-	uuid?: string;
-}): Promise<Resp<WhitelistEntry>> {
+export function addWhitelist(body: { name: string }): Promise<Resp<WhitelistEntry>> {
 	return post<WhitelistEntry>('/whitelist', body);
+}
+
+/** 按 UUID 重新启用一个已停用的白名单条目。 */
+export function activateWhitelist(uuid: string): Promise<Resp<WhitelistEntry>> {
+	return post<WhitelistEntry>(`/whitelist/${encodeURIComponent(uuid)}/enable`, {});
 }
 
 /** 停用条目并清空指向它的用户绑定；条目不会被物理删除。 */

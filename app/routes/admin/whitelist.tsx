@@ -11,6 +11,7 @@ import { Form } from '~/components/form/Form';
 import { PermissionsContext } from '~/contexts/permissions';
 import type { WhitelistEntry } from '~/types/WhitelistEntry';
 import {
+	activateWhitelist,
 	addWhitelist,
 	deactivateWhitelist,
 	listWhitelist
@@ -23,12 +24,7 @@ type ActiveFilter = 'all' | 'true' | 'false';
 
 interface AddPayload {
 	name: string;
-	uuid?: string;
 }
-
-/** 与后端一致：32 位裸 UUID 或小写虚线格式都由服务端规范化。 */
-const UUID_PATTERN =
-	/^([0-9a-fA-F]{32}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
 
 export default function AdminWhitelistPage() {
 	const permissions = useContext(PermissionsContext);
@@ -85,15 +81,14 @@ export default function AdminWhitelistPage() {
 	}, [keywordSearch]);
 
 	function openAddDialog() {
-		addForm.reset({ name: '', uuid: '' });
+		addForm.reset({ name: '' });
 		setAddOpen(true);
 	}
 
 	async function handleAdd(data: AddPayload) {
 		const name = data.name.trim();
-		const uuid = data.uuid?.trim() ?? '';
 		setAddLoading(true);
-		const result = await addWhitelist(uuid ? { name, uuid } : { name });
+		const result = await addWhitelist({ name });
 		setAddLoading(false);
 		if (result.error !== null) {
 			toast.danger(result.error);
@@ -101,7 +96,7 @@ export default function AdminWhitelistPage() {
 		}
 		toast.success(`已添加「${result.data.name}」`);
 		setAddOpen(false);
-		addForm.reset({ name: '', uuid: '' });
+		addForm.reset({ name: '' });
 		// 列表按名称升序，新条目不一定落在当前页，回到第一页查看。
 		if (page === 0) fetchList(true);
 		else setPage(0);
@@ -123,8 +118,7 @@ export default function AdminWhitelistPage() {
 
 	async function handleEnable(entry: WhitelistEntry) {
 		setEnablingId(entry.id);
-		// 后端按 UUID 识别条目，重新添加即把 active 置回 true。
-		const result = await addWhitelist({ name: entry.name, uuid: entry.uuid });
+		const result = await activateWhitelist(entry.uuid);
 		setEnablingId(null);
 		if (result.error !== null) {
 			toast.danger(result.error);
@@ -151,8 +145,8 @@ export default function AdminWhitelistPage() {
 							仍可进入并执行 /whitelist 命令。
 						</p>
 						<p>
-							添加时只需填写游戏名；留空 UUID 时由服务端向 Mojang 查询。Mojang
-							不可达或改名后查询不到时，可手动填入 32 位或虚线格式 UUID。
+							添加时只需填写游戏名，服务端会向 Mojang 查询 UUID 与规范名称；
+							Mojang 不可达时会直接报错，稍后重试即可。
 						</p>
 					</>
 				}
@@ -352,7 +346,7 @@ export default function AdminWhitelistPage() {
 					if (!open && !addLoading) setAddOpen(false);
 				}}
 				title="添加白名单"
-				description="填写游戏名即可；留空 UUID 会由服务端向 Mojang 查询当前 UUID。"
+				description="填写游戏名即可，服务端会向 Mojang 查询该账号的 UUID 与规范名称。"
 				footer={
 					<>
 						<Button
@@ -391,20 +385,8 @@ export default function AdminWhitelistPage() {
 							}
 						}}
 					/>
-					<Form.StringInput
-						name="uuid"
-						label="UUID（可选）"
-						placeholder="留空自动向 Mojang 查询"
-						control={addForm.control}
-						rules={{
-							pattern: {
-								value: UUID_PATTERN,
-								message: '请填写 32 位或虚线格式的 UUID'
-							}
-						}}
-					/>
 					<p className="-mt-1 text-xs text-muted">
-						同名的其他账号已在白名单中时会拒绝添加；该 UUID 已停用时会被重新启用。
+						该账号已停用时会被重新启用。
 					</p>
 				</form>
 			</Dialog>

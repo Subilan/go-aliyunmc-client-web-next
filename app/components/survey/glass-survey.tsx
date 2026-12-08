@@ -1,15 +1,27 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@heroui/react';
-import { ArrowRightIcon, CheckCircle2Icon, CheckIcon } from 'lucide-react';
+import {
+	ArrowRightIcon,
+	CheckCircle2Icon,
+	CheckIcon,
+	ClipboardListIcon,
+	LogInIcon,
+	RefreshCwIcon,
+	ShieldAlertIcon
+} from 'lucide-react';
 import Footer from '~/footer';
 import {
-	applyMultipleSelection,
+	applyOptionsChange,
+	countAnswered,
 	MAX_OTHER_TEXT_RUNES,
 	MAX_TEXT_ANSWER_RUNES,
+	surveyErrorCopy,
+	surveyOutcomeCopy,
 	type AnswerMap,
-	type AnswerState
-} from '~/components/survey/survey-form';
+	type AnswerState,
+	type SurveyError
+} from '~/components/survey/survey-model';
 import type {
 	SurveyFill,
 	SurveyOption,
@@ -320,31 +332,20 @@ function GlassQuestion(props: {
 						<div className="flex flex-col gap-2.5">
 							{options.map(option => {
 								const selected = state.options.includes(option.id);
-								const toggle = (checked: boolean) => {
-									if (question.type === 'single') {
-										onChange({
-											options: checked ? [option.id] : [],
-											text: option.other ? state.text : ''
-										});
-										return;
-									}
-
-									const next = checked
-										? [...state.options, option.id]
-										: state.options.filter(id => id !== option.id);
-									const applied = applyMultipleSelection(
-										options,
-										state.options,
-										next
+								const toggle = (checked: boolean) =>
+									onChange(
+										applyOptionsChange(
+											question,
+											state,
+											question.type === 'single'
+												? checked
+													? [option.id]
+													: []
+												: checked
+													? [...state.options, option.id]
+													: state.options.filter(id => id !== option.id)
+										)
 									);
-									const stillOther = options.some(
-										item => item.other && applied.includes(item.id)
-									);
-									onChange({
-										options: applied,
-										text: stillOther ? state.text : ''
-									});
-								};
 
 								return (
 									<OptionControl
@@ -382,18 +383,7 @@ function GlassQuestion(props: {
 	);
 }
 
-/** 统计已作答的题目数，用于顶部进度。 */
-function countAnswered(questions: SurveyQuestion[], answers: AnswerMap) {
-	let answered = 0;
-	for (const question of questions) {
-		const state = answers[question.id];
-		if (!state) continue;
-		if (state.options.length > 0 || state.text.trim() !== '') answered++;
-	}
-	return answered;
-}
-
-export function GlassSurveyPage(props: {
+export function GlassSurveyForm(props: {
 	fill: SurveyFill;
 	answers: AnswerMap;
 	errors: Record<string, string>;
@@ -438,32 +428,12 @@ export function GlassSurveyPage(props: {
 	);
 }
 
-export function GlassSurveyLoading() {
-	return (
-		<GlassScaffold>
-			<div className="animate-pulse">
-				<div className="h-3 w-32 rounded-full bg-white/10" />
-				<div className="mt-6 h-12 w-3/4 rounded-2xl bg-white/[0.08]" />
-				<div className="mt-4 h-4 w-full max-w-lg rounded-full bg-white/[0.06]" />
-				<div className="mt-10 space-y-4">
-					{[0, 1, 2].map(index => (
-						<div
-							key={index}
-							className="h-40 rounded-[1.5rem] border border-white/10 bg-white/[0.04]"
-						/>
-					))}
-				</div>
-			</div>
-		</GlassScaffold>
-	);
-}
-
 export function GlassSurveyOutcome(props: {
-	fill: SurveyFill;
+	fill: SurveyFill | null;
 	created: SurveySubmissionCreated | null;
 	backToCenter: () => void;
 }) {
-	const { fill, created, backToCenter } = props;
+	const copy = surveyOutcomeCopy(props.fill, props.created);
 
 	return (
 		<GlassScaffold>
@@ -472,21 +442,71 @@ export function GlassSurveyOutcome(props: {
 					<CheckCircle2Icon className="size-8" />
 				</span>
 				<h1 className="mt-7 font-minecraft-sc text-2xl leading-snug text-white sm:text-3xl">
-					{created ? '提交成功' : '你已提交过这份问卷'}
+					{copy.title}
 				</h1>
-				<p className="mt-4 max-w-md text-sm leading-7 text-[#b7c0ca]">
-					{created
-						? '感谢你的填写，我们已经收到这份回答。'
-						: `每位填写者最多可提交 ${fill.max_submissions} 次，当前已达到上限。`}
-				</p>
+				<p className="mt-4 max-w-md text-sm leading-7 text-[#b7c0ca]">{copy.description}</p>
 				<Button
 					size="lg"
-					onPress={backToCenter}
+					onPress={props.backToCenter}
 					className="mt-8 [--button-bg:white] [--button-bg-hover:rgba(255,255,255,0.9)] [--button-bg-pressed:rgba(255,255,255,0.8)] [--button-fg:#14161b]"
 				>
 					返回玩家中心
 					<ArrowRightIcon />
 				</Button>
+			</div>
+		</GlassScaffold>
+	);
+}
+
+export function GlassSurveyError(props: {
+	error: SurveyError | null;
+	onLogin: () => void;
+	onRetry: () => void;
+	backToCenter: () => void;
+}) {
+	const copy = surveyErrorCopy(props.error);
+	const Icon =
+		copy.intent === 'login'
+			? LogInIcon
+			: copy.intent === 'closed'
+				? ShieldAlertIcon
+				: ClipboardListIcon;
+
+	return (
+		<GlassScaffold>
+			<div className="flex min-h-[52vh] flex-col items-center justify-center text-center">
+				<span className="grid size-16 place-items-center rounded-full border border-white/10 bg-white/[0.06] text-white/70">
+					<Icon className="size-7" />
+				</span>
+				<h1 className="mt-7 font-minecraft-sc text-2xl leading-snug text-white sm:text-3xl">
+					{copy.title}
+				</h1>
+				<p className="mt-4 max-w-md text-sm leading-7 text-[#b7c0ca]">
+					{copy.description}
+				</p>
+				{copy.intent === 'login' ? (
+					<Button
+						size="lg"
+						onPress={props.onLogin}
+						className="mt-8 [--button-bg:white] [--button-bg-hover:rgba(255,255,255,0.9)] [--button-bg-pressed:rgba(255,255,255,0.8)] [--button-fg:#14161b]"
+					>
+						去登录
+						<ArrowRightIcon />
+					</Button>
+				) : (
+					<Button
+						size="lg"
+						onPress={copy.intent === 'retry' ? props.onRetry : props.backToCenter}
+						className="mt-8 [--button-bg:white] [--button-bg-hover:rgba(255,255,255,0.9)] [--button-bg-pressed:rgba(255,255,255,0.8)] [--button-fg:#14161b]"
+					>
+						{copy.intent === 'retry' ? '重试' : '返回玩家中心'}
+						{copy.intent === 'retry' ? (
+							<RefreshCwIcon className="size-4" />
+						) : (
+							<ArrowRightIcon />
+						)}
+					</Button>
+				)}
 			</div>
 		</GlassScaffold>
 	);

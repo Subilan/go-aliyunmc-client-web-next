@@ -60,7 +60,7 @@ The admin console is a sibling route tree under `layout/admin.tsx`, outside the 
 - `/admin/tasks` → `routes/admin/tasks.tsx`
 - `/admin/users` → `routes/admin/users.tsx`
 - `/admin/changelogs` → `routes/admin/changelogs.tsx`
-- `/admin/surveys` → `routes/admin/surveys.tsx` (versioned survey editor in `components/admin/survey-editor.tsx`; the shared answer form is `components/survey/survey-form.tsx`)
+- `/admin/surveys` → `routes/admin/surveys.tsx` (versioned survey editor in `components/admin/survey-editor.tsx`; the answer model shared by both public skins is `components/survey/survey-model.ts`, and each skin has its own `heroui-survey.tsx` / `glass-survey.tsx`)
 
 `adminLoader` reuses `Auth.getUser()`, redirects unauthenticated users to the login page, redirects basic users to `/`, and loads `UserPermissions` for button-level gating. The admin layout provides `UserContext` + `PermissionsContext` and renders its own sticky header (`components/admin/admin-header.tsx`).
 

@@ -6,7 +6,8 @@ import Footer from '~/footer';
 
 /**
  * 公开页外壳：页头 + 内容区 + 页脚，不要求登录。
- * 公开布局与问卷填写页共用它，页面负责提供页头中的分区名。
+ * 供问卷的 HeroUI 皮肤使用（玻璃皮肤有自己的整页外壳），
+ * 页面负责提供页头中的分区名。
  */
 export default function PublicShell(props: { section?: string; children: ReactNode }) {
 	const navigate = useNavigate();

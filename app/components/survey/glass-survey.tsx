@@ -13,6 +13,7 @@ import Footer from "~/footer";
 import { BackToCenterContent } from "~/components/survey/back-to-center";
 import SurveyIdentityBanner from "~/components/survey/survey-identity-banner";
 import SurveyNavbar from "~/components/survey/survey-navbar";
+import SurveyProgress from "~/components/survey/survey-progress";
 import {
   applyOptionsChange,
   countAnswered,
@@ -35,7 +36,7 @@ import type {
 
 /** 玻璃皮肤固定在官网的深色画布上，不跟随玩家中心的明暗主题。 */
 const PANEL =
-  "survey-glass-panel rounded-[1.5rem] border border-white/10 bg-white/[0.055] shadow-[0_28px_70px_-42px_rgba(0,0,0,0.95)] backdrop-blur-xl";
+  "survey-glass-panel rounded-[1.5rem] bg-white/[0.055] shadow-[0_28px_70px_-42px_rgba(0,0,0,0.95)] backdrop-blur-xl";
 
 const FOCUS_RING =
   "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#ffc75e]/70 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-[#0b1015]";
@@ -94,31 +95,6 @@ function GlassHero(props: { fill: SurveyFill }) {
           {fill.description}
         </p>
       )}
-    </div>
-  );
-}
-
-/** 完成进度：吸附在 navbar 底边的细条，宽度随作答增减动画；0% 时淡出不可见。 */
-function Progress(props: { answered: number; total: number }) {
-  const percent =
-    props.total === 0 ? 0 : Math.round((props.answered / props.total) * 100);
-  const visible = percent > 0;
-
-  return (
-    <div
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percent}
-      aria-hidden={!visible}
-      className={`pointer-events-none h-[2.5px] w-full bg-white/10 transition-opacity duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        visible ? "opacity-100" : "opacity-0"
-      }`}
-    >
-      <div
-        className="h-full bg-[#e8a12a] transition-[width] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{ width: `${percent}%` }}
-      />
     </div>
   );
 }
@@ -374,7 +350,11 @@ export function GlassSurveyForm(props: {
     <GlassScaffold
       showIdentityBanner={fill.visibility === "public"}
       bottomSlot={
-        <Progress answered={answered} total={fill.questions.length} />
+        <SurveyProgress
+          answered={answered}
+          total={fill.questions.length}
+          tone="glass"
+        />
       }
     >
       <GlassHero fill={fill} />

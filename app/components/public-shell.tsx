@@ -11,11 +11,13 @@ export default function PublicShell(props: {
 	section?: string;
 	/** 公开问卷在页头下方展示当前填写身份。 */
 	showIdentityBanner?: boolean;
+	/** 贴在页头底边的附加内容（如问卷完成进度条）。 */
+	bottomSlot?: ReactNode;
 	children: ReactNode;
 }) {
 	return (
 		<div className="flex min-h-dvh flex-col bg-background">
-			<SurveyNavbar section={props.section} />
+			<SurveyNavbar section={props.section} bottomSlot={props.bottomSlot} />
 			{props.showIdentityBanner && <SurveyIdentityBanner />}
 
 			<main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:pt-10">

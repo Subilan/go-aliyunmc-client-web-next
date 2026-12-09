@@ -18,10 +18,10 @@ export default function SurveyIdentityBanner(props: { tone?: 'glass' }) {
 	return (
 		<div
 			role="status"
-			className={`relative z-10 border-b ${
+			className={`relative z-10 ${
 				glass
-					? 'border-white/10 bg-white/[0.08] text-[#edf1f5] backdrop-blur-xl'
-					: 'border-border/70 bg-surface/65 text-accent-soft-foreground backdrop-blur-xl'
+					? 'bg-white/[0.08] text-[#edf1f5] backdrop-blur-xl'
+					: 'bg-surface/65 text-accent-soft-foreground backdrop-blur-xl'
 			}`}
 		>
 			<div className="mx-auto w-full max-w-6xl px-4 py-3 text-center text-lg font-medium">

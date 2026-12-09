@@ -24,6 +24,7 @@ import EmptyState from "~/components/empty-state";
 import PublicShell from "~/components/public-shell";
 import {
   applyOptionsChange,
+  countAnswered,
   MAX_OTHER_TEXT_RUNES,
   surveyErrorCopy,
   surveyOutcomeCopy,
@@ -34,6 +35,7 @@ import {
   type AnswerState,
   type SurveyError,
 } from "~/components/survey/survey-model";
+import SurveyProgress from "~/components/survey/survey-progress";
 import type {
   SurveyFill,
   SurveyQuestion,
@@ -299,9 +301,19 @@ export function HerouiSurveyForm(props: {
   submitting: boolean;
 }) {
   const { fill, answers, errors, onChange, onValidate, onSubmit, submitting } = props;
+  const answered = countAnswered(fill.questions, answers);
 
   return (
-    <PublicShell showIdentityBanner={fill.visibility === "public"}>
+    <PublicShell
+      showIdentityBanner={fill.visibility === "public"}
+      bottomSlot={
+        <SurveyProgress
+          answered={answered}
+          total={fill.questions.length}
+          tone="heroui"
+        />
+      }
+    >
       <section className="space-y-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">

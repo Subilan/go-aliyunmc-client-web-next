@@ -47,6 +47,7 @@ export interface SurveyQuestionDraft {
 export interface SurveyDraft {
 	title: string;
 	description: string;
+	slug: string;
 	visibility: SurveyVisibility;
 	skin: SurveySkin;
 	maxSubmissions: number;
@@ -75,6 +76,7 @@ export function createEmptyDraft(): SurveyDraft {
 	return {
 		title: '',
 		description: '',
+		slug: '',
 		visibility: 'site',
 		skin: 'heroui',
 		maxSubmissions: 1,
@@ -87,6 +89,7 @@ export function draftFromDetail(detail: SurveyDetail): SurveyDraft {
 	return {
 		title: detail.title,
 		description: detail.description,
+		slug: detail.slug ?? '',
 		visibility: detail.visibility,
 		skin: detail.skin,
 		maxSubmissions: detail.max_submissions,
@@ -137,6 +140,11 @@ export function validateDraft(draft: SurveyDraft): string | null {
 	if (!title) return '标题不能为空';
 	if (title.length > 200) return '标题不能超过 200 个字符';
 	if (draft.description.trim().length > 2000) return '简介不能超过 2000 个字符';
+	const slug = draft.slug.trim();
+	if (slug.length > 64) return 'slug 不能超过 64 个字符';
+	if (slug && !/^[A-Za-z0-9_-]+$/.test(slug)) {
+		return 'slug 只能包含英文字母、数字、横线和下划线';
+	}
 	if (!Number.isFinite(draft.maxSubmissions) || draft.maxSubmissions < 1) {
 		return '最大提交次数必须大于 0';
 	}
@@ -267,6 +275,19 @@ export default function SurveyEditor(props: {
 					onChange={event => onChange({ ...draft, description: event.target.value })}
 					placeholder="说明填写目的、截止时间等（可选）"
 				/>
+			</TextField>
+
+			<TextField fullWidth isDisabled={disabled}>
+				<Label>访问别名（slug，可选）</Label>
+				<Input
+					value={draft.slug}
+					onChange={event => onChange({ ...draft, slug: event.target.value })}
+					placeholder="例如：seatide-feedback-2026"
+				/>
+				<p className="mt-1 text-xs text-muted">
+					仅支持英文字母、数字、横线和下划线，最长 64 个字符。设置后 token 与 slug
+					都能打开同一份问卷；清空并保存即可删除别名。
+				</p>
 			</TextField>
 
 			<div className="grid gap-3 sm:grid-cols-3">

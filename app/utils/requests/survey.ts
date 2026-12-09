@@ -66,6 +66,8 @@ export interface SurveyDetail {
 	enabled: boolean;
 	skin: SurveySkin;
 	public_token: string;
+	/** 可选的语义化访问别名；null 表示未设置。 */
+	slug: string | null;
 	questions: SurveyQuestion[];
 	created_at: string;
 	updated_at: string;
@@ -81,6 +83,7 @@ export interface SurveyListed {
 	enabled: boolean;
 	skin: SurveySkin;
 	public_token: string;
+	slug: string | null;
 	submission_count: number;
 	created_at: string;
 	updated_at: string;
@@ -152,6 +155,7 @@ export interface SurveyCreateInput {
 	max_submissions?: number;
 	enabled?: boolean;
 	skin?: SurveySkin;
+	slug?: string;
 	questions: SurveyQuestionInput[];
 }
 
@@ -162,6 +166,8 @@ export interface SurveyUpdateInput {
 	max_submissions?: number;
 	enabled?: boolean;
 	skin?: SurveySkin;
+	/** null 或空字符串删除别名；省略表示不修改。 */
+	slug?: string | null;
 	questions?: SurveyQuestionInput[];
 }
 
@@ -217,21 +223,21 @@ export function deleteSurveySubmission(
 }
 
 /**
- * 按公开 token 读取填写视图。返回的 version 固定本次填写对应的内容；
+ * 按公开 token 或 slug 读取填写视图。返回的 version 固定本次填写对应的内容；
  * 401 表示站内问卷未登录，这里不触发全局登录跳转，由填写页展示登录引导。
  */
-export function getSurveyFill(token: string): Promise<Resp<SurveyFill>> {
-	return get<SurveyFill>(`/survey/fill/${encodeURIComponent(token)}`, undefined, {
+export function getSurveyFill(identifier: string): Promise<Resp<SurveyFill>> {
+	return get<SurveyFill>(`/survey/fill/${encodeURIComponent(identifier)}`, undefined, {
 		skipAuthRedirect: true
 	});
 }
 
 export function submitSurvey(
-	token: string,
+	identifier: string,
 	body: { version: number; answers: SurveyAnswer[]; 'cf-turnstile-response': string }
 ): Promise<Resp<SurveySubmissionCreated>> {
 	return post<SurveySubmissionCreated>(
-		`/survey/fill/${encodeURIComponent(token)}/submissions`,
+		`/survey/fill/${encodeURIComponent(identifier)}/submissions`,
 		body,
 		{ skipAuthRedirect: true }
 	);
@@ -259,6 +265,6 @@ export function questionTypeText(type: SurveyQuestionType) {
 }
 
 /** 公开填写链接（hash 路由下的站内地址）。 */
-export function surveyPublicUrl(token: string) {
-	return `${window.location.origin}/#/survey/${token}`;
+export function surveyPublicUrl(identifier: string) {
+	return `${window.location.origin}/#/survey/${encodeURIComponent(identifier)}`;
 }

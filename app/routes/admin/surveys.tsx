@@ -179,11 +179,13 @@ export default function AdminSurveysPage() {
 		setSaving(true);
 
 		if (editorMode === 'create') {
+			const slug = draft.slug.trim();
 			const result = await createSurvey({
 				title: draft.title.trim(),
 				description: draft.description.trim(),
 				visibility: draft.visibility,
 				skin: draft.skin,
+				slug: slug || undefined,
 				max_submissions: draft.maxSubmissions,
 				enabled: draft.enabled,
 				questions: questionsToInput(draft.questions)
@@ -211,6 +213,7 @@ export default function AdminSurveysPage() {
 		const input: SurveyUpdateInput = {};
 		const title = draft.title.trim();
 		const description = draft.description.trim();
+		const slug = draft.slug.trim();
 
 		if (title !== original.title) input.title = title;
 		if (description !== original.description) input.description = description;
@@ -223,6 +226,7 @@ export default function AdminSurveysPage() {
 			input.max_submissions = draft.maxSubmissions;
 		}
 		if (draft.enabled !== original.enabled) input.enabled = draft.enabled;
+		if (slug !== (original.slug ?? '')) input.slug = slug || null;
 
 		if (Object.keys(input).length === 0) {
 			setSaving(false);
@@ -261,10 +265,10 @@ export default function AdminSurveysPage() {
 		void fetchList(true);
 	}
 
-	async function copyLink(token: string) {
+	async function copyLink(identifier: string, label: string) {
 		try {
-			await navigator.clipboard.writeText(surveyPublicUrl(token));
-			toast.success('填写链接已复制');
+			await navigator.clipboard.writeText(surveyPublicUrl(identifier));
+			toast.success(`已复制${label}`);
 		} catch {
 			toast.danger('复制失败，请手动选择链接复制');
 		}
@@ -296,7 +300,8 @@ export default function AdminSurveysPage() {
 					<>
 						<p>
 							创建问卷后，把「填写链接」发给填写者即可收集回答。链接中的
-							token 不可猜测，站内问卷还要求先登录。
+							token 不可猜测；也可以设置便于记忆的 slug 别名，两者都能打开问卷。
+							站内问卷还要求先登录。
 						</p>
 						<p>
 							问卷是版本化的：只有标题、简介或题目发生实际变化才会生成新版本，历史版本永久保留；已打开的填写页按加载时的版本提交。
@@ -377,11 +382,12 @@ export default function AdminSurveysPage() {
 
 				<Table>
 					<Table.ScrollContainer>
-						<Table.Content aria-label="问卷列表" className="min-w-[1080px]">
+						<Table.Content aria-label="问卷列表" className="min-w-[1180px]">
 							<Table.Header>
 								<Table.Column isRowHeader id="title">
 									问卷标题
 								</Table.Column>
+								<Table.Column id="slug">访问别名</Table.Column>
 								<Table.Column id="visibility">可见范围</Table.Column>
 								<Table.Column id="skin">皮肤</Table.Column>
 								<Table.Column id="status">是否启用</Table.Column>
@@ -404,12 +410,24 @@ export default function AdminSurveysPage() {
 								)}
 							>
 								{loading ? (
-									<TableSkeletonRows columns={8} />
+									<TableSkeletonRows columns={9} />
 								) : (
 									rows.map(row => (
 										<Table.Row key={row.id} id={row.id}>
 											<Table.Cell>
 												<span className="text-sm">{row.title}</span>
+											</Table.Cell>
+											<Table.Cell>
+												{row.slug ? (
+													<code
+														title="可通过该别名访问问卷"
+														className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-muted"
+													>
+														/{row.slug}
+													</code>
+												) : (
+													<span className="text-sm text-muted">未设置</span>
+												)}
 											</Table.Cell>
 											<Table.Cell>
 												<span className="text-sm">
@@ -456,7 +474,7 @@ export default function AdminSurveysPage() {
 											<Table.Cell>
 												<div className="flex flex-wrap items-center gap-3">
 													<a
-														href={surveyPublicUrl(row.public_token)}
+														href={surveyPublicUrl(row.slug ?? row.public_token)}
 														target="_blank"
 														rel="noreferrer"
 														aria-label="查看问卷"
@@ -479,11 +497,24 @@ export default function AdminSurveysPage() {
 													</button>
 													<button
 														type="button"
-														onClick={() => void copyLink(row.public_token)}
+														onClick={() =>
+															void copyLink(row.public_token, 'token 填写链接')
+														}
 														className={ACTION_LINK}
 													>
-														复制链接
+														复制 token
 													</button>
+													{row.slug && (
+														<button
+															type="button"
+															onClick={() =>
+																void copyLink(row.slug!, '别名填写链接')
+															}
+															className={ACTION_LINK}
+														>
+															复制别名
+														</button>
+													)}
 													<button
 														type="button"
 														onClick={() => void handleToggleEnabled(row)}

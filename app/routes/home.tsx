@@ -19,8 +19,6 @@ import { Megaphone } from 'pixelarticons/react/Megaphone.js';
 import { Trophy } from 'pixelarticons/react/Trophy.js';
 import { UserContext } from '~/contexts/user';
 import type { Instance } from '~/types/Instance';
-import type { ServerStatus } from '~/types/ServerStatus';
-import type { SpotInterruptionState } from '~/types/SpotInterruption';
 import type { GameStats, LeaderboardEntry } from '~/utils/requests/game';
 import { getActiveInstance, getSpotInterruption, startInstance } from '~/utils/requests/instance';
 import { getInstanceStatus, getServerStatus } from '~/utils/requests/state';
@@ -29,7 +27,7 @@ import { triggerTask } from '~/utils/requests/task';
 import { getGameStats, getLeaderboard } from '~/utils/requests/game';
 import { formatPlaytime } from '~/utils/game-stats';
 import { getChangelogs, type ChangelogItem } from '~/utils/requests/changelog';
-import { useStateSSE } from '~/hooks/useStateSSE';
+import { useLabStateSSE } from '~/hooks/useLabStateSSE';
 import { useTaskSSE } from '~/hooks/useTaskSSE';
 import { useMediaQuery } from '~/hooks/useMediaQuery';
 import { Times } from '~/utils/times';
@@ -207,21 +205,10 @@ export default function Home() {
 	const doneStateRef = useRef<{ id: number | null; done: boolean }>({ id: null, done: false });
 	const shortcutHandledRef = useRef(false);
 
-	const srvSSE = useStateSSE<ServerStatus>(
-		'/state/watch/server-status',
-		'server_status_snapshot',
-		'server_status_update'
-	);
-	const instSSE = useStateSSE<string>(
-		'/state/watch/instance-status',
-		'instance_status_snapshot',
-		'instance_status_update'
-	);
-	const spotSSE = useStateSSE<SpotInterruptionState>(
-		'/state/watch/spot-interruption',
-		'spot_interruption_snapshot',
-		'spot_interruption_update'
-	);
+	const labState = useLabStateSSE();
+	const srvSSE = labState.server;
+	const instSSE = labState.instance;
+	const spotSSE = labState.spot;
 
 	// 状态卡片的数据全部从同一份快照推导，而不是 REST 与 SSE 各自维护一份 state：
 	// 刷新时两者并发更新，后到的旧值不会把较新的状态覆盖回去，渲染也不需要额外一帧。

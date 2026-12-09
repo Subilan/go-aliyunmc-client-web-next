@@ -33,10 +33,9 @@ import { PermissionsContext } from '~/contexts/permissions';
 import { UserContext } from '~/contexts/user';
 import type { Instance } from '~/types/Instance';
 import type { EcsCandidate } from '~/types/EcsCandidate';
-import type { ServerStatus } from '~/types/ServerStatus';
 import type { SpotInterruptionState } from '~/types/SpotInterruption';
 import type { ServerCountdownState } from '~/types/ServerCountdown';
-import { useStateSSE } from '~/hooks/useStateSSE';
+import { useLabStateSSE } from '~/hooks/useLabStateSSE';
 import {
 	clearSpotInterruption,
 	deleteActiveInstance,
@@ -140,16 +139,9 @@ export default function AdminInstancesPage() {
 	const actionInFlight = useRef(false);
 	const zeroRefreshRef = useRef(false);
 
-	const srvSSE = useStateSSE<ServerStatus>(
-		'/state/watch/server-status',
-		'server_status_snapshot',
-		'server_status_update'
-	);
-	const instSSE = useStateSSE<string>(
-		'/state/watch/instance-status',
-		'instance_status_snapshot',
-		'instance_status_update'
-	);
+	const labState = useLabStateSSE();
+	const srvSSE = labState.server;
+	const instSSE = labState.instance;
 
 	const applyCountdown = useCallback((state: ServerCountdownState) => {
 		setCountdown(state);

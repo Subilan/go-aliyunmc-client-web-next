@@ -17,7 +17,6 @@ import { AdminStat, SectionCard } from '~/components/admin/admin-ui';
 import { TaskStatusChip, taskDurationSeconds, taskTypeLabel } from '~/components/admin/task-bits';
 import type { Instance } from '~/types/Instance';
 import type { Task } from '~/types/Task';
-import type { ServerStatus } from '~/types/ServerStatus';
 import type { ServerCountdownState } from '~/types/ServerCountdown';
 import type { SpotInterruptionState } from '~/types/SpotInterruption';
 import type { TaskStats } from '~/utils/requests/task';
@@ -26,7 +25,7 @@ import { getInstanceStatus, getServerStatus } from '~/utils/requests/state';
 import { getServerCountdown } from '~/utils/requests/server-countdown';
 import { getBalance } from '~/utils/requests/bss';
 import { getTaskStats, listTasks } from '~/utils/requests/task';
-import { useStateSSE } from '~/hooks/useStateSSE';
+import { useLabStateSSE } from '~/hooks/useLabStateSSE';
 import { Times } from '~/utils/times';
 
 function formatCountdown(totalSeconds: number) {
@@ -99,16 +98,9 @@ export default function AdminOverviewPage() {
 	const [loading, setLoading] = useState(true);
 	const [refreshing, setRefreshing] = useState(false);
 
-	const srvSSE = useStateSSE<ServerStatus>(
-		'/state/watch/server-status',
-		'server_status_snapshot',
-		'server_status_update'
-	);
-	const instSSE = useStateSSE<string>(
-		'/state/watch/instance-status',
-		'instance_status_snapshot',
-		'instance_status_update'
-	);
+	const labState = useLabStateSSE();
+	const srvSSE = labState.server;
+	const instSSE = labState.instance;
 
 	const refresh = useCallback(async (silent = false) => {
 		if (!silent) setRefreshing(true);

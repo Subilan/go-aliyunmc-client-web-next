@@ -1,6 +1,5 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { BASE_URL } from '~/utils/requests';
-import type { StateSnapshot } from '~/types/StateSnapshot';
 
 interface TaskSSEHandlers {
 	onOutput: (step: number, output: string) => void;
@@ -9,9 +8,8 @@ interface TaskSSEHandlers {
 	onError: (err: any) => void;
 }
 
-interface StateSSEHandlers<T> {
-	onSnapshot: (data: StateSnapshot<T>) => void;
-	onUpdate: (data: StateSnapshot<T>) => void;
+interface StateSSEHandlers {
+	onEvent: (event: string, data: unknown) => void;
 	onError: (err: any) => void;
 }
 
@@ -81,23 +79,19 @@ export function connectTaskSSE(
 	return () => controller.abort();
 }
 
-export function connectStateSSE<T>(
-	path: string,
-	snapshotEvent: string,
-	updateEvent: string,
-	handlers: StateSSEHandlers<T>
-): () => void {
+/**
+ * 通过一条 SSE 连接订阅全部 lab 状态。
+ * HTTP/1.1 浏览器通常只允许每个源 6 条连接；多个长连接会挤占普通 REST 请求。
+ */
+export function connectStateSSE(handlers: StateSSEHandlers): () => void {
 	const controller = new AbortController();
 
-	fetchEventSource(`${BASE_URL}${path}`, {
+	fetchEventSource(`${BASE_URL}/state/watch`, {
 		signal: controller.signal,
 		credentials: 'include',
 		async onopen(response) {
 			if (response.ok) return;
 			const error = new Error(`SSE connection failed: ${response.status}`);
-			// 未登录/无权限等 4xx 重试也无济于事，直接关闭；
-			// 其他错误（后端重启时的 5xx、网关错误）交给库自动重试，
-			// 否则一次失败的建连会让卡片数据在本次页面生命周期内永远不再更新。
 			if (response.status >= 400 && response.status < 500) {
 				handlers.onError(error);
 				controller.abort();
@@ -107,19 +101,14 @@ export function connectStateSSE<T>(
 		},
 		onmessage(event) {
 			try {
-				const data = JSON.parse(event.data);
-				if (event.event === snapshotEvent) {
-					handlers.onSnapshot(data);
-				} else if (event.event === updateEvent) {
-					handlers.onUpdate(data);
-				}
+				handlers.onEvent(event.event, JSON.parse(event.data));
 			} catch {
 				// skip unparseable events
 			}
 		},
 		onerror(err) {
 			handlers.onError(err);
-			// Don't abort — let the library retry automatically.
+			// 5xx/网络错误交给 fetch-event-source 自动重试。
 		}
 	});
 

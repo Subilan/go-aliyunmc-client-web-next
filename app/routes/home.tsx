@@ -880,7 +880,7 @@ export default function Home() {
 									) : hero.kind === 'unbound' ? (
 										<div className="mt-7 flex flex-wrap items-center gap-2.5">
 											<Button size="lg" onPress={() => navigate('/profile')}>
-												立即绑定
+												绑定白名单
 											</Button>
 											<Button
 												size="lg"

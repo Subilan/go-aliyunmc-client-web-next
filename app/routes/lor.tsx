@@ -185,6 +185,13 @@ function LoginForm({ setRegister }: { setRegister: () => void }) {
 			Auth.clearCache();
 			toast.success('登录成功');
 			navigate(redirectTarget);
+		} else if (error === '你已经登录了') {
+			// 会话可能已在其他标签页建立，而页面仍保留着登录前的访客缓存。
+			// 刷新缓存后按登录成功处理，避免停留在登录页。
+			resetLoginRedirect();
+			Auth.clearCache();
+			toast.info(error);
+			navigate(redirectTarget);
 		} else {
 			toast.danger(error);
 		}

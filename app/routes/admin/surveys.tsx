@@ -104,7 +104,6 @@ export default function AdminSurveysPage() {
 	const [editorOpen, setEditorOpen] = useState(false);
 	const [editorMode, setEditorMode] = useState<EditorMode>('create');
 	const [editorLoading, setEditorLoading] = useState(false);
-	const [hint, setHint] = useState('');
 	const [original, setOriginal] = useState<SurveyDetail | null>(null);
 	const [draft, setDraft] = useState<SurveyDraft>(createEmptyDraft);
 	const [saving, setSaving] = useState(false);
@@ -147,7 +146,6 @@ export default function AdminSurveysPage() {
 
 	function openCreate() {
 		setEditorMode('create');
-		setHint('');
 		setOriginal(null);
 		setDraft(createEmptyDraft());
 		setEditorOpen(true);
@@ -155,7 +153,6 @@ export default function AdminSurveysPage() {
 
 	async function openEdit(row: SurveyListed) {
 		setEditorMode('edit');
-		setHint('');
 		setOriginal(null);
 		setDraft(createEmptyDraft());
 		setEditorOpen(true);
@@ -166,11 +163,6 @@ export default function AdminSurveysPage() {
 		if (result.data) {
 			setOriginal(result.data);
 			setDraft(draftFromDetail(result.data));
-			setHint(
-				result.data.versions.length > 1
-					? `当前版本发布于 ${Times.formatDate(result.data.current_version)}；只有标题、简介或题目发生实际变化才会生成新的发布时间戳版本。`
-					: '保存后版本号使用发布时间戳；只有标题、简介或题目发生实际变化才会生成新版本，仅改设置不会升版本。'
-			);
 		} else {
 			toast.danger(result.error);
 			setEditorOpen(false);
@@ -530,7 +522,7 @@ export default function AdminSurveysPage() {
 					if (!open && !saving) setEditorOpen(false);
 				}}
 				title={editorMode === 'create' ? '新建问卷' : '编辑问卷'}
-				description={hint || '创建后把填写链接发给填写者即可收集回答。'}
+				description="创建后把填写链接发给填写者即可收集回答。"
 				size="2xl"
 				footer={
 					<>

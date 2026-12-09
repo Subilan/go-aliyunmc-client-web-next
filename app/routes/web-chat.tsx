@@ -2,7 +2,6 @@ import { Fragment, useCallback, useContext, useEffect, useRef, useState } from '
 import { useNavigate } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import {
-	Avatar,
 	Button,
 	Card,
 	Chip,
@@ -22,6 +21,7 @@ import PageHeader from '~/components/page-header';
 import BindAccountEmptyState from '~/components/bind-account-empty-state';
 import Dialog from '~/components/dialog';
 import LoadingButton from '~/components/loading-button';
+import MinecraftAvatar from '~/components/minecraft-avatar';
 import PreferenceSwitch from '~/components/preference-switch';
 import EmptyState from '~/components/empty-state';
 import { UserContext } from '~/contexts/user';
@@ -116,15 +116,14 @@ function MessageBubble({
 
 	return (
 		<div className={`flex items-end gap-2 ${reverse ? 'flex-row-reverse' : ''}`}>
-			<Avatar size="sm" className="shrink-0">
-				<Avatar.Image
-					alt={msg.player}
-					src={`https://minotar.net/helm/${encodeURIComponent(msg.player)}/48.png`}
-				/>
-				<Avatar.Fallback className="text-[10px]">
-					{msg.player.slice(0, 2).toUpperCase()}
-				</Avatar.Fallback>
-			</Avatar>
+			<MinecraftAvatar
+				size="sm"
+				className="shrink-0"
+				player={msg.player}
+				alt={msg.player}
+				fallback={msg.player.slice(0, 2).toUpperCase()}
+				fallbackClassName="text-[10px]"
+			/>
 			<div
 				className={`max-w-[78%] ${reverse ? 'items-end' : 'items-start'} flex flex-col gap-1`}
 			>

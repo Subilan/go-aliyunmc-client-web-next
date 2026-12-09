@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import {
 	Alert,
-	Avatar,
 	Button,
 	Card,
 	Skeleton
@@ -36,6 +35,7 @@ import { computeLaunchPercent } from '~/utils/launch-progress';
 import type { PlayerCountChartPoint } from '~/components/player-count-chart';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
 import LoadingButton from '~/components/loading-button';
+import MinecraftAvatar from '~/components/minecraft-avatar';
 import ServerStatusPanel from '~/components/home/server-status-panel';
 import TypewriterText from '~/components/typewriter-text';
 import {
@@ -1009,15 +1009,14 @@ export default function Home() {
 							{topPlayers.map((player, i) => (
 								<div key={player.uuid} className="flex items-center gap-2 text-sm">
 									<span className="w-5 text-xs font-medium text-muted">#{i + 1}</span>
-									<Avatar size="sm" className="size-6">
-										<Avatar.Image
-											alt={player.player_name}
-											src={`https://minotar.net/helm/${player.uuid}/48.png`}
-										/>
-										<Avatar.Fallback className="text-[10px]">
-											{player.player_name.slice(0, 2)}
-										</Avatar.Fallback>
-									</Avatar>
+									<MinecraftAvatar
+										size="sm"
+										className="size-6"
+										player={player.uuid}
+										alt={player.player_name}
+										fallback={player.player_name.slice(0, 2)}
+										fallbackClassName="text-[10px]"
+									/>
 									<span className="min-w-0 flex-1 truncate">{player.player_name}</span>
 									<span className="shrink-0 text-xs font-medium tabular-nums">
 										{(player.value / (3600 * 20)).toFixed(1)}h

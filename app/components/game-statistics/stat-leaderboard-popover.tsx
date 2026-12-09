@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { Avatar, Popover, Skeleton } from '@heroui/react';
+import { Popover, Skeleton } from '@heroui/react';
 import type { LeaderboardEntry } from '~/utils/requests/game';
 import { getStatLeaderboard } from '~/utils/requests/game';
+import MinecraftAvatar from '~/components/minecraft-avatar';
 import {
 	formatDistanceCm,
 	formatHearts,
@@ -51,15 +52,14 @@ function LeaderboardRow({
 			<span className="w-5 shrink-0 text-center text-xs font-medium tabular-nums text-muted">
 				{index + 1}
 			</span>
-			<Avatar size="sm" className="size-6 shrink-0">
-				<Avatar.Image
-					alt={entry.player_name}
-					src={`https://minotar.net/helm/${entry.uuid}/48.png`}
-				/>
-				<Avatar.Fallback className="text-[10px]">
-					{entry.player_name.slice(0, 2)}
-				</Avatar.Fallback>
-			</Avatar>
+			<MinecraftAvatar
+				size="sm"
+				className="size-6 shrink-0"
+				player={entry.uuid}
+				alt={entry.player_name}
+				fallback={entry.player_name.slice(0, 2)}
+				fallbackClassName="text-[10px]"
+			/>
 			<span className={`flex-1 truncate text-sm ${isSelf ? 'font-semibold' : ''}`}>
 				{entry.player_name}
 			</span>

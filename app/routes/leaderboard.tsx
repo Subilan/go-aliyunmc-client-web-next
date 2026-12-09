@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { MetaArgs } from 'react-router';
-import { Avatar, Button, Card, Skeleton } from '@heroui/react';
+import { Button, Card, Skeleton } from '@heroui/react';
 import { toast } from '~/utils/toast';
 import { TrophyIcon } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
@@ -16,6 +16,7 @@ import { Sword } from 'pixelarticons/react/Sword.js';
 import { Trophy } from 'pixelarticons/react/Trophy.js';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
+import MinecraftAvatar from '~/components/minecraft-avatar';
 import { Req } from '~/utils/requests/Req';
 import type { LeaderboardEntry } from '~/utils/requests/game';
 
@@ -91,13 +92,12 @@ export function meta({}: MetaArgs) {
 
 function PlayerAvatar({ entry, size }: { entry: LeaderboardEntry; size: 'sm' | 'md' | 'lg' }) {
 	return (
-		<Avatar size={size}>
-			<Avatar.Image
-				alt={entry.player_name}
-				src={`https://minotar.net/helm/${entry.uuid}/96.png`}
-			/>
-			<Avatar.Fallback>{entry.player_name.slice(0, 2)}</Avatar.Fallback>
-		</Avatar>
+		<MinecraftAvatar
+			size={size}
+			player={entry.uuid}
+			alt={entry.player_name}
+			fallback={entry.player_name.slice(0, 2)}
+		/>
 	);
 }
 

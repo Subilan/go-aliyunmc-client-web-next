@@ -2,7 +2,6 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { useRevalidator } from 'react-router';
 import type { MetaArgs } from 'react-router';
 import {
-	Avatar,
 	Button,
 	Card,
 	Chip,
@@ -28,6 +27,7 @@ import { User } from 'pixelarticons/react/User.js';
 import PageHeader from '~/components/page-header';
 import SettingsCard from '~/components/settings-card';
 import PreferenceSwitch from '~/components/preference-switch';
+import MinecraftAvatar from '~/components/minecraft-avatar';
 import { UserContext } from '~/contexts/user';
 import type { Preferences } from '~/types/Preferences';
 import type { ForumAccount } from '~/types/ForumAccount';
@@ -273,17 +273,14 @@ export default function Profile() {
 				<Card className="p-5 sm:p-6">
 					<Card.Content>
 						<div className="flex items-center gap-4">
-							<Avatar size="lg" color="accent">
-								{user.whitelist_uuid && (
-									<Avatar.Image
-										alt={user.whitelist_uuid}
-										src={`https://minotar.net/helm/${user.whitelist_uuid}/96.png`}
-									/>
-								)}
-								<Avatar.Fallback className="font-minecraft">
-									{user.username.slice(0, 2).toUpperCase()}
-								</Avatar.Fallback>
-							</Avatar>
+							<MinecraftAvatar
+								size="lg"
+								color="accent"
+								player={user.whitelist_uuid}
+								alt={user.whitelist_uuid}
+								fallback={user.username.slice(0, 2).toUpperCase()}
+								fallbackClassName="font-minecraft"
+							/>
 							<div className="min-w-0 flex-1">
 								<div className="truncate text-xl font-semibold">{user.username}</div>
 								<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">

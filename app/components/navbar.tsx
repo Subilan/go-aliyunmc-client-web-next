@@ -1,6 +1,6 @@
 import { useContext, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import { Avatar, Button, Drawer, Dropdown, Label } from '@heroui/react';
+import { Button, Drawer, Dropdown, Label } from '@heroui/react';
 import {
 	ArrowLeftIcon,
 	BarChart3Icon,
@@ -20,6 +20,7 @@ import {
 import { ExternalLink } from 'pixelarticons/react/ExternalLink.js';
 import Dialog from '~/components/dialog';
 import LoadingButton from '~/components/loading-button';
+import MinecraftAvatar from '~/components/minecraft-avatar';
 import ThemeToggle from '~/components/theme-toggle';
 import { UserContext } from '~/contexts/user';
 import { Auth } from '~/utils/auth';
@@ -73,8 +74,8 @@ export interface NavbarProps {
 	maxWidth?: string;
 	/** 导航项；空数组表示没有导航。 */
 	items?: NavbarItem[];
-	/** 头像图片地址；缺省用用户名首字母。 */
-	avatarSrc?: string;
+	/** 头像对应的 Minecraft UUID 或游戏名；缺省用用户名首字母。 */
+	avatarPlayer?: string;
 	/** 账户名缺省文案。 */
 	fallbackLabel?: string;
 	/** 右侧主操作按钮（管理端「返回玩家中心」）。 */
@@ -144,10 +145,14 @@ export function Navbar(props: NavbarProps) {
 
 	function renderAvatar(size: 'sm' | 'md') {
 		return (
-			<Avatar size={size} color="accent">
-				{props.avatarSrc && <Avatar.Image alt="" src={props.avatarSrc} />}
-				<Avatar.Fallback className="font-minecraft text-sm">{initials}</Avatar.Fallback>
-			</Avatar>
+			<MinecraftAvatar
+				size={size}
+				color="accent"
+				player={props.avatarPlayer}
+				alt=""
+				fallback={initials}
+				fallbackClassName="font-minecraft text-sm"
+			/>
 		);
 	}
 
@@ -452,11 +457,7 @@ export function PlayerNavbar(props: {
 			homeTo="/"
 			maxWidth="max-w-6xl"
 			items={props.items ?? PLAYER_EXTERNAL_LINKS}
-			avatarSrc={
-				user?.whitelist_uuid
-					? `https://minotar.net/helm/${user.whitelist_uuid}/96.png`
-					: undefined
-			}
+			avatarPlayer={user?.whitelist_uuid ?? undefined}
 			accountMenu={
 				authenticated
 					? [

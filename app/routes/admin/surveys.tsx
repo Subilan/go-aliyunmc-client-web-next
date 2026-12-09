@@ -3,6 +3,7 @@ import {
 	Button,
 	Label,
 	ListBox,
+	Popover,
 	SearchField,
 	Select,
 	Spinner,
@@ -99,6 +100,7 @@ export default function AdminSurveysPage() {
 	const [enabledFilter, setEnabledFilter] = useState<EnabledFilter>('all');
 	const [keywordSearch, setKeywordSearch] = useState('');
 	const [keyword, setKeyword] = useState('');
+	const [copyMenuRowId, setCopyMenuRowId] = useState<number | null>(null);
 	const togglingIdRef = useRef<number | null>(null);
 
 	const [editorOpen, setEditorOpen] = useState(false);
@@ -265,10 +267,10 @@ export default function AdminSurveysPage() {
 		void fetchList(true);
 	}
 
-	async function copyLink(identifier: string, label: string) {
+	async function copyLink(identifier: string) {
 		try {
 			await navigator.clipboard.writeText(surveyPublicUrl(identifier));
-			toast.success(`已复制${label}`);
+			toast.success('已复制访问链接');
 		} catch {
 			toast.danger('复制失败，请手动选择链接复制');
 		}
@@ -495,24 +497,60 @@ export default function AdminSurveysPage() {
 													>
 														编辑
 													</button>
-													<button
-														type="button"
-														onClick={() =>
-															void copyLink(row.public_token, 'token 填写链接')
-														}
-														className={ACTION_LINK}
-													>
-														复制 token
-													</button>
-													{row.slug && (
+													{row.slug ? (
+														<Popover
+															isOpen={copyMenuRowId === row.id}
+															onOpenChange={open =>
+																setCopyMenuRowId(open ? row.id : null)
+															}
+														>
+															<Popover.Trigger
+																aria-label="选择要复制的访问链接"
+																className={ACTION_LINK}
+															>
+																复制链接
+															</Popover.Trigger>
+															<Popover.Content
+																placement="bottom"
+																offset={8}
+																className="w-48"
+															>
+																<Popover.Dialog className="flex flex-col gap-1 p-2">
+																	<Popover.Heading className="px-2 py-1 text-xs font-medium text-muted">
+																		选择访问链接
+																	</Popover.Heading>
+																	<Button
+																		size="sm"
+																		variant="ghost"
+																		className="justify-start"
+																		onPress={() => {
+																			setCopyMenuRowId(null);
+																			void copyLink(row.public_token);
+																		}}
+																	>
+																		Token 链接
+																	</Button>
+																	<Button
+																		size="sm"
+																		variant="ghost"
+																		className="justify-start"
+																		onPress={() => {
+																			setCopyMenuRowId(null);
+																			void copyLink(row.slug!);
+																		}}
+																	>
+																		别名链接
+																	</Button>
+																</Popover.Dialog>
+															</Popover.Content>
+														</Popover>
+													) : (
 														<button
 															type="button"
-															onClick={() =>
-																void copyLink(row.slug!, '别名填写链接')
-															}
+															onClick={() => void copyLink(row.public_token)}
 															className={ACTION_LINK}
 														>
-															复制别名
+															复制链接
 														</button>
 													)}
 													<button

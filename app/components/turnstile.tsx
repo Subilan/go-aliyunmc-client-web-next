@@ -29,9 +29,12 @@ declare global {
 }
 
 export default function TurnstileWidget(props: {
-	action: 'login' | 'register';
+	action: string;
 	onToken: (token: string) => void;
 	resetKey?: number;
+	theme?: 'auto' | 'light' | 'dark';
+	id?: string;
+	className?: string;
 }) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const onTokenRef = useRef(props.onToken);
@@ -57,7 +60,7 @@ export default function TurnstileWidget(props: {
 			widgetId = api.render(containerRef.current, {
 				sitekey: SITE_KEY,
 				action: props.action,
-				theme: 'auto',
+				theme: props.theme ?? 'auto',
 				language: 'zh-cn',
 				size: 'flexible',
 				callback: token => onTokenRef.current(token),
@@ -74,7 +77,14 @@ export default function TurnstileWidget(props: {
 			if (widgetId && window.turnstile) window.turnstile.remove(widgetId);
 			containerRef.current?.replaceChildren();
 		};
-	}, [props.action, props.resetKey]);
+	}, [props.action, props.resetKey, props.theme]);
 
-	return <div ref={containerRef} className="min-h-[65px]" aria-label="人机验证" />;
+	return (
+		<div
+			id={props.id}
+			ref={containerRef}
+			className={`min-h-[65px] ${props.className ?? ''}`}
+			aria-label="人机验证"
+		/>
+	);
 }

@@ -67,6 +67,8 @@ export default function SurveyFillPage() {
 	const [answers, setAnswers] = useState<AnswerMap>({});
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [submitting, setSubmitting] = useState(false);
+	const [turnstileToken, setTurnstileToken] = useState('');
+	const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 	const [created, setCreated] = useState<SurveySubmissionCreated | null>(null);
 	const [viewer, setViewer] = useState<User | null>(null);
 	const [identityReady, setIdentityReady] = useState(false);
@@ -82,6 +84,8 @@ export default function SurveyFillPage() {
 
 	const load = useCallback(async () => {
 		setState('loading');
+		setTurnstileToken('');
+		setTurnstileResetKey(key => key + 1);
 		const result = await getSurveyFill(token);
 		if (result.data) {
 			const view = result.data;
@@ -152,12 +156,23 @@ export default function SurveyFillPage() {
 			return;
 		}
 
+		if (!turnstileToken) {
+			toast.warning('请先完成人机验证');
+			document
+				.getElementById('survey-turnstile')
+				?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			return;
+		}
+
 		setSubmitting(true);
 		const response = await submitSurvey(token, {
 			version: fill.version,
-			answers: result.answers
+			answers: result.answers,
+			'cf-turnstile-response': turnstileToken
 		});
 		setSubmitting(false);
+		setTurnstileToken('');
+		setTurnstileResetKey(key => key + 1);
 
 		if (response.data) {
 			setCreated(response.data);
@@ -222,9 +237,12 @@ export default function SurveyFillPage() {
 				answers={answers}
 				errors={errors}
 				onChange={changeAnswer}
-					onValidate={validateAnswer}
+				onValidate={validateAnswer}
 				onSubmit={() => void handleSubmit()}
 				submitting={submitting}
+				turnstileToken={turnstileToken}
+				onTurnstileToken={setTurnstileToken}
+				turnstileResetKey={turnstileResetKey}
 			/>
 		);
 	}

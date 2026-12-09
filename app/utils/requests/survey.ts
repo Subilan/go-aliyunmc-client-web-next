@@ -220,7 +220,7 @@ export function getSurveyFill(token: string): Promise<Resp<SurveyFill>> {
 
 export function submitSurvey(
 	token: string,
-	body: { version: number; answers: SurveyAnswer[] }
+	body: { version: number; answers: SurveyAnswer[]; 'cf-turnstile-response': string }
 ): Promise<Resp<SurveySubmissionCreated>> {
 	return post<SurveySubmissionCreated>(
 		`/survey/fill/${encodeURIComponent(token)}/submissions`,

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Footer from "~/footer";
 import LoadingButton from "~/components/loading-button";
+import TurnstileWidget from "~/components/turnstile";
 import { BackToCenterContent } from "~/components/survey/back-to-center";
 import SurveyIdentityBanner from "~/components/survey/survey-identity-banner";
 import SurveyNavbar from "~/components/survey/survey-navbar";
@@ -343,8 +344,22 @@ export function GlassSurveyForm(props: {
   onValidate: (questionID: string, next: AnswerState) => void;
   onSubmit: () => void;
   submitting: boolean;
+  turnstileToken: string;
+  onTurnstileToken: (token: string) => void;
+  turnstileResetKey: number;
 }) {
-  const { fill, answers, errors, onChange, onValidate, onSubmit, submitting } = props;
+  const {
+    fill,
+    answers,
+    errors,
+    onChange,
+    onValidate,
+    onSubmit,
+    submitting,
+    turnstileToken,
+    onTurnstileToken,
+    turnstileResetKey,
+  } = props;
   const answered = countAnswered(fill.questions, answers);
 
   return (
@@ -375,10 +390,44 @@ export function GlassSurveyForm(props: {
         ))}
       </div>
 
-      <div className="mt-8 flex justify-end">
+      <section
+        id="survey-turnstile"
+        aria-labelledby="survey-turnstile-title"
+        className={`${PANEL} p-5 sm:p-7`}
+      >
+        <header className="flex items-baseline gap-3">
+          <span className="font-minecraft-sc text-xl leading-none text-[#e8a12a]">
+            {String(fill.questions.length + 1).padStart(2, "0")}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2
+              id="survey-turnstile-title"
+              className="font-minecraft-sc text-xl leading-tight text-white"
+            >
+              请确认你不是机器人
+              <span className="ml-1 text-[#e8a12a]" title="必答">
+                <span aria-hidden="true">*</span>
+                <span className="sr-only">必答</span>
+              </span>
+            </h2>
+          </div>
+        </header>
+        <div className="mt-5">
+          <TurnstileWidget
+            action="survey_submit"
+            onToken={onTurnstileToken}
+            resetKey={turnstileResetKey}
+            theme="dark"
+            className="w-full max-w-[360px]"
+          />
+        </div>
+      </section>
+
+      <div className="mt-6 flex justify-end">
         <LoadingButton
           size="lg"
           isPending={submitting}
+          isDisabled={submitting || !turnstileToken}
           onPress={onSubmit}
           className="[--button-bg:white] [--button-bg-hover:rgba(255,255,255,0.9)] [--button-bg-pressed:rgba(255,255,255,0.8)] [--button-fg:#14161b]"
         >

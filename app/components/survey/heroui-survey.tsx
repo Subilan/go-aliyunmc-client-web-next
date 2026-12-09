@@ -22,6 +22,7 @@ import {
 import { BackToCenterContent } from "~/components/survey/back-to-center";
 import EmptyState from "~/components/empty-state";
 import LoadingButton from "~/components/loading-button";
+import TurnstileWidget from "~/components/turnstile";
 import PublicShell from "~/components/public-shell";
 import {
   applyOptionsChange,
@@ -300,8 +301,22 @@ export function HerouiSurveyForm(props: {
   onValidate: (questionID: string, next: AnswerState) => void;
   onSubmit: () => void;
   submitting: boolean;
+  turnstileToken: string;
+  onTurnstileToken: (token: string) => void;
+  turnstileResetKey: number;
 }) {
-  const { fill, answers, errors, onChange, onValidate, onSubmit, submitting } = props;
+  const {
+    fill,
+    answers,
+    errors,
+    onChange,
+    onValidate,
+    onSubmit,
+    submitting,
+    turnstileToken,
+    onTurnstileToken,
+    turnstileResetKey,
+  } = props;
   const answered = countAnswered(fill.questions, answers);
 
   return (
@@ -342,8 +357,39 @@ export function HerouiSurveyForm(props: {
           ))}
         </div>
 
+        <Card
+          id="survey-turnstile"
+          className="border border-border/70 bg-surface"
+        >
+          <Card.Content className="p-4 sm:p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted">{fill.questions.length + 1}.</span>
+              <h3 className="min-w-0 text-base font-semibold leading-snug">
+                请确认你不是机器人
+                <span className="ml-1 text-danger" title="必答">
+                  <span aria-hidden="true">*</span>
+                  <span className="sr-only">必答</span>
+                </span>
+              </h3>
+            </div>
+            <div className="mt-3">
+              <TurnstileWidget
+                action="survey_submit"
+                onToken={onTurnstileToken}
+                resetKey={turnstileResetKey}
+                className="w-full max-w-[360px]"
+              />
+            </div>
+          </Card.Content>
+        </Card>
+
         <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-          <LoadingButton onPress={onSubmit} isPending={submitting} size="lg">
+          <LoadingButton
+            onPress={onSubmit}
+            isPending={submitting}
+            isDisabled={submitting || !turnstileToken}
+            size="lg"
+          >
             提交问卷
             <ArrowRightIcon />
           </LoadingButton>

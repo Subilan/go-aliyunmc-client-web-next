@@ -79,9 +79,10 @@ export default function GameStatistics() {
 				if (cancelled) return;
 
 				if (advRes.error !== null || statsRes.error !== null) {
-					const status = advRes.status || statsRes.status;
-					if (status === 404) setError('暂无此玩家的统计数据');
-					else if (status === 403) setError('该玩家将统计页面设为私密');
+					const failure = advRes.error !== null ? advRes : statsRes;
+					if (failure.status === 404) setError('暂无此玩家的统计数据');
+					else if (failure.status === 403)
+						setError(failure.error ?? '无权查看该玩家的统计数据');
 					else setError('获取统计数据失败，请稍后再试');
 					setLoading(false);
 					return;
@@ -153,7 +154,7 @@ export default function GameStatistics() {
 					action={
 						<Button variant="secondary" onPress={() => navigate('/leaderboard')}>
 							<TrophyIcon className="size-4" />
-							去排行榜看看
+							排行榜
 						</Button>
 					}
 					className="py-20"

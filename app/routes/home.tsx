@@ -24,7 +24,6 @@ import { getInstanceStatus, getServerStatus } from '~/utils/requests/state';
 import { getPlayerCountRealtimeHistory } from '~/utils/requests/home';
 import { triggerTask } from '~/utils/requests/task';
 import { getGameStats, getLeaderboard } from '~/utils/requests/game';
-import { formatPlaytime } from '~/utils/game-stats';
 import { getChangelogs, type ChangelogItem } from '~/utils/requests/changelog';
 import { useLabStateSSE } from '~/hooks/useLabStateSSE';
 import { useTaskSSE } from '~/hooks/useTaskSSE';
@@ -34,8 +33,9 @@ import { clearLaunchState, loadLaunchState, saveLaunchState } from '~/utils/laun
 import { computeLaunchPercent } from '~/utils/launch-progress';
 import type { PlayerCountChartPoint } from '~/components/player-count-chart';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
+import HomeStatsPreview from '~/components/home/home-stats-preview';
+import LeaderboardPreview from '~/components/home/leaderboard-preview';
 import LoadingButton from '~/components/loading-button';
-import MinecraftAvatar from '~/components/minecraft-avatar';
 import ServerStatusPanel from '~/components/home/server-status-panel';
 import TypewriterText from '~/components/typewriter-text';
 import {
@@ -106,16 +106,6 @@ function recentChartPoints(points: PlayerCountChartPoint[]): PlayerCountChartPoi
 	return points.filter(p => new Date(p.time).getTime() >= cutoff);
 }
 
-function MiniStat(props: { label: string; value: string; hint?: string }) {
-	return (
-		<div className="min-w-0">
-			<div className="text-[11px] uppercase tracking-wider text-muted">{props.label}</div>
-			<div className="mt-1 truncate text-lg font-semibold tabular-nums">{props.value}</div>
-			{props.hint && <div className="text-xs text-muted">{props.hint}</div>}
-		</div>
-	);
-}
-
 function QuickCard(props: {
 	to: string;
 	icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
@@ -123,10 +113,11 @@ function QuickCard(props: {
 	accentClass: string;
 	children?: React.ReactNode;
 	footer: string;
+	loading?: boolean;
 }) {
 	const Icon = props.icon;
 	return (
-		<Link to={props.to} className="group block h-full">
+		<Link to={props.to} className="group block h-full min-w-0">
 			<Card className="card-interactive h-full border border-border/70 bg-surface">
 				<Card.Header className="gap-3">
 					<div className="flex items-center gap-2.5">
@@ -140,11 +131,15 @@ function QuickCard(props: {
 						<Card.Title className="text-xl">{props.title}</Card.Title>
 					</div>
 				</Card.Header>
-				{props.children && (
-					<Card.Content className="flex-none">
+				{props.loading ? (
+					<Card.Content className="min-h-0 flex-1">
+						<Skeleton className="h-12 rounded-lg" />
+					</Card.Content>
+				) : props.children ? (
+					<Card.Content className="min-h-0 flex-1">
 						{props.children}
 					</Card.Content>
-				)}
+				) : null}
 				<Card.Footer className="mt-auto justify-end">
 					<span className="inline-flex items-center gap-1 text-sm font-medium text-accent">
 						{props.footer}
@@ -169,7 +164,9 @@ export default function Home() {
 	const [ownStats, setOwnStats] = useState<GameStats | null>(null);
 	const [ownStatsLoading, setOwnStatsLoading] = useState(false);
 	const [topPlayers, setTopPlayers] = useState<LeaderboardEntry[]>([]);
+	const [topPlayersLoading, setTopPlayersLoading] = useState(true);
 	const [latestUpdates, setLatestUpdates] = useState<ChangelogItem[]>([]);
+	const [latestUpdatesLoading, setLatestUpdatesLoading] = useState(true);
 
 	const [launchTaskId, setLaunchTaskId] = useState<number | null>(null);
 	const [launchMode, setLaunchMode] = useState<LaunchMode>('oneclick');
@@ -450,9 +447,14 @@ export default function Home() {
 
 	useEffect(() => {
 		let cancelled = false;
-		getLeaderboard('minecraft_playtime').then(res => {
-			if (!cancelled && res.error === null) setTopPlayers(res.data!.slice(0, 3));
-		});
+		getLeaderboard('minecraft_playtime')
+			.then(res => {
+				if (!cancelled && res.error === null) setTopPlayers(res.data!.slice(0, 12));
+			})
+			.catch(() => {})
+			.finally(() => {
+				if (!cancelled) setTopPlayersLoading(false);
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -460,9 +462,14 @@ export default function Home() {
 
 	useEffect(() => {
 		let cancelled = false;
-		getChangelogs({ page: 1, pageSize: 3, sortBy: 'desc' }).then(res => {
-			if (!cancelled && res.error === null) setLatestUpdates(res.data!.items ?? []);
-		});
+		getChangelogs({ page: 1, pageSize: 3, sortBy: 'desc' })
+			.then(res => {
+				if (!cancelled && res.error === null) setLatestUpdates(res.data!.items ?? []);
+			})
+			.catch(() => {})
+			.finally(() => {
+				if (!cancelled) setLatestUpdatesLoading(false);
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -967,29 +974,17 @@ export default function Home() {
 				</div>
 			</div>
 
-			<div className="grid gap-4 md:grid-cols-3">
+			<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
 				<QuickCard
 					to={user?.whitelist_uuid ? `/stats/${user.whitelist_uuid}` : '/stats'}
 					icon={Analytics}
 					title="统计"
 					accentClass="bg-accent-soft text-accent-soft-foreground"
 					footer="查看完整统计"
+					loading={ownStatsLoading}
 				>
-					{ownStatsLoading ? (
-						<div className="grid grid-cols-3 gap-3">
-							{Array.from({ length: 3 }, (_, i) => (
-								<Skeleton key={i} className="h-12 rounded-lg" />
-							))}
-						</div>
-					) : ownStats ? (
-						<div className="grid grid-cols-3 gap-3">
-							<MiniStat label="游玩时长" value={formatPlaytime(ownStats.playtime)} />
-							<MiniStat
-								label="成就进度"
-								value={`${ownStats.advancement_progress.completed}/${ownStats.advancement_progress.total}`}
-							/>
-							<MiniStat label="最长连续在线" value={`${ownStats.join_streak} 天`} />
-						</div>
+					{ownStats ? (
+						<HomeStatsPreview stats={ownStats} />
 					) : (
 						<p className="text-sm text-muted">
 							{user?.whitelist_uuid ? '暂无统计数据，进入服务器后自动同步。' : '绑定游戏账号后即可查看。'}
@@ -1003,30 +998,11 @@ export default function Home() {
 					title="排行榜"
 					accentClass="bg-warning-soft text-warning-soft-foreground"
 					footer="查看排行榜"
+					loading={topPlayersLoading}
 				>
 					{topPlayers.length > 0 ? (
-						<div className="space-y-1.5">
-							{topPlayers.map((player, i) => (
-								<div key={player.uuid} className="flex items-center gap-2 text-sm">
-									<span className="w-5 text-xs font-medium text-muted">#{i + 1}</span>
-									<MinecraftAvatar
-										size="sm"
-										className="size-6"
-										player={player.uuid}
-										alt={player.player_name}
-										fallback={player.player_name.slice(0, 2)}
-										fallbackClassName="text-[10px]"
-									/>
-									<span className="min-w-0 flex-1 truncate">{player.player_name}</span>
-									<span className="shrink-0 text-xs font-medium tabular-nums">
-										{(player.value / (3600 * 20)).toFixed(1)}h
-									</span>
-								</div>
-							))}
-						</div>
-					) : (
-						<p className="text-sm text-muted">游戏时长、成就、探索、挖掘等多项指标</p>
-					)}
+						<LeaderboardPreview entries={topPlayers} />
+					) : null}
 				</QuickCard>
 
 				<QuickCard
@@ -1035,6 +1011,7 @@ export default function Home() {
 					title="更新日志"
 					accentClass="bg-success-soft text-success-soft-foreground"
 					footer="查看更新日志"
+					loading={latestUpdatesLoading}
 				>
 					{latestUpdates.length > 0 ? (
 						<div className="space-y-2">
@@ -1047,9 +1024,7 @@ export default function Home() {
 								</div>
 							))}
 						</div>
-					) : (
-						<p className="text-sm text-muted">新的更新内容会第一时间出现在这里。</p>
-					)}
+					) : null}
 				</QuickCard>
 			</div>
 

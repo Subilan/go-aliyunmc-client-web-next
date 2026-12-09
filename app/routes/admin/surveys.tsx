@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
 	Button,
-	Chip,
 	Label,
 	ListBox,
 	SearchField,
@@ -12,9 +11,11 @@ import {
 import { Link } from 'react-router';
 import { toast } from '~/utils/toast';
 import {
+	CheckIcon,
 	ClipboardListIcon,
 	PlusIcon,
-	RefreshCwIcon
+	RefreshCwIcon,
+	XIcon
 } from 'lucide-react';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
@@ -165,9 +166,9 @@ export default function AdminSurveysPage() {
 			setOriginal(result.data);
 			setDraft(draftFromDetail(result.data));
 			setHint(
-				result.data.current_version > 1
-					? `当前为第 ${result.data.current_version} 版；只有标题、简介或题目发生实际变化才会生成第 ${result.data.current_version + 1} 版。`
-					: '只有标题、简介或题目发生实际变化才会生成新版本；仅改设置不会升版本。'
+				result.data.versions.length > 1
+					? `当前版本发布于 ${Times.formatDate(result.data.current_version)}；只有标题、简介或题目发生实际变化才会生成新的发布时间戳版本。`
+					: '保存后版本号使用发布时间戳；只有标题、简介或题目发生实际变化才会生成新版本，仅改设置不会升版本。'
 			);
 		} else {
 			toast.danger(result.error);
@@ -367,12 +368,12 @@ export default function AdminSurveysPage() {
 									全部
 									<ListBox.ItemIndicator />
 								</ListBox.Item>
-								<ListBox.Item id="true" textValue="启用中">
-									启用中
+								<ListBox.Item id="true" textValue="启用">
+									启用
 									<ListBox.ItemIndicator />
 								</ListBox.Item>
-								<ListBox.Item id="false" textValue="已停用">
-									已停用
+								<ListBox.Item id="false" textValue="停用">
+									停用
 									<ListBox.ItemIndicator />
 								</ListBox.Item>
 							</ListBox>
@@ -385,12 +386,12 @@ export default function AdminSurveysPage() {
 						<Table.Content aria-label="问卷列表" className="min-w-[1080px]">
 							<Table.Header>
 								<Table.Column isRowHeader id="title">
-									问卷
+									问卷标题
 								</Table.Column>
 								<Table.Column id="visibility">可见范围</Table.Column>
 								<Table.Column id="skin">皮肤</Table.Column>
-								<Table.Column id="status">状态</Table.Column>
-								<Table.Column id="submissions">提交</Table.Column>
+								<Table.Column id="status">是否启用</Table.Column>
+								<Table.Column id="submissions">提交份数</Table.Column>
 								<Table.Column id="version">版本</Table.Column>
 								<Table.Column id="updated_at">更新</Table.Column>
 								<Table.Column id="actions">操作</Table.Column>
@@ -414,29 +415,12 @@ export default function AdminSurveysPage() {
 									rows.map(row => (
 										<Table.Row key={row.id} id={row.id}>
 											<Table.Cell>
-												<div className="min-w-0">
-													<div className="text-sm font-medium">{row.title}</div>
-													{row.description && (
-														<div className="mt-0.5 line-clamp-1 max-w-72 text-xs text-muted">
-															{row.description}
-														</div>
-													)}
-												</div>
+												<span className="text-sm">{row.title}</span>
 											</Table.Cell>
 											<Table.Cell>
-												<div className="flex flex-wrap items-center gap-1.5">
-													<Chip
-														size="sm"
-														variant="soft"
-														color={
-															row.visibility === 'public'
-																? 'accent'
-																: 'default'
-														}
-													>
-														{visibilityText(row.visibility)}
-													</Chip>
-												</div>
+												<span className="text-sm">
+													{visibilityText(row.visibility)}
+												</span>
 											</Table.Cell>
 											<Table.Cell>
 												<span className="text-sm">
@@ -444,22 +428,28 @@ export default function AdminSurveysPage() {
 												</span>
 											</Table.Cell>
 											<Table.Cell>
-												<Chip
-													size="sm"
-													variant="soft"
-													color={row.enabled ? 'success' : 'default'}
+												{row.enabled ? (
+													<CheckIcon
+														className="size-4 text-success"
+														aria-label="启用"
+													/>
+												) : (
+													<XIcon
+														className="size-4 text-danger"
+														aria-label="停用"
+													/>
+												)}
+											</Table.Cell>
+											<Table.Cell>
+												<span className="text-sm">{row.submission_count} 份</span>
+											</Table.Cell>
+											<Table.Cell>
+												<span
+													title={`Unix 毫秒时间戳：${row.version}`}
+													className="whitespace-nowrap text-sm"
 												>
-													{row.enabled ? '启用中' : '已停用'}
-												</Chip>
-											</Table.Cell>
-											<Table.Cell>
-												<span className="text-sm">
-													{row.submission_count} 份 · 每人最多{' '}
-													{row.max_submissions} 次
+													{Times.formatDate(row.version)}
 												</span>
-											</Table.Cell>
-											<Table.Cell>
-												<span className="text-sm">第 {row.version} 版</span>
 											</Table.Cell>
 											<Table.Cell>
 												<span

@@ -55,10 +55,12 @@ export interface SurveyDetail {
 	id: number;
 	title: string;
 	description: string;
-	/** 问卷当前最新版本。 */
+	/** 问卷当前最新版本的发布时间戳（Unix 毫秒）。 */
 	current_version: number;
-	/** 本响应内容对应的版本快照。 */
+	/** 本响应内容对应的版本快照发布时间戳（Unix 毫秒）。 */
 	version: number;
+	/** 全部版本发布时间戳（Unix 毫秒），最新在前。 */
+	versions: number[];
 	visibility: SurveyVisibility;
 	max_submissions: number;
 	enabled: boolean;

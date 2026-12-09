@@ -6,6 +6,8 @@ export const SurveySessionContext = createContext<{
 	onLoggedOut?: () => void;
 	/** 公开问卷无需登录：退出登录后留在本页。 */
 	logoutStays?: boolean;
+	/** 身份查询是否完成；完成后才能可靠区分游客与登录用户。 */
+	identityReady?: boolean;
 }>({});
 
 /**

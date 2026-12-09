@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import SurveyIdentityBanner from '~/components/survey/survey-identity-banner';
 import SurveyNavbar from '~/components/survey/survey-navbar';
 import Footer from '~/footer';
 
@@ -6,10 +7,16 @@ import Footer from '~/footer';
  * 公开页外壳：页头 + 内容区 + 页脚，不要求登录。
  * 页头是问卷 shared navbar：首页是站内导航项，右侧展示当前身份。
  */
-export default function PublicShell(props: { section?: string; children: ReactNode }) {
+export default function PublicShell(props: {
+	section?: string;
+	/** 公开问卷在页头下方展示当前填写身份。 */
+	showIdentityBanner?: boolean;
+	children: ReactNode;
+}) {
 	return (
 		<div className="flex min-h-dvh flex-col bg-background">
 			<SurveyNavbar section={props.section} />
+			{props.showIdentityBanner && <SurveyIdentityBanner />}
 
 			<main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
 				{props.children}

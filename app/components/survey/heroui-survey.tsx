@@ -273,7 +273,7 @@ export function HerouiSurveyOutcome(props: {
   const copy = surveyOutcomeCopy(props.fill, props.created);
 
   return (
-    <PublicShell>
+    <PublicShell showIdentityBanner={props.fill?.visibility === "public"}>
       <EmptyState
         icon={CheckCircle2Icon}
         iconClassName="bg-success-soft text-success-soft-foreground"
@@ -301,7 +301,7 @@ export function HerouiSurveyForm(props: {
   const { fill, answers, errors, onChange, onValidate, onSubmit, submitting } = props;
 
   return (
-    <PublicShell>
+    <PublicShell showIdentityBanner={fill.visibility === "public"}>
       <section className="space-y-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">

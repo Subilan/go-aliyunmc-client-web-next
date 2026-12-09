@@ -69,6 +69,7 @@ export default function SurveyFillPage() {
 	const [submitting, setSubmitting] = useState(false);
 	const [created, setCreated] = useState<SurveySubmissionCreated | null>(null);
 	const [viewer, setViewer] = useState<User | null>(null);
+	const [identityReady, setIdentityReady] = useState(false);
 	const hasUnsubmittedAnswers =
 		state === 'ready' && fill !== null && countAnswered(fill.questions, answers) > 0;
 
@@ -126,7 +127,9 @@ export default function SurveyFillPage() {
 	useEffect(() => {
 		let active = true;
 		Auth.getUser({ skipAuthRedirect: true }).then(user => {
-			if (active) setViewer(user);
+			if (!active) return;
+			setViewer(user);
+			setIdentityReady(true);
 		});
 		return () => {
 			active = false;
@@ -230,7 +233,8 @@ export default function SurveyFillPage() {
 		<SurveySessionContext.Provider
 			value={{
 				onLoggedOut: () => setViewer(null),
-				logoutStays: fill?.visibility === 'public'
+				logoutStays: fill?.visibility === 'public',
+				identityReady
 			}}
 		>
 			<UserContext.Provider value={viewer}>{content}</UserContext.Provider>

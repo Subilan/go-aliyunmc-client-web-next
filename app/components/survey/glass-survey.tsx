@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Footer from "~/footer";
 import { BackToCenterContent } from "~/components/survey/back-to-center";
+import SurveyIdentityBanner from "~/components/survey/survey-identity-banner";
 import SurveyNavbar from "~/components/survey/survey-navbar";
 import {
   applyOptionsChange,
@@ -40,7 +41,11 @@ const FOCUS_RING =
   "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#ffc75e]/70 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-[#0b1015]";
 
 /** 玻璃皮肤的外壳：深色画布、页头与共享页脚。 */
-function GlassScaffold(props: { children: ReactNode; bottomSlot?: ReactNode }) {
+function GlassScaffold(props: {
+  children: ReactNode;
+  bottomSlot?: ReactNode;
+  showIdentityBanner?: boolean;
+}) {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-clip bg-[#0b1015] text-[#edf1f5]">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
@@ -61,6 +66,7 @@ function GlassScaffold(props: { children: ReactNode; bottomSlot?: ReactNode }) {
         ]}
         bottomSlot={props.bottomSlot}
       />
+      {props.showIdentityBanner && <SurveyIdentityBanner tone="glass" />}
 
       <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:pt-10">
         {props.children}
@@ -366,6 +372,7 @@ export function GlassSurveyForm(props: {
 
   return (
     <GlassScaffold
+      showIdentityBanner={fill.visibility === "public"}
       bottomSlot={
         <Progress answered={answered} total={fill.questions.length} />
       }
@@ -410,7 +417,7 @@ export function GlassSurveyOutcome(props: {
   const copy = surveyOutcomeCopy(props.fill, props.created);
 
   return (
-    <GlassScaffold>
+    <GlassScaffold showIdentityBanner={props.fill?.visibility === "public"}>
       <div className="flex min-h-[52vh] flex-col items-center justify-center text-center">
         <span className="grid size-16 place-items-center rounded-full border border-[#8fe3b0]/30 bg-[#8fe3b0]/10 text-[#a9f0c4]">
           <CheckCircle2Icon className="size-8" />

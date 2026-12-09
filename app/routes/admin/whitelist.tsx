@@ -1,11 +1,20 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Button, Chip, Label, ListBox, SearchField, Select, Table } from '@heroui/react';
+import {
+	Button,
+	Chip,
+	Label,
+	ListBox,
+	SearchField,
+	Select,
+	Table
+} from '@heroui/react';
 import { toast } from '~/utils/toast';
 import { BanIcon, PlusIcon, PowerIcon, RefreshCwIcon, UserCheckIcon } from 'lucide-react';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import { PaginationBar, TableSkeletonRows } from '~/components/admin/admin-ui';
 import { Form } from '~/components/form/Form';
 import { PermissionsContext } from '~/contexts/permissions';
@@ -152,7 +161,7 @@ export default function AdminWhitelistPage() {
 				}
 				actions={
 					<>
-						<Button
+						<LoadingButton
 							variant="secondary"
 							onPress={async () => {
 								setRefreshing(true);
@@ -160,10 +169,11 @@ export default function AdminWhitelistPage() {
 								setRefreshing(false);
 							}}
 							isDisabled={refreshing}
+							isPending={refreshing}
+							leadingIcon={<RefreshCwIcon className="size-4" />}
 						>
-							<RefreshCwIcon className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
 							刷新
-						</Button>
+						</LoadingButton>
 						{canManage && (
 							<Button onPress={openAddDialog}>
 								<PlusIcon className="size-4" />
@@ -305,19 +315,19 @@ export default function AdminWhitelistPage() {
 														</span>
 													)
 												) : canManage ? (
-													<Button
+													<LoadingButton
 														size="sm"
 														variant="secondary"
 														onPress={() => handleEnable(entry)}
 														isPending={enablingId === entry.id}
+														leadingIcon={<PowerIcon className="size-3.5" />}
 														isDisabled={
 															enablingId !== null &&
 															enablingId !== entry.id
 														}
 													>
-														<PowerIcon className="size-3.5" />
 														启用
-													</Button>
+													</LoadingButton>
 												) : (
 													<span className="text-xs text-muted">
 														权限不足
@@ -356,13 +366,13 @@ export default function AdminWhitelistPage() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							type="submit"
 							form="admin-add-whitelist-form"
 							isPending={addLoading}
 						>
 							添加
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>
@@ -412,13 +422,13 @@ export default function AdminWhitelistPage() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							variant="danger"
 							onPress={handleDeactivate}
 							isPending={deactivateLoading}
 						>
 							停用
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>

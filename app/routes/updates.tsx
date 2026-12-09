@@ -7,6 +7,7 @@ import { Megaphone } from 'pixelarticons/react/Megaphone.js';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import { Req } from '~/utils/requests/Req';
 import {
 	categoryText,
@@ -193,14 +194,15 @@ export default function Updates() {
 					</>
 				}
 				actions={
-					<Button
+					<LoadingButton
 						variant="secondary"
 						onPress={() => fetchPage(1)}
+						leadingIcon={<RefreshCwIcon className="size-4" />}
 						isDisabled={loading}
+						isPending={loading}
 					>
-						<RefreshCwIcon className={loading ? 'size-4 animate-spin' : 'size-4'} />
 						刷新
-					</Button>
+					</LoadingButton>
 				}
 			/>
 
@@ -285,13 +287,13 @@ export default function Updates() {
 
 					{hasMore && (
 						<div className="flex justify-center">
-							<Button
+							<LoadingButton
 								variant="secondary"
 								onPress={() => fetchPage(page + 1)}
 								isPending={loadingMore}
 							>
-								{loadingMore ? '加载中…' : '加载更多'}
-							</Button>
+								加载更多
+							</LoadingButton>
 						</div>
 					)}
 				</div>

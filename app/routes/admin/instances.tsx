@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import PageHeader from '~/components/page-header';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import { AdminStat, SectionCard } from '~/components/admin/admin-ui';
 import TaskProgressDialog from '~/components/admin/task-progress-dialog';
 import { taskTypeLabel } from '~/components/admin/task-bits';
@@ -411,14 +412,15 @@ export default function AdminInstancesPage() {
 					</>
 				}
 				actions={
-					<Button
+					<LoadingButton
 						variant="secondary"
 						onPress={() => refreshAll()}
 						isDisabled={refreshing}
+						isPending={refreshing}
+						leadingIcon={<RefreshCwIcon className="size-4" />}
 					>
-						<RefreshCwIcon className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
 						刷新
-					</Button>
+					</LoadingButton>
 				}
 			/>
 
@@ -524,10 +526,11 @@ export default function AdminInstancesPage() {
 							instance && (
 								<>
 									{!instance.isDeployed && (
-										<Button
+										<LoadingButton
 											size="sm"
 											variant="secondary"
 											onPress={() => runTask('deploy')}
+											leadingIcon={<UploadCloudIcon className="size-4" />}
 											isDisabled={
 												!canTriggerTasks ||
 												action !== null ||
@@ -535,31 +538,30 @@ export default function AdminInstancesPage() {
 											}
 											isPending={action === 'deploy'}
 										>
-											<UploadCloudIcon className="size-4" />
 											部署环境
-										</Button>
+										</LoadingButton>
 									)}
 									{instanceStatus === 'Stopped' && (
-										<Button
+										<LoadingButton
 											size="sm"
 											onPress={handleStartInstance}
+											leadingIcon={<PowerIcon className="size-4" />}
 											isDisabled={action !== null}
 											isPending={action === 'start_instance'}
 										>
-											<PowerIcon className="size-4" />
 											开启实例
-										</Button>
+										</LoadingButton>
 									)}
 									{instanceReady && !serverOnline && (
-										<Button
+										<LoadingButton
 											size="sm"
 											onPress={() => runTask('start_server')}
+											leadingIcon={<PlayIcon className="size-4" />}
 											isDisabled={!canTriggerTasks || action !== null}
 											isPending={action === 'start_server'}
 										>
-											<PlayIcon className="size-4" />
 											启动服务器
-										</Button>
+										</LoadingButton>
 									)}
 									{serverOnline && (
 										<Button
@@ -645,14 +647,14 @@ export default function AdminInstancesPage() {
 								<p className="text-sm text-muted">
 									当前没有活跃实例。创建实例会自动选择最优规格并申请公网 IP。
 								</p>
-								<Button
+								<LoadingButton
 									onPress={() => runTask('create_instance')}
+									leadingIcon={<ServerIcon className="size-4" />}
 									isDisabled={!canTriggerTasks || action !== null}
 									isPending={action === 'create_instance'}
 								>
-									<ServerIcon className="size-4" />
 									创建实例
-								</Button>
+								</LoadingButton>
 							</div>
 						)}
 					</SectionCard>
@@ -719,7 +721,7 @@ export default function AdminInstancesPage() {
 								>
 									设置倒计时
 								</Button>
-								<Button
+								<LoadingButton
 									size="sm"
 									variant="tertiary"
 									onPress={() =>
@@ -733,9 +735,9 @@ export default function AdminInstancesPage() {
 									isPending={countdownAction === 'reset'}
 								>
 									重置
-								</Button>
+								</LoadingButton>
 								{countdownStatus === 'paused' ? (
-									<Button
+									<LoadingButton
 										size="sm"
 										variant="tertiary"
 										onPress={() =>
@@ -749,9 +751,9 @@ export default function AdminInstancesPage() {
 										isPending={countdownAction === 'resume'}
 									>
 										继续
-									</Button>
+									</LoadingButton>
 								) : (
-									<Button
+									<LoadingButton
 										size="sm"
 										variant="tertiary"
 										onPress={() =>
@@ -768,7 +770,7 @@ export default function AdminInstancesPage() {
 										isPending={countdownAction === 'pause'}
 									>
 										暂停
-									</Button>
+									</LoadingButton>
 								)}
 							</div>
 							{playerCount > 0 && (
@@ -784,9 +786,10 @@ export default function AdminInstancesPage() {
 					title="维护操作"
 				>
 					<div className="flex flex-wrap gap-2">
-						<Button
+						<LoadingButton
 							variant="secondary"
 							onPress={() => runTask('backup')}
+							leadingIcon={<DatabaseBackupIcon className="size-4" />}
 							isDisabled={
 								!canRunBackup ||
 								!canTriggerTasks ||
@@ -795,12 +798,12 @@ export default function AdminInstancesPage() {
 							}
 							isPending={action === 'backup'}
 						>
-							<DatabaseBackupIcon className="size-4" />
 							立即备份
-						</Button>
-						<Button
+						</LoadingButton>
+						<LoadingButton
 							variant="secondary"
 							onPress={() => runTask('archive')}
+							leadingIcon={<ArchiveIcon className="size-4" />}
 							isDisabled={
 								!canRunArchive ||
 								!canTriggerTasks ||
@@ -809,9 +812,8 @@ export default function AdminInstancesPage() {
 							}
 							isPending={action === 'archive'}
 						>
-							<ArchiveIcon className="size-4" />
 							执行归档
-						</Button>
+						</LoadingButton>
 						<Button
 							variant="danger"
 							onPress={() =>
@@ -933,12 +935,12 @@ export default function AdminInstancesPage() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							onPress={handleSetCountdown}
 							isPending={countdownAction === 'set'}
 						>
 							开始倒计时
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>
@@ -995,13 +997,13 @@ export default function AdminInstancesPage() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							variant={confirm?.danger ? 'danger' : undefined}
 							onPress={handleConfirm}
 							isPending={confirmLoading}
 						>
 							{confirm?.confirmText}
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			/>

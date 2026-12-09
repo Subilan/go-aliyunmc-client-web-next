@@ -22,6 +22,7 @@ import {
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import { PaginationBar, TableSkeletonRows } from '~/components/admin/admin-ui';
 import { Form } from '~/components/form/Form';
 import { UserContext } from '~/contexts/user';
@@ -281,7 +282,7 @@ export default function AdminUsersPage() {
 				}
 				actions={
 					<>
-						<Button
+						<LoadingButton
 							variant="secondary"
 							onPress={async () => {
 								setRefreshing(true);
@@ -289,12 +290,11 @@ export default function AdminUsersPage() {
 								setRefreshing(false);
 							}}
 							isDisabled={refreshing}
+							isPending={refreshing}
+							leadingIcon={<RefreshCwIcon className="size-4" />}
 						>
-							<RefreshCwIcon
-								className={refreshing ? 'size-4 animate-spin' : 'size-4'}
-							/>
 							刷新
-						</Button>
+						</LoadingButton>
 						{canCreateUser && (
 							<Button onPress={openCreateDialog}>
 								<PlusIcon className="size-4" />
@@ -536,13 +536,13 @@ export default function AdminUsersPage() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							type="submit"
 							form="admin-create-user-form"
 							isPending={createLoading}
 						>
 							创建
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>
@@ -627,7 +627,7 @@ export default function AdminUsersPage() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							onPress={handleRoleChange}
 							isPending={roleLoading}
 							isDisabled={
@@ -636,7 +636,7 @@ export default function AdminUsersPage() {
 							}
 						>
 							保存
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>
@@ -684,13 +684,13 @@ export default function AdminUsersPage() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							variant={confirm?.danger ? 'danger' : undefined}
 							onPress={handleConfirm}
 							isPending={confirmLoading}
 						>
 							{confirm?.confirmText}
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			/>

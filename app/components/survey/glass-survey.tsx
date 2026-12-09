@@ -10,6 +10,7 @@ import {
   ShieldAlertIcon,
 } from "lucide-react";
 import Footer from "~/footer";
+import LoadingButton from "~/components/loading-button";
 import { BackToCenterContent } from "~/components/survey/back-to-center";
 import SurveyIdentityBanner from "~/components/survey/survey-identity-banner";
 import SurveyNavbar from "~/components/survey/survey-navbar";
@@ -375,15 +376,15 @@ export function GlassSurveyForm(props: {
       </div>
 
       <div className="mt-8 flex justify-end">
-        <Button
+        <LoadingButton
           size="lg"
           isPending={submitting}
           onPress={onSubmit}
           className="[--button-bg:white] [--button-bg-hover:rgba(255,255,255,0.9)] [--button-bg-pressed:rgba(255,255,255,0.8)] [--button-fg:#14161b]"
         >
-          {submitting ? "提交中…" : "提交问卷"}
+          提交问卷
           <ArrowRightIcon />
-        </Button>
+        </LoadingButton>
       </div>
     </GlassScaffold>
   );

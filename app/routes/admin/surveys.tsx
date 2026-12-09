@@ -20,6 +20,7 @@ import {
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import { PaginationBar, TableSkeletonRows } from '~/components/admin/admin-ui';
 import SurveyEditor, {
 	createEmptyDraft,
@@ -315,7 +316,7 @@ export default function AdminSurveysPage() {
 				}
 				actions={
 					<>
-						<Button
+						<LoadingButton
 							variant="secondary"
 							onPress={async () => {
 								setRefreshing(true);
@@ -323,10 +324,11 @@ export default function AdminSurveysPage() {
 								setRefreshing(false);
 							}}
 							isDisabled={refreshing}
+							isPending={refreshing}
+							leadingIcon={<RefreshCwIcon className="size-4" />}
 						>
-							<RefreshCwIcon className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
 							刷新
-						</Button>
+						</LoadingButton>
 						<Button onPress={openCreate}>
 							<PlusIcon className="size-4" />
 							新建问卷
@@ -539,13 +541,13 @@ export default function AdminSurveysPage() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							onPress={() => void handleSave()}
 							isPending={saving}
 							isDisabled={editorLoading}
 						>
 							{editorMode === 'create' ? '创建问卷' : '保存修改'}
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>
@@ -583,13 +585,13 @@ export default function AdminSurveysPage() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							variant="danger"
 							onPress={() => void handleDelete()}
 							isPending={deleteLoading}
 						>
 							删除
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>

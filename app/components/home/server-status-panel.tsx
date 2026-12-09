@@ -1,7 +1,8 @@
 import { type Ref } from 'react';
-import { Button, Skeleton, Spinner } from '@heroui/react';
+import { Skeleton, Spinner } from '@heroui/react';
 import { RefreshCwIcon, WifiOffIcon } from 'lucide-react';
 import PlayerCountChart, { type PlayerCountChartPoint } from '~/components/player-count-chart';
+import LoadingButton from '~/components/loading-button';
 import type { Instance } from '~/types/Instance';
 
 const toneDot: Record<string, string> = {
@@ -67,16 +68,16 @@ export default function ServerStatusPanel(props: ServerStatusPanelProps) {
 						)}
 					</div>
 					<div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-						<Button
+						<LoadingButton
 							size="sm"
 							variant="tertiary"
 							isIconOnly
 							onPress={props.onRefresh}
 							isDisabled={props.refreshing}
+							isPending={props.refreshing}
+							leadingIcon={<RefreshCwIcon className="size-4" />}
 							aria-label="刷新状态，重新获取服务器与实例状态"
-						>
-							<RefreshCwIcon className={props.refreshing ? 'size-4 animate-spin' : 'size-4'} />
-						</Button>
+						/>
 					</div>
 				</div>
 

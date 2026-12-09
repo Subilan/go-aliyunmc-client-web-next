@@ -6,6 +6,7 @@ import {
 	XCircleIcon
 } from 'lucide-react';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import type { Instance } from '~/types/Instance';
 
 export type LaunchMode = 'oneclick' | 'start_server' | 'deploy' | 'start_instance';
@@ -169,10 +170,13 @@ export default function LaunchDialog(props: LaunchDialogProps) {
 						<Button variant="tertiary" onPress={() => props.onOpenChange(false)}>
 							取消
 						</Button>
-						<Button onPress={props.onConfirm} isPending={props.launching}>
-							{!props.launching && <PlayIcon className="size-4" />}
+						<LoadingButton
+							onPress={props.onConfirm}
+							isPending={props.launching}
+							leadingIcon={<PlayIcon className="size-4" />}
+						>
 							{copy.button}
-						</Button>
+						</LoadingButton>
 					</>
 				) : (
 					<Button variant="secondary" onPress={() => props.onOpenChange(false)}>

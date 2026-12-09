@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { BackToCenterContent } from "~/components/survey/back-to-center";
 import EmptyState from "~/components/empty-state";
+import LoadingButton from "~/components/loading-button";
 import PublicShell from "~/components/public-shell";
 import {
   applyOptionsChange,
@@ -342,10 +343,10 @@ export function HerouiSurveyForm(props: {
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-          <Button onPress={onSubmit} isPending={submitting} size="lg">
+          <LoadingButton onPress={onSubmit} isPending={submitting} size="lg">
             提交问卷
             <ArrowRightIcon />
-          </Button>
+          </LoadingButton>
         </div>
       </section>
     </PublicShell>

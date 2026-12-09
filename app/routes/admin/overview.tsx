@@ -12,6 +12,7 @@ import {
 	WalletIcon
 } from 'lucide-react';
 import PageHeader from '~/components/page-header';
+import LoadingButton from '~/components/loading-button';
 import { AdminStat, SectionCard } from '~/components/admin/admin-ui';
 import { TaskStatusChip, taskDurationSeconds, taskTypeLabel } from '~/components/admin/task-bits';
 import type { Instance } from '~/types/Instance';
@@ -194,14 +195,15 @@ export default function AdminOverviewPage() {
 					</>
 				}
 				actions={
-					<Button
+					<LoadingButton
 						variant="secondary"
 						onPress={() => refresh()}
 						isDisabled={refreshing}
+						isPending={refreshing}
+						leadingIcon={<RefreshCwIcon className="size-4" />}
 					>
-						<RefreshCwIcon className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
 						刷新
-					</Button>
+					</LoadingButton>
 				}
 			/>
 

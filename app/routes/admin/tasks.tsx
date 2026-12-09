@@ -21,6 +21,7 @@ import {
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import { AdminStat, PaginationBar, SectionCard, TableSkeletonRows } from '~/components/admin/admin-ui';
 import {
 	TaskStatusChip,
@@ -212,14 +213,15 @@ export default function AdminTasksPage() {
 					</>
 				}
 				actions={
-					<Button
+					<LoadingButton
 						variant="secondary"
 						onPress={() => refreshAll()}
 						isDisabled={refreshing}
+						isPending={refreshing}
+						leadingIcon={<RefreshCwIcon className="size-4" />}
 					>
-						<RefreshCwIcon className={refreshing ? 'size-4 animate-spin' : 'size-4'} />
 						刷新
-					</Button>
+					</LoadingButton>
 				}
 			/>
 
@@ -267,17 +269,16 @@ export default function AdminTasksPage() {
 					title="正在执行"
 					description="每 15 秒自动刷新一次，也可以手动刷新。"
 					actions={
-						<Button
+						<LoadingButton
 							size="sm"
 							variant="tertiary"
 							onPress={fetchRunning}
 							isDisabled={runningLoading}
+							isPending={runningLoading}
+							leadingIcon={<RefreshCwIcon className="size-4" />}
 						>
-							<RefreshCwIcon
-								className={runningLoading ? 'size-4 animate-spin' : 'size-4'}
-							/>
 							刷新
-						</Button>
+						</LoadingButton>
 					}
 				>
 					{runningTasks.length === 0 ? (
@@ -566,13 +567,13 @@ export default function AdminTasksPage() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							variant="danger"
 							onPress={handleInterrupt}
 							isPending={interruptLoading}
 						>
 							中止任务
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			/>

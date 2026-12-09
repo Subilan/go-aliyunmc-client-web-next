@@ -1,7 +1,15 @@
 import { Fragment, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { MetaArgs } from 'react-router';
-import { Avatar, Button, Card, Chip, Input, ListBox, Select } from '@heroui/react';
+import {
+	Avatar,
+	Button,
+	Card,
+	Chip,
+	Input,
+	ListBox,
+	Select
+} from '@heroui/react';
 import {
 	MessageCircleIcon,
 	SendIcon,
@@ -13,6 +21,7 @@ import { MessageText } from 'pixelarticons/react/MessageText.js';
 import PageHeader from '~/components/page-header';
 import BindAccountEmptyState from '~/components/bind-account-empty-state';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import PreferenceSwitch from '~/components/preference-switch';
 import EmptyState from '~/components/empty-state';
 import { UserContext } from '~/contexts/user';
@@ -313,14 +322,15 @@ export default function WebChat() {
 					uuid ? (
 						<>
 							{!connected && (
-								<Button
+								<LoadingButton
 									size="sm"
 									variant="tertiary"
 									onPress={connect}
 									isDisabled={connecting}
+									isPending={connecting}
 								>
 									重连
-								</Button>
+								</LoadingButton>
 							)}
 							<Button
 								isIconOnly
@@ -348,9 +358,14 @@ export default function WebChat() {
 									title="连接已断开"
 									description="请检查网络后重新连接。"
 									action={
-										<Button size="sm" variant="secondary" onPress={connect}>
+										<LoadingButton
+											size="sm"
+											variant="secondary"
+											onPress={connect}
+											isPending={connecting}
+										>
 											重新连接
-										</Button>
+										</LoadingButton>
 									}
 									className="h-full border-0 bg-transparent py-0"
 								/>

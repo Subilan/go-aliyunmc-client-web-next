@@ -22,6 +22,7 @@ import {
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import { PaginationBar, SectionCard } from '~/components/admin/admin-ui';
 import {
 	categoryText,
@@ -183,7 +184,7 @@ export default function AdminChangelogsPage() {
 				}
 				actions={
 					<>
-						<Button
+						<LoadingButton
 							variant="secondary"
 							onPress={async () => {
 								setRefreshing(true);
@@ -191,12 +192,11 @@ export default function AdminChangelogsPage() {
 								setRefreshing(false);
 							}}
 							isDisabled={refreshing}
+							isPending={refreshing}
+							leadingIcon={<RefreshCwIcon className="size-4" />}
 						>
-							<RefreshCwIcon
-								className={refreshing ? 'size-4 animate-spin' : 'size-4'}
-							/>
 							刷新
-						</Button>
+						</LoadingButton>
 						<Button onPress={openCreate}>
 							<PlusIcon className="size-4" />
 							新建更新日志
@@ -342,9 +342,9 @@ export default function AdminChangelogsPage() {
 						>
 							取消
 						</Button>
-						<Button onPress={handleSave} isPending={saving}>
+						<LoadingButton onPress={handleSave} isPending={saving}>
 							{editor.mode === 'create' ? '发布' : '保存'}
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>
@@ -447,9 +447,9 @@ export default function AdminChangelogsPage() {
 						>
 							取消
 						</Button>
-						<Button variant="danger" onPress={handleDelete} isPending={deleteLoading}>
+						<LoadingButton variant="danger" onPress={handleDelete} isPending={deleteLoading}>
 							删除
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			/>

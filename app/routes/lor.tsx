@@ -18,6 +18,7 @@ import { navigate } from '~/utils/navigate';
 import { resetLoginRedirect, setLoginRedirecting } from '~/utils/requests';
 import { Req } from '~/utils/requests/Req';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 
 export interface LoginPayload {
 	username: string;
@@ -209,9 +210,9 @@ function LoginForm({ setRegister }: { setRegister: () => void }) {
 				/>
 			</form>
 			<div className="mt-5 flex flex-col gap-2">
-				<Button type="submit" form="loginForm" fullWidth size="lg" isPending={loading}>
+				<LoadingButton type="submit" form="loginForm" fullWidth size="lg" isPending={loading}>
 					登录
-				</Button>
+				</LoadingButton>
 				<Button variant="ghost" fullWidth onPress={setRegister}>
 					还没有账号？注册
 				</Button>
@@ -275,9 +276,15 @@ function RegisterForm({ setLogin }: { setLogin: () => void }) {
 				/>
 			</form>
 			<div className="mt-5 flex flex-col gap-2">
-				<Button type="submit" form="registerForm" fullWidth size="lg" isPending={loading}>
+				<LoadingButton
+					type="submit"
+					form="registerForm"
+					fullWidth
+					size="lg"
+					isPending={loading}
+				>
 					创建账号
-				</Button>
+				</LoadingButton>
 				<Button variant="ghost" fullWidth onPress={setLogin}>
 					已经有账号？登录
 				</Button>

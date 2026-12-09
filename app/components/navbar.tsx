@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ExternalLink } from 'pixelarticons/react/ExternalLink.js';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import ThemeToggle from '~/components/theme-toggle';
 import { UserContext } from '~/contexts/user';
 import { Auth } from '~/utils/auth';
@@ -406,9 +407,13 @@ export function Navbar(props: NavbarProps) {
 							>
 								取消
 							</Button>
-							<Button variant="danger" onPress={handleLogout} isPending={loggingOut}>
+							<LoadingButton
+								variant="danger"
+								onPress={handleLogout}
+								isPending={loggingOut}
+							>
 								退出登录
-							</Button>
+							</LoadingButton>
 						</>
 					}
 				/>

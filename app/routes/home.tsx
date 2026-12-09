@@ -37,6 +37,7 @@ import { clearLaunchState, loadLaunchState, saveLaunchState } from '~/utils/laun
 import { computeLaunchPercent } from '~/utils/launch-progress';
 import type { PlayerCountChartPoint } from '~/components/player-count-chart';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
+import LoadingButton from '~/components/loading-button';
 import ServerStatusPanel from '~/components/home/server-status-panel';
 import TypewriterText from '~/components/typewriter-text';
 import {
@@ -928,22 +929,21 @@ export default function Home() {
 										</div>
 									) : hero.kind === 'waiting' ? (
 										<div className="mt-7 flex flex-wrap items-center gap-2.5">
-											<Button size="lg" isDisabled>
-												<PlayIcon className="size-4" />
+											<LoadingButton size="lg" isDisabled isPending>
 												{instanceStatusFact === 'Stopping' ? '实例关闭中' : '实例启动中'}
-											</Button>
+											</LoadingButton>
 										</div>
 									) : (
 										<div className="mt-7 flex flex-wrap items-center gap-2.5">
-											<Button
+											<LoadingButton
 												size="lg"
 												onPress={openLaunchDialog}
+												leadingIcon={<PlayIcon className="size-4" />}
 												isDisabled={primaryDisabled}
 												isPending={launchTriggering}
 											>
-												<PlayIcon className="size-4" />
 												启动游戏
-											</Button>
+											</LoadingButton>
 										</div>
 									)}
 								</>

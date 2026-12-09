@@ -37,6 +37,7 @@ import { Form } from '~/components/form/Form';
 import { Times } from '~/utils/times';
 import { navigate } from '~/utils/navigate';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 
 // 论坛没有独立注册页：首次用当前账号登录即开通论坛账号。
 const FORUM_URL = 'https://moon.seatide.net';
@@ -463,13 +464,13 @@ export default function Profile() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							onPress={() => passwordFormRef.current?.requestSubmit()}
 							isPending={loading}
 							isDisabled={loading}
 						>
 							确认修改
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>
@@ -528,9 +529,13 @@ export default function Profile() {
 						>
 							取消
 						</Button>
-						<Button variant="danger" onPress={onDeleteAccount} isPending={deleteLoading}>
+						<LoadingButton
+							variant="danger"
+							onPress={onDeleteAccount}
+							isPending={deleteLoading}
+						>
 							确认删除
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>
@@ -561,13 +566,13 @@ export default function Profile() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							onPress={onBindWhitelist}
 							isPending={bindLoading}
 							isDisabled={bindLoading || !whitelistName.trim()}
 						>
 							确认绑定
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>
@@ -597,9 +602,13 @@ export default function Profile() {
 						>
 							取消
 						</Button>
-						<Button variant="danger" onPress={onUnbindWhitelist} isPending={unbindLoading}>
+						<LoadingButton
+							variant="danger"
+							onPress={onUnbindWhitelist}
+							isPending={unbindLoading}
+						>
 							确认解绑
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>
@@ -623,7 +632,7 @@ export default function Profile() {
 						>
 							取消
 						</Button>
-						<Button
+						<LoadingButton
 							onPress={onSaveNickname}
 							isPending={nicknameSaving}
 							isDisabled={
@@ -632,7 +641,7 @@ export default function Profile() {
 							}
 						>
 							保存
-						</Button>
+						</LoadingButton>
 					</>
 				}
 			>

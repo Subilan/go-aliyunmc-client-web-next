@@ -11,7 +11,7 @@ import {
 	TextArea,
 	TextField
 } from '@heroui/react';
-import { PlusIcon, Trash2Icon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import {
 	DEFAULT_TEXT_MAX_LENGTH,
 	DEFAULT_TEXT_MIN_LENGTH,
@@ -239,6 +239,15 @@ export default function SurveyEditor(props: {
 		});
 	};
 
+	const moveQuestion = (index: number, offset: -1 | 1) => {
+		const target = index + offset;
+		if (target < 0 || target >= draft.questions.length) return;
+
+		const questions = [...draft.questions];
+		[questions[index], questions[target]] = [questions[target], questions[index]];
+		onChange({ ...draft, questions });
+	};
+
 	return (
 		<div className="flex flex-col gap-4">
 			<TextField fullWidth isDisabled={disabled}>
@@ -348,7 +357,7 @@ export default function SurveyEditor(props: {
 				</Switch.Content>
 			</Switch>
 
-			<div className="mt-2 flex items-center justify-between gap-2">
+			<div className="sticky top-0 z-10 -mx-1 mt-2 flex items-center justify-between gap-2 rounded-xl bg-overlay/95 px-1 py-2 backdrop-blur-sm">
 				<h3 className="text-sm font-semibold text-muted">
 					题目 · 共 {draft.questions.length} 道
 				</h3>
@@ -384,22 +393,44 @@ export default function SurveyEditor(props: {
 										{questionTypeText(question.type)}
 									</Chip>
 								</div>
-								<Button
-									size="sm"
-									variant="ghost"
-									onPress={() =>
-										onChange({
-											...draft,
-											questions: draft.questions.filter(
-												(_, i) => i !== questionIndex
-											)
-										})
-									}
-									isDisabled={disabled || draft.questions.length <= 1}
-								>
-									<Trash2Icon className="size-3.5" />
-									删除题目
-								</Button>
+								<div className="flex items-center gap-1">
+									<Button
+										isIconOnly
+										size="sm"
+										variant="ghost"
+										aria-label={`上移第 ${questionIndex + 1} 题`}
+										onPress={() => moveQuestion(questionIndex, -1)}
+										isDisabled={disabled || questionIndex === 0}
+									>
+										<ArrowUpIcon className="size-3.5" />
+									</Button>
+									<Button
+										isIconOnly
+										size="sm"
+										variant="ghost"
+										aria-label={`下移第 ${questionIndex + 1} 题`}
+										onPress={() => moveQuestion(questionIndex, 1)}
+										isDisabled={disabled || questionIndex === draft.questions.length - 1}
+									>
+										<ArrowDownIcon className="size-3.5" />
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										onPress={() =>
+											onChange({
+												...draft,
+												questions: draft.questions.filter(
+													(_, i) => i !== questionIndex
+												)
+											})
+										}
+										isDisabled={disabled || draft.questions.length <= 1}
+									>
+										<Trash2Icon className="size-3.5" />
+										删除题目
+									</Button>
+								</div>
 							</div>
 
 							<div className="grid gap-3 sm:grid-cols-[1fr_auto]">
@@ -589,7 +620,11 @@ export default function SurveyEditor(props: {
 							{question.type !== 'text' && (
 								<div className="flex flex-col gap-2">
 									<span className="text-xs text-muted">
-										选项（至少 2 个；「其它」必须补充文本，「互斥」与其他选项不可同选）
+										选项（至少 2 个；「其它」必须补充文本
+										{question.type === 'multiple'
+											? '，「互斥」与其他选项不可同选'
+											: ''}
+										）
 									</span>
 									{question.options.map((option, optionIndex) => (
 										<div
@@ -632,24 +667,26 @@ export default function SurveyEditor(props: {
 												</Switch.Content>
 											</Switch>
 
-											<Switch
-												isSelected={option.exclusive}
-												onChange={exclusive =>
-													updateOption(questionIndex, optionIndex, {
-														...option,
-														exclusive,
-														other: exclusive ? false : option.other
-													})
-												}
-												isDisabled={disabled}
-											>
-												<Switch.Content>
-													<Switch.Control>
-														<Switch.Thumb />
-													</Switch.Control>
-													<span className="text-xs">互斥</span>
-												</Switch.Content>
-											</Switch>
+											{question.type === 'multiple' && (
+												<Switch
+													isSelected={option.exclusive}
+													onChange={exclusive =>
+														updateOption(questionIndex, optionIndex, {
+															...option,
+															exclusive,
+															other: exclusive ? false : option.other
+														})
+													}
+													isDisabled={disabled}
+												>
+													<Switch.Content>
+														<Switch.Control>
+															<Switch.Thumb />
+														</Switch.Control>
+														<span className="text-xs">互斥</span>
+													</Switch.Content>
+												</Switch>
+											)}
 
 											<Button
 												isIconOnly

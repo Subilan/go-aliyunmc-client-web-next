@@ -7,10 +7,16 @@ import { post } from '~/utils/requests';
  * @param remember 是否记住
  * @returns 响应
  */
-export default function login(username: string, password: string, remember = false) {
+export default function login(
+	username: string,
+	password: string,
+	remember = false,
+	cfTurnstileResponse = ''
+) {
 	return post('/user/login', {
 		username,
 		password,
-		remember
+		remember,
+		'cf-turnstile-response': cfTurnstileResponse
 	});
 }

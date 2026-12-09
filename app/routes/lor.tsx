@@ -19,6 +19,7 @@ import { resetLoginRedirect, setLoginRedirecting } from '~/utils/requests';
 import { Req } from '~/utils/requests/Req';
 import Dialog from '~/components/dialog';
 import LoadingButton from '~/components/loading-button';
+import TurnstileWidget from '~/components/turnstile';
 
 export interface LoginPayload {
 	username: string;
@@ -160,11 +161,25 @@ function LoginForm({ setRegister }: { setRegister: () => void }) {
 	const [searchParams] = useSearchParams();
 	const redirectTarget = sanitizeRedirectTarget(searchParams.get('redirect'));
 	const [loading, setLoading] = useState(false);
+	const [turnstileToken, setTurnstileToken] = useState('');
+	const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
 	async function onSubmit(data: LoginPayload) {
+		if (!turnstileToken) {
+			toast.warning('请先完成人机验证');
+			return;
+		}
+
 		setLoading(true);
-		const { error } = await Req.login(data.username, data.password, data.remember);
+		const { error } = await Req.login(
+			data.username,
+			data.password,
+			data.remember,
+			turnstileToken
+		);
 		setLoading(false);
+		setTurnstileToken('');
+		setTurnstileResetKey(key => key + 1);
 		if (error === null) {
 			resetLoginRedirect();
 			Auth.clearCache();
@@ -193,6 +208,11 @@ function LoginForm({ setRegister }: { setRegister: () => void }) {
 					autoComplete="current-password"
 					control={control}
 				/>
+				<TurnstileWidget
+					action="login"
+					onToken={setTurnstileToken}
+					resetKey={turnstileResetKey}
+				/>
 				<Controller
 					name="remember"
 					control={control}
@@ -210,7 +230,14 @@ function LoginForm({ setRegister }: { setRegister: () => void }) {
 				/>
 			</form>
 			<div className="mt-5 flex flex-col gap-2">
-				<LoadingButton type="submit" form="loginForm" fullWidth size="lg" isPending={loading}>
+				<LoadingButton
+					type="submit"
+					form="loginForm"
+					fullWidth
+					size="lg"
+					isPending={loading}
+					isDisabled={loading || !turnstileToken}
+				>
 					登录
 				</LoadingButton>
 				<Button variant="ghost" fullWidth onPress={setRegister}>
@@ -224,11 +251,20 @@ function LoginForm({ setRegister }: { setRegister: () => void }) {
 function RegisterForm({ setLogin }: { setLogin: () => void }) {
 	const { control, handleSubmit } = useForm<RegisterPayload>();
 	const [loading, setLoading] = useState(false);
+	const [turnstileToken, setTurnstileToken] = useState('');
+	const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
 	async function onSubmit(data: RegisterPayload) {
+		if (!turnstileToken) {
+			toast.warning('请先完成人机验证');
+			return;
+		}
+
 		setLoading(true);
-		const { error } = await Req.register(data.username, data.password);
+		const { error } = await Req.register(data.username, data.password, turnstileToken);
 		setLoading(false);
+		setTurnstileToken('');
+		setTurnstileResetKey(key => key + 1);
 
 		if (error === null) {
 			toast.success('注册成功，请登录');
@@ -274,6 +310,11 @@ function RegisterForm({ setLogin }: { setLogin: () => void }) {
 						}
 					}}
 				/>
+				<TurnstileWidget
+					action="register"
+					onToken={setTurnstileToken}
+					resetKey={turnstileResetKey}
+				/>
 			</form>
 			<div className="mt-5 flex flex-col gap-2">
 				<LoadingButton
@@ -282,6 +323,7 @@ function RegisterForm({ setLogin }: { setLogin: () => void }) {
 					fullWidth
 					size="lg"
 					isPending={loading}
+					isDisabled={loading || !turnstileToken}
 				>
 					创建账号
 				</LoadingButton>

@@ -5,6 +5,7 @@ export interface User extends Model {
 	role: '' | 'operator' | 'superuser';
 	banned: boolean;
 	whitelist_uuid?: string;
+	whitelist_name?: string;
 	last_login_at: string | null;
 }
 

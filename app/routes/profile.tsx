@@ -19,6 +19,7 @@ import {
 	KeyRoundIcon,
 	MessagesSquareIcon,
 	PencilIcon,
+	RefreshCwIcon,
 	ShieldCheckIcon,
 	SlidersHorizontalIcon,
 	Trash2Icon
@@ -80,6 +81,8 @@ export default function Profile() {
 	const [bindOpen, setBindOpen] = useState(false);
 	const [bindLoading, setBindLoading] = useState(false);
 	const [unbindLoading, setUnbindLoading] = useState(false);
+	const [refreshNameLoading, setRefreshNameLoading] = useState(false);
+	const [refreshNameOpen, setRefreshNameOpen] = useState(false);
 	const [unbindOpen, setUnbindOpen] = useState(false);
 	const [prefs, setPrefs] = useState<Preferences | null>(null);
 	const [prefsSaving, setPrefsSaving] = useState(false);
@@ -241,6 +244,21 @@ export default function Profile() {
 		}
 	}
 
+	async function onRefreshWhitelistName() {
+		if (refreshNameLoading) return;
+		setRefreshNameLoading(true);
+		const { data, error } = await Req.refreshWhitelistName();
+		setRefreshNameLoading(false);
+		if (error === null) {
+			toast.success(data?.name ? `游戏名已刷新为 ${data.name}` : '游戏名已刷新');
+			setRefreshNameOpen(false);
+			Auth.clearCache();
+			revalidator.revalidate();
+		} else {
+			toast.danger(typeof error === 'string' ? error : '刷新游戏名失败');
+		}
+	}
+
 	if (!user) {
 		return <div className="py-10 text-center text-sm text-muted">无法加载用户信息</div>;
 	}
@@ -303,20 +321,34 @@ export default function Profile() {
 
 				<SettingsCard icon={IdCardIcon} title="游戏账号">
 					{user.whitelist_uuid ? (
-						<div className="flex items-center justify-between gap-3">
+						<div className="flex flex-wrap items-center justify-between gap-3">
 							<div className="min-w-0">
-								<div className="text-sm font-medium">已绑定白名单</div>
+								<div className="truncate text-sm font-medium">
+									{user.whitelist_name || user.whitelist_uuid}
+								</div>
 								<div className="mt-0.5 break-all font-mono text-xs text-muted">
 									{user.whitelist_uuid}
 								</div>
 							</div>
-							<Button
-								variant="danger-soft"
-								className="shrink-0"
-								onPress={() => setUnbindOpen(true)}
-							>
-								解绑
-							</Button>
+							<div className="ml-auto flex shrink-0 items-center gap-2">
+								<Button
+									variant="secondary"
+									size="sm"
+									onPress={() => setRefreshNameOpen(true)}
+									isDisabled={unbindLoading}
+								>
+									<RefreshCwIcon className="size-4" />
+									刷新游戏名
+								</Button>
+								<Button
+									variant="danger-soft"
+									size="sm"
+									onPress={() => setUnbindOpen(true)}
+									isDisabled={unbindLoading || refreshNameLoading}
+								>
+									解绑
+								</Button>
+							</div>
 						</div>
 					) : (
 						<div className="flex items-center justify-between gap-3">
@@ -586,6 +618,46 @@ export default function Profile() {
 					/>
 					<FieldError />
 				</TextField>
+			</Dialog>
+
+			<Dialog
+				open={refreshNameOpen}
+				onOpenChange={open => {
+					if (!open && refreshNameLoading) return;
+					setRefreshNameOpen(open);
+				}}
+				title="刷新游戏名"
+				description="从 Mojang 查询当前游戏名，并更新玩家中心使用的名称。"
+				size="sm"
+				footer={
+					<>
+						<Button
+							variant="tertiary"
+							onPress={() => setRefreshNameOpen(false)}
+							isDisabled={refreshNameLoading}
+						>
+							取消
+						</Button>
+						<LoadingButton
+							onPress={onRefreshWhitelistName}
+							isPending={refreshNameLoading}
+							leadingIcon={<RefreshCwIcon className="size-4" />}
+						>
+							确认刷新
+						</LoadingButton>
+					</>
+				}
+			>
+				<div className="space-y-3 text-sm leading-relaxed text-muted">
+					<p>
+						白名单绑定以 UUID 为唯一标识。更改 Minecraft 游戏名后 UUID
+						不会变化，但玩家中心缓存的名称可能仍显示旧名。
+					</p>
+					<p>
+						刷新会按当前绑定的 UUID 向 Mojang 查询最新名称，用于个人资料、排行榜、个人统计和聊天等功能显示。
+					</p>
+					<p>该操作不会修改绑定关系，也不会解绑游戏账号。</p>
+				</div>
 			</Dialog>
 
 			<Dialog

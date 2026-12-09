@@ -8,7 +8,11 @@ import { getPlayerCountRealtimeHistory } from '~/utils/requests/home';
 import { triggerTask, getTask } from '~/utils/requests/task';
 import changePassword from '~/utils/requests/change-password';
 import deleteAccount from '~/utils/requests/delete-account';
-import { bindWhitelist, unbindWhitelist } from '~/utils/requests/whitelist';
+import {
+	bindWhitelist,
+	refreshWhitelistName,
+	unbindWhitelist
+} from '~/utils/requests/whitelist';
 import getPreferences from '~/utils/requests/get-preferences';
 import updatePreferences from '~/utils/requests/update-preferences';
 import { getAdvancements, getGameStats, getLeaderboard, getStatLeaderboard } from '~/utils/requests/game';
@@ -26,6 +30,7 @@ export const Req = {
 	deleteAccount,
 	bindWhitelist,
 	unbindWhitelist,
+	refreshWhitelistName,
 	getPreferences,
 	updatePreferences,
 	getActiveInstance,

@@ -9,6 +9,15 @@ export async function unbindWhitelist() {
 	return post('/user/whitelist/unbind', {});
 }
 
+export interface RefreshWhitelistNameResponse {
+	name: string;
+}
+
+/** 向 Mojang 查询当前游戏名并更新本人绑定的白名单条目。 */
+export function refreshWhitelistName(): Promise<Resp<RefreshWhitelistNameResponse>> {
+	return post<RefreshWhitelistNameResponse>('/user/whitelist/refresh-name', {});
+}
+
 export interface ListWhitelistParams {
 	/** 匹配游戏名模糊或 UUID 精确。 */
 	keyword?: string;

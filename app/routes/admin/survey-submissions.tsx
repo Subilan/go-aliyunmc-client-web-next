@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Label, ListBox, Select, Table } from '@heroui/react';
-import { ArrowLeftIcon, ClipboardListIcon, EyeIcon } from 'lucide-react';
+import { ArrowLeftIcon, ClipboardListIcon, EyeIcon, Trash2Icon } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import PageHeader from '~/components/page-header';
 import EmptyState from '~/components/empty-state';
 import Dialog from '~/components/dialog';
+import LoadingButton from '~/components/loading-button';
 import {
 	PaginationBar,
 	SectionCard,
 	TableSkeletonRows
 } from '~/components/admin/admin-ui';
 import {
+	deleteSurveySubmission,
 	getSurvey,
 	listSurveySubmissions,
 	type SurveyDetail,
@@ -18,6 +20,7 @@ import {
 	type SurveySubmission
 } from '~/utils/requests/survey';
 import { Times } from '~/utils/times';
+import { toast } from '~/utils/toast';
 
 const PAGE_SIZE = 10;
 
@@ -74,8 +77,11 @@ export default function AdminSurveySubmissionsPage() {
 	const [submissionsVersion, setSubmissionsVersion] = useState('all');
 	const [submissionsLoading, setSubmissionsLoading] = useState(true);
 	const [submissionsError, setSubmissionsError] = useState<string | null>(null);
+	const [submissionsRefreshKey, setSubmissionsRefreshKey] = useState(0);
 	const [versionQuestions, setVersionQuestions] = useState<Record<number, SurveyQuestion[]>>({});
 	const [selectedSubmission, setSelectedSubmission] = useState<SurveySubmission | null>(null);
+	const [deleteTarget, setDeleteTarget] = useState<SurveySubmission | null>(null);
+	const [deleteLoading, setDeleteLoading] = useState(false);
 	const versionCache = useRef<Record<number, SurveyQuestion[]>>({});
 
 	useEffect(() => {
@@ -97,6 +103,7 @@ export default function AdminSurveySubmissionsPage() {
 		setSubmissionsVersion('all');
 		setVersionQuestions({});
 		setSelectedSubmission(null);
+		setDeleteTarget(null);
 
 		void getSurvey(surveyID).then(result => {
 			if (cancelled) return;
@@ -162,7 +169,33 @@ export default function AdminSurveySubmissionsPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [ensureVersionQuestions, submissionsPage, submissionsVersion, survey]);
+	}, [
+		ensureVersionQuestions,
+		submissionsPage,
+		submissionsRefreshKey,
+		submissionsVersion,
+		survey
+	]);
+
+	async function handleDelete() {
+		if (!deleteTarget) return;
+		setDeleteLoading(true);
+		const result = await deleteSurveySubmission(surveyID, deleteTarget.id);
+		setDeleteLoading(false);
+
+		if (result.error !== null) {
+			toast.danger(result.error);
+			return;
+		}
+
+		toast.success('提交记录已删除，对应提交次数已释放');
+		setDeleteTarget(null);
+		if (submissions.length === 1 && submissionsPage > 0) {
+			setSubmissionsPage(page => page - 1);
+		} else {
+			setSubmissionsRefreshKey(key => key + 1);
+		}
+	}
 
 	const description = survey
 		? `当前版本发布于 ${versionLabel(survey.current_version)} · 每人最多提交 ${survey.max_submissions} 次 · 登录用户按账号、匿名访客按 IP 计数`
@@ -251,7 +284,7 @@ export default function AdminSurveySubmissionsPage() {
 										<Table.Column id="submitter">填写者</Table.Column>
 										<Table.Column id="ip">IP</Table.Column>
 										<Table.Column id="version">版本</Table.Column>
-										<Table.Column id="answers">答案</Table.Column>
+										<Table.Column id="actions">操作</Table.Column>
 									</Table.Header>
 									<Table.Body
 										renderEmptyState={() => (
@@ -308,14 +341,24 @@ export default function AdminSurveySubmissionsPage() {
 														</span>
 													</Table.Cell>
 													<Table.Cell>
-														<Button
-															size="sm"
-															variant="secondary"
-															onPress={() => setSelectedSubmission(submission)}
-														>
-															<EyeIcon className="size-3.5" />
-															查看答案
-														</Button>
+														<div className="flex flex-wrap items-center gap-2">
+															<Button
+																size="sm"
+																variant="secondary"
+																onPress={() => setSelectedSubmission(submission)}
+															>
+																<EyeIcon className="size-3.5" />
+																查看答案
+															</Button>
+															<Button
+																size="sm"
+																variant="danger-soft"
+																onPress={() => setDeleteTarget(submission)}
+															>
+																<Trash2Icon className="size-3.5" />
+																删除
+															</Button>
+														</div>
 													</Table.Cell>
 												</Table.Row>
 											))
@@ -366,6 +409,42 @@ export default function AdminSurveySubmissionsPage() {
 						questions={versionQuestions[selectedSubmission.version] ?? []}
 					/>
 				)}
+			</Dialog>
+
+			<Dialog
+				open={deleteTarget !== null}
+				onOpenChange={open => {
+					if (!open && !deleteLoading) setDeleteTarget(null);
+				}}
+				title="删除提交记录"
+				description={
+					deleteTarget
+						? `确定要删除 ${Times.formatDate(deleteTarget.submitted_at)} 的提交吗？`
+						: undefined
+				}
+				size="sm"
+				footer={
+					<>
+						<Button
+							variant="tertiary"
+							onPress={() => setDeleteTarget(null)}
+							isDisabled={deleteLoading}
+						>
+							取消
+						</Button>
+						<LoadingButton
+							variant="danger"
+							onPress={() => void handleDelete()}
+							isPending={deleteLoading}
+						>
+							删除
+						</LoadingButton>
+					</>
+				}
+			>
+				<p className="text-sm text-muted">
+					删除为软删除：记录会从提交列表和统计中隐藏，并释放对应 IP 与账号占用的提交次数。原始答案仍保留在数据库中。
+				</p>
 			</Dialog>
 		</>
 	);

@@ -208,6 +208,14 @@ export function listSurveySubmissions(
 	});
 }
 
+/** 软删除一条问卷提交，并释放对应 IP 与账号占用的提交次数。 */
+export function deleteSurveySubmission(
+	surveyID: number,
+	submissionID: number
+): Promise<Resp<null>> {
+	return delResp<null>(`/survey/${surveyID}/submissions/${submissionID}`);
+}
+
 /**
  * 按公开 token 读取填写视图。返回的 version 固定本次填写对应的内容；
  * 401 表示站内问卷未登录，这里不触发全局登录跳转，由填写页展示登录引导。

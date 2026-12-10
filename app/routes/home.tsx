@@ -894,7 +894,7 @@ export default function Home() {
 												variant="secondary"
 												onPress={() =>
 													window.open(
-														'https://v.wjx.cn/vm/m93QvcR.aspx#',
+														'https://lab.seatide.net/#/survey/apply',
 														'_blank',
 														'noopener,noreferrer'
 													)

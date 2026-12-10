@@ -388,40 +388,40 @@ export function GlassSurveyForm(props: {
             onValidate={(next) => onValidate(question.id, next)}
           />
         ))}
-      </div>
 
-      <section
-        id="survey-turnstile"
-        aria-labelledby="survey-turnstile-title"
-        className={`${PANEL} p-5 sm:p-7`}
-      >
-        <header className="flex items-baseline gap-3">
-          <span className="font-minecraft-sc text-xl leading-none text-[#e8a12a]">
-            {String(fill.questions.length + 1).padStart(2, "0")}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2
-              id="survey-turnstile-title"
-              className="font-minecraft-sc text-xl leading-tight text-white"
-            >
-              请确认你不是机器人
-              <span className="ml-1 text-[#e8a12a]" title="必答">
-                <span aria-hidden="true">*</span>
-                <span className="sr-only">必答</span>
-              </span>
-            </h2>
+        <section
+          id="survey-turnstile"
+          aria-labelledby="survey-turnstile-title"
+          className={`${PANEL} p-5 sm:p-7`}
+        >
+          <header className="flex items-baseline gap-3">
+            <span className="font-minecraft-sc text-xl leading-none text-[#e8a12a]">
+              {String(fill.questions.length + 1).padStart(2, "0")}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2
+                id="survey-turnstile-title"
+                className="font-minecraft-sc text-xl leading-tight text-white"
+              >
+                请确认你不是机器人
+                <span className="ml-1 text-[#e8a12a]" title="必答">
+                  <span aria-hidden="true">*</span>
+                  <span className="sr-only">必答</span>
+                </span>
+              </h2>
+            </div>
+          </header>
+          <div className="mt-5">
+            <TurnstileWidget
+              action="survey_submit"
+              onToken={onTurnstileToken}
+              resetKey={turnstileResetKey}
+              theme="dark"
+              className="w-full max-w-[360px]"
+            />
           </div>
-        </header>
-        <div className="mt-5">
-          <TurnstileWidget
-            action="survey_submit"
-            onToken={onTurnstileToken}
-            resetKey={turnstileResetKey}
-            theme="dark"
-            className="w-full max-w-[360px]"
-          />
-        </div>
-      </section>
+        </section>
+      </div>
 
       <div className="mt-6 flex justify-end">
         <LoadingButton

@@ -6,7 +6,8 @@
     "build": "vite build",
     "dev": "vite dev",
     "typecheck": "tsc",
-    "deploy": "npm run build && wrangler deploy --config wrangler.jsonc"
+    "deploy": "npm run build && wrangler deploy --config wrangler.jsonc",
+    "subset-gnu-unifont": "unifont-subset --source minecraft-sc-src/MinecraftSC-Regular.woff2 --output app/fonts/MinecraftSC-Regular.woff2 --scan app --scan public --scan index.html"
   },
   "dependencies": {
     "@heroui/react": "^3.2.8",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@react-router/dev": "7.14.0",
+    "@seatidemc/unifont-subset": "github:seatidemc/unifont-subset#v0.1.1",
     "@tailwindcss/vite": "^4.2.2",
     "@types/node": "^22",
     "@types/react": "^19.2.14",

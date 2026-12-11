@@ -28,6 +28,7 @@ import { getChangelogs, type ChangelogItem } from '~/utils/requests/changelog';
 import { useLabStateSSE } from '~/hooks/useLabStateSSE';
 import { useTaskSSE } from '~/hooks/useTaskSSE';
 import { useMediaQuery } from '~/hooks/useMediaQuery';
+import { useAfterPaintInView } from '~/hooks/useAfterPaintInView';
 import { Times } from '~/utils/times';
 import { clearLaunchState, loadLaunchState, saveLaunchState } from '~/utils/launch-storage';
 import { computeLaunchPercent } from '~/utils/launch-progress';
@@ -162,11 +163,15 @@ export default function Home() {
 	const [initialLoading, setInitialLoading] = useState(true);
 	const [refreshing, setRefreshing] = useState(false);
 	const [ownStats, setOwnStats] = useState<GameStats | null>(null);
-	const [ownStatsLoading, setOwnStatsLoading] = useState(false);
+	const [ownStatsLoading, setOwnStatsLoading] = useState(
+		Boolean(user?.whitelist_uuid)
+	);
 	const [topPlayers, setTopPlayers] = useState<LeaderboardEntry[]>([]);
 	const [topPlayersLoading, setTopPlayersLoading] = useState(true);
 	const [latestUpdates, setLatestUpdates] = useState<ChangelogItem[]>([]);
 	const [latestUpdatesLoading, setLatestUpdatesLoading] = useState(true);
+	const deferredCardsRef = useRef<HTMLDivElement>(null);
+	const deferredCardsReady = useAfterPaintInView(deferredCardsRef);
 
 	const [launchTaskId, setLaunchTaskId] = useState<number | null>(null);
 	const [launchMode, setLaunchMode] = useState<LaunchMode>('oneclick');
@@ -429,8 +434,10 @@ export default function Home() {
 	}, [serverOnline, applyChartData]);
 
 	useEffect(() => {
+		if (!deferredCardsReady) return;
 		if (!user?.whitelist_uuid) {
 			setOwnStats(null);
+			setOwnStatsLoading(false);
 			return;
 		}
 		let cancelled = false;
@@ -443,9 +450,10 @@ export default function Home() {
 		return () => {
 			cancelled = true;
 		};
-	}, [user?.whitelist_uuid]);
+	}, [deferredCardsReady, user?.whitelist_uuid]);
 
 	useEffect(() => {
+		if (!deferredCardsReady) return;
 		let cancelled = false;
 		getLeaderboard('minecraft_playtime')
 			.then(res => {
@@ -458,9 +466,10 @@ export default function Home() {
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [deferredCardsReady]);
 
 	useEffect(() => {
+		if (!deferredCardsReady) return;
 		let cancelled = false;
 		getChangelogs({ page: 1, pageSize: 3, sortBy: 'desc' })
 			.then(res => {
@@ -473,7 +482,7 @@ export default function Home() {
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [deferredCardsReady]);
 
 	useEffect(() => {
 		const snapshot = instSSE.value;
@@ -974,7 +983,10 @@ export default function Home() {
 				</div>
 			</div>
 
-			<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+			<div
+				ref={deferredCardsRef}
+				className="grid grid-cols-1 gap-4 md:grid-cols-3"
+			>
 				<QuickCard
 					to={user?.whitelist_uuid ? `/stats/${user.whitelist_uuid}` : '/stats'}
 					icon={Analytics}

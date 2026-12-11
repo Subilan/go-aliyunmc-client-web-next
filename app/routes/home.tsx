@@ -31,7 +31,7 @@ import { useMediaQuery } from '~/hooks/useMediaQuery';
 import { Times } from '~/utils/times';
 import { clearLaunchState, loadLaunchState, saveLaunchState } from '~/utils/launch-storage';
 import { computeLaunchPercent } from '~/utils/launch-progress';
-import type { PlayerCountChartPoint } from '~/components/player-count-chart';
+import type { PlayerCountChartPoint } from '~/components/player-count-chart-types';
 import LaunchDialog, { type LaunchMode } from '~/components/home/launch-dialog';
 import HomeStatsPreview from '~/components/home/home-stats-preview';
 import LeaderboardPreview from '~/components/home/leaderboard-preview';

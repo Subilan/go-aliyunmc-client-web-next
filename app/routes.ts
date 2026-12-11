@@ -1,25 +1,8 @@
 import { createHashRouter } from 'react-router';
 import AppLayout, { appLoader } from '~/layout/app';
-import AdminLayout, { adminLoader } from '~/layout/admin';
 import RootLayout from '~/layout/root';
 import { ErrorBoundary } from '~/root';
-import AdminChangelogs from '~/routes/admin/changelogs';
-import AdminInstances from '~/routes/admin/instances';
-import AdminOverview from '~/routes/admin/overview';
-import AdminSurveySubmissions from '~/routes/admin/survey-submissions';
-import AdminSurveys from '~/routes/admin/surveys';
-import AdminTasks from '~/routes/admin/tasks';
-import AdminUsers from '~/routes/admin/users';
-import AdminWhitelist from '~/routes/admin/whitelist';
-import GameStatistics from '~/routes/game-statistics';
 import Home from '~/routes/home';
-import Leaderboard from '~/routes/leaderboard';
-import Lor, { lorLoader } from '~/routes/lor';
-import Profile from '~/routes/profile';
-import StatsIndex from '~/routes/stats-index';
-import SurveyFill from '~/routes/survey-fill';
-import Updates from '~/routes/updates';
-import WebChat from '~/routes/web-chat';
 
 export const router = createHashRouter([
 	{
@@ -29,29 +12,88 @@ export const router = createHashRouter([
 		children: [
 			{
 				path: 'lor',
-				Component: Lor,
-				loader: lorLoader.itself
+				lazy: () =>
+					import('~/routes/lor').then(({ default: Component, lorLoader }) => ({
+						Component,
+						loader: lorLoader.itself
+					}))
 			},
 			{
 				// 公开问卷填写页：站内问卷未登录时由页面自身引导登录。页面按问卷皮肤
 				// 自行选择公开页外壳或整页玻璃皮肤，因此不放在固定的公开布局下。
 				path: 'survey/:token',
-				Component: SurveyFill
+				lazy: () =>
+					import('~/routes/survey-fill').then(({ default: Component }) => ({
+						Component
+					}))
 			},
 			{
 				// 独立的管理控制台，使用自己的导航与权限守卫。
 				path: 'admin',
-				Component: AdminLayout,
-				loader: adminLoader.itself,
+				lazy: () =>
+					import('~/layout/admin').then(
+						({ default: Component, adminLoader }) => ({
+							Component,
+							loader: adminLoader.itself
+						})
+					),
 				children: [
-					{ index: true, Component: AdminOverview },
-					{ path: 'instances', Component: AdminInstances },
-					{ path: 'tasks', Component: AdminTasks },
-					{ path: 'users', Component: AdminUsers },
-					{ path: 'whitelist', Component: AdminWhitelist },
-					{ path: 'surveys', Component: AdminSurveys },
-					{ path: 'surveys/:id/submissions', Component: AdminSurveySubmissions },
-					{ path: 'changelogs', Component: AdminChangelogs }
+					{
+						index: true,
+						lazy: () =>
+							import('~/routes/admin/overview').then(
+								({ default: Component }) => ({ Component })
+							)
+					},
+					{
+						path: 'instances',
+						lazy: () =>
+							import('~/routes/admin/instances').then(
+								({ default: Component }) => ({ Component })
+							)
+					},
+					{
+						path: 'tasks',
+						lazy: () =>
+							import('~/routes/admin/tasks').then(
+								({ default: Component }) => ({ Component })
+							)
+					},
+					{
+						path: 'users',
+						lazy: () =>
+							import('~/routes/admin/users').then(
+								({ default: Component }) => ({ Component })
+							)
+					},
+					{
+						path: 'whitelist',
+						lazy: () =>
+							import('~/routes/admin/whitelist').then(
+								({ default: Component }) => ({ Component })
+							)
+					},
+					{
+						path: 'surveys',
+						lazy: () =>
+							import('~/routes/admin/surveys').then(
+								({ default: Component }) => ({ Component })
+							)
+					},
+					{
+						path: 'surveys/:id/submissions',
+						lazy: () =>
+							import('~/routes/admin/survey-submissions').then(
+								({ default: Component }) => ({ Component })
+							)
+					},
+					{
+						path: 'changelogs',
+						lazy: () =>
+							import('~/routes/admin/changelogs').then(
+								({ default: Component }) => ({ Component })
+							)
+					}
 				]
 			},
 			{
@@ -70,27 +112,45 @@ export const router = createHashRouter([
 					},
 					{
 						path: 'stats',
-						Component: StatsIndex
+						lazy: () =>
+							import('~/routes/stats-index').then(
+								({ default: Component }) => ({ Component })
+							)
 					},
 					{
 						path: 'stats/:uuid',
-						Component: GameStatistics
+						lazy: () =>
+							import('~/routes/game-statistics').then(
+								({ default: Component }) => ({ Component })
+							)
 					},
 					{
 						path: 'leaderboard',
-						Component: Leaderboard
+						lazy: () =>
+							import('~/routes/leaderboard').then(
+								({ default: Component }) => ({ Component })
+							)
 					},
 					{
 						path: 'chat',
-						Component: WebChat
+						lazy: () =>
+							import('~/routes/web-chat').then(
+								({ default: Component }) => ({ Component })
+							)
 					},
 					{
 						path: 'updates',
-						Component: Updates
+						lazy: () =>
+							import('~/routes/updates').then(
+								({ default: Component }) => ({ Component })
+							)
 					},
 					{
 						path: 'profile',
-						Component: Profile
+						lazy: () =>
+							import('~/routes/profile').then(
+								({ default: Component }) => ({ Component })
+							)
 					}
 				]
 			}

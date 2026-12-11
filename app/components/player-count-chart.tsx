@@ -1,21 +1,47 @@
-import ReactECharts from 'echarts-for-react';
-import type { EChartsOption } from 'echarts';
-import { useTheme } from '~/contexts/theme';
+import ReactEChartsCore from 'echarts-for-react/esm/core.js';
+import { LineChart, type LineSeriesOption } from 'echarts/charts';
+import {
+	DataZoomSliderComponent,
+	GridComponent,
+	TooltipComponent,
+	type DataZoomComponentOption,
+	type GridComponentOption,
+	type TooltipComponentOption
+} from 'echarts/components';
+import * as echarts from 'echarts/core';
+import type { ComposeOption } from 'echarts/core';
+import { SVGRenderer } from 'echarts/renderers';
 
-export interface PlayerCountChartPoint {
-	time: string;
-	count: number;
-}
+import type { PlayerCountChartPoint } from '~/components/player-count-chart-types';
+
+export type { PlayerCountChartPoint } from '~/components/player-count-chart-types';
+
+// 首页只渲染这一种 SVG 折线图。按需注册图表和组件，避免把完整 ECharts
+// 的柱状图、地图、Canvas 渲染器及其他坐标系打进浏览器。
+echarts.use([
+	LineChart,
+	GridComponent,
+	TooltipComponent,
+	DataZoomSliderComponent,
+	SVGRenderer
+]);
+
+type PlayerCountChartOption = ComposeOption<
+	| LineSeriesOption
+	| GridComponentOption
+	| TooltipComponentOption
+	| DataZoomComponentOption
+>;
 
 export default function PlayerCountChart({
 	data,
-	height = 150
+	height = 150,
+	isDark
 }: {
 	data: PlayerCountChartPoint[];
 	height?: number;
+	isDark: boolean;
 }) {
-	const { isDark } = useTheme();
-
 	const axis = isDark ? '#8b98a8' : '#7b8798';
 	const gridLine = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)';
 	const accent = isDark ? '#67c6c9' : '#13868b';
@@ -27,7 +53,7 @@ export default function PlayerCountChart({
 		return withSeconds ? `${hhmm}:${String(d.getSeconds()).padStart(2, '0')}` : hhmm;
 	};
 
-	const option: EChartsOption = {
+	const option: PlayerCountChartOption = {
 		animation: true,
 		tooltip: {
 			trigger: 'axis',
@@ -107,7 +133,8 @@ export default function PlayerCountChart({
 	};
 
 	return (
-		<ReactECharts
+		<ReactEChartsCore
+			echarts={echarts}
 			option={option}
 			style={{ height, width: '100%' }}
 			opts={{ renderer: 'svg' }}

@@ -1,7 +1,8 @@
 import { type Ref } from 'react';
 import { Skeleton, Spinner } from '@heroui/react';
 import { RefreshCwIcon, WifiOffIcon } from 'lucide-react';
-import PlayerCountChart, { type PlayerCountChartPoint } from '~/components/player-count-chart';
+import LazyPlayerCountChart from '~/components/lazy-player-count-chart';
+import { type PlayerCountChartPoint } from '~/components/player-count-chart-types';
 import LoadingButton from '~/components/loading-button';
 import type { Instance } from '~/types/Instance';
 
@@ -94,7 +95,7 @@ export default function ServerStatusPanel(props: ServerStatusPanelProps) {
 							<span className="text-sm text-muted">名玩家正在冒险</span>
 						</div>
 						<div className="mt-3 -ml-3">
-							<PlayerCountChart data={chartData} height={140} />
+							<LazyPlayerCountChart data={chartData} height={140} />
 						</div>
 					</>
 				) : (

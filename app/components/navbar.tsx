@@ -430,7 +430,7 @@ export function Navbar(props: NavbarProps) {
 const PLAYER_EXTERNAL_LINKS: NavbarItem[] = [
 	{ kind: 'external', label: '官网', href: 'https://seatide.net' },
 	{ kind: 'external', label: '月球', href: 'https://moon.seatide.net' },
-	{ kind: 'external', label: '文档', href: 'https://seatide.net/wiki' }
+	{ kind: 'external', label: '文档', href: 'https://wiki.seatide.net' }
 ];
 
 /** 玩家端 navbar：站外入口 + 账户菜单（管理控制台条件出现）。 */
